@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/card";
 import { FileText, Loader2, Search, Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { getAllBookReports } from "@/app/actions/book-reports";
+import { ReportImages } from "@/components/report-images";
 
 type ReportRow = Awaited<ReturnType<typeof getAllBookReports>>["rows"][number];
 
@@ -116,7 +117,8 @@ export default function AdminReportsPage() {
                         ))}
                       </div>
                     </div>
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{r.review}</p>
+                    <ReportImages urls={r.image_urls} />
+                    {r.review && <p className="text-sm leading-relaxed whitespace-pre-wrap">{r.review}</p>}
                     <div className="flex items-center justify-between text-xs text-muted-foreground pt-1 border-t">
                       <span>{r.user_name} · {r.user_dong_ho}</span>
                       <span>{formatDate(r.created_at)}</span>

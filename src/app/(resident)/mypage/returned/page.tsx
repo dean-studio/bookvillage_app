@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -21,10 +21,12 @@ import {
   Candy,
   X,
   Sparkles,
+  Camera,
 } from "lucide-react";
 import { getMyRentals } from "@/app/actions/rentals";
 import { getQuizzesByBook, submitQuizAnswer } from "@/app/actions/quizzes";
 import { createBookReport } from "@/app/actions/book-reports";
+import { uploadReportImage } from "@/lib/storage";
 
 type PastRental = {
   id: string;
@@ -34,6 +36,9 @@ type PastRental = {
   has_quiz: boolean;
   has_report: boolean;
 };
+
+// 노트에 쓴 독서록 사진은 최대 3장 (actions/book-reports.ts와 맞춘다)
+const MAX_REPORT_IMAGES = 3;
 
 type QuizItem = { id: string; question: string; options: string[]; is_solved: boolean };
 
@@ -74,6 +79,9 @@ export default function MyReturnedPage() {
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportSuccess, setReportSuccess] = useState<string | null>(null);
   const [isReportLoading, startReportTransition] = useTransition();
+  const [reportImages, setReportImages] = useState<string[]>([]);
+  const [uploadingCount, setUploadingCount] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   function openQuiz(bookId: string) {
     setQuizBookId(bookId);
@@ -102,7 +110,36 @@ export default function MyReturnedPage() {
     setReportTarget(rental);
     setReportText("");
     setReportRating(0);
+    setReportImages([]);
     setReportError(null);
+  }
+
+  // 노트 사진: 고르는 즉시 올리고, 올라간 주소만 들고 있다가 등록할 때 같이 보낸다
+  async function handleImageSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (files.length === 0) return;
+    const room = MAX_REPORT_IMAGES - reportImages.length - uploadingCount;
+    const picked = files.slice(0, Math.max(0, room));
+    if (picked.length < files.length) {
+      setReportError(`사진은 ${MAX_REPORT_IMAGES}장까지 올릴 수 있어요.`);
+    } else {
+      setReportError(null);
+    }
+    if (picked.length === 0) return;
+    setUploadingCount((c) => c + picked.length);
+    await Promise.all(
+      picked.map(async (file) => {
+        const url = await uploadReportImage(file);
+        setUploadingCount((c) => c - 1);
+        if (url) setReportImages((prev) => [...prev, url].slice(0, MAX_REPORT_IMAGES));
+        else setReportError("사진을 올리지 못했어요. 다시 시도해 주세요.");
+      })
+    );
+  }
+
+  function removeImage(url: string) {
+    setReportImages((prev) => prev.filter((u) => u !== url));
   }
 
   function closeReport() {
@@ -119,7 +156,7 @@ export default function MyReturnedPage() {
 
   function handleReportSubmit() {
     if (!reportTarget) return;
-    if (reportRating === 0 || reportText.trim().length < 10) return;
+    if (!reportValid) return;
     setReportError(null);
     const bookId = reportTarget.book.id;
     startReportTransition(async () => {
@@ -127,6 +164,7 @@ export default function MyReturnedPage() {
       formData.set("book_id", bookId);
       formData.set("rating", String(reportRating));
       formData.set("review", reportText);
+      formData.set("image_urls", JSON.stringify(reportImages));
       const result = await createBookReport(formData);
       if (result.success) {
         setReportSuccess(bookId);
@@ -140,7 +178,9 @@ export default function MyReturnedPage() {
   }
 
   const currentQuiz = quizzes[currentQuizIdx];
-  const reportValid = reportRating > 0 && reportText.trim().length >= 10;
+  const hasImages = reportImages.length > 0;
+  const reportValid =
+    reportRating > 0 && (hasImages || reportText.trim().length >= 10) && uploadingCount === 0;
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -275,6 +315,61 @@ export default function MyReturnedPage() {
               </div>
             </div>
 
+            {/* 노트 사진 (키보드가 어려운 아이는 노트에 쓰고 사진으로) */}
+            <div className="shrink-0">
+              <label className="text-[clamp(0.9rem,2vw,1.1rem)] font-medium mb-1.5 block">
+                노트에 썼다면 사진으로 올려요
+                <span className="ml-1.5 text-[clamp(0.75rem,1.6vw,0.95rem)] font-normal text-muted-foreground">
+                  최대 {MAX_REPORT_IMAGES}장
+                </span>
+              </label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={handleImageSelect}
+              />
+              <div className="flex gap-2 overflow-x-auto pt-2 pr-2">
+                {reportImages.map((url, i) => (
+                  <div key={url} className="relative shrink-0">
+                    <img
+                      src={url}
+                      alt={`독서록 사진 ${i + 1}`}
+                      className="size-[clamp(4.5rem,11vh,6.5rem)] rounded-xl border object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeImage(url)}
+                      className="absolute -right-1.5 -top-1.5 flex size-7 items-center justify-center rounded-full bg-foreground/80 text-background"
+                      aria-label={`사진 ${i + 1} 빼기`}
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                ))}
+                {Array.from({ length: uploadingCount }).map((_, i) => (
+                  <div
+                    key={`uploading-${i}`}
+                    className="flex size-[clamp(4.5rem,11vh,6.5rem)] shrink-0 items-center justify-center rounded-xl border bg-muted"
+                  >
+                    <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                  </div>
+                ))}
+                {reportImages.length + uploadingCount < MAX_REPORT_IMAGES && (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex size-[clamp(4.5rem,11vh,6.5rem)] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 text-primary"
+                  >
+                    <Camera className="size-[clamp(1.4rem,3vw,1.8rem)]" />
+                    <span className="text-[clamp(0.75rem,1.6vw,0.95rem)] font-medium">사진 올리기</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
             {/* 작성 가이드 힌트 */}
             <div className="shrink-0">
               <p className="flex items-center gap-1 text-[clamp(0.8rem,1.7vw,1rem)] text-muted-foreground mb-1.5">
@@ -298,16 +393,23 @@ export default function MyReturnedPage() {
             {/* 감상문 (남는 공간 전부 차지) */}
             <div className="flex flex-1 flex-col min-h-0">
               <textarea
-                placeholder="이 책을 읽고 느낀 점을 자유롭게 적어주세요. (10자 이상)"
+                placeholder={
+                  hasImages
+                    ? "사진을 올렸다면 글은 안 써도 돼요. 더 하고 싶은 말이 있으면 적어주세요."
+                    : "이 책을 읽고 느낀 점을 자유롭게 적어주세요. (10자 이상, 노트 사진을 올리면 안 써도 돼요)"
+                }
                 value={reportText}
                 onChange={(e) => setReportText(e.target.value)}
                 maxLength={2000}
-                autoFocus
                 className="flex-1 min-h-0 w-full rounded-xl border border-input bg-background px-4 py-3 text-[clamp(1rem,2.1vw,1.25rem)] leading-relaxed ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
               />
               <div className="flex items-center justify-between mt-1">
-                <span className={`text-[clamp(0.75rem,1.6vw,0.95rem)] ${reportText.trim().length >= 10 ? "text-muted-foreground" : "text-primary"}`}>
-                  {reportText.trim().length < 10 ? `최소 10자 (현재 ${reportText.trim().length}자)` : `${reportText.length}자`}
+                <span className={`text-[clamp(0.75rem,1.6vw,0.95rem)] ${hasImages || reportText.trim().length >= 10 ? "text-muted-foreground" : "text-primary"}`}>
+                  {hasImages
+                    ? `사진 ${reportImages.length}장 · 글 ${reportText.length}자`
+                    : reportText.trim().length < 10
+                      ? `최소 10자 (현재 ${reportText.trim().length}자) 또는 사진`
+                      : `${reportText.length}자`}
                 </span>
                 <span className="text-[clamp(0.75rem,1.6vw,0.95rem)] text-muted-foreground">{reportText.length}/2000</span>
               </div>

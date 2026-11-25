@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { BookOpen, ChevronLeft, Loader2, BookHeart } from "lucide-react";
 import { getMyBookReports } from "@/app/actions/book-reports";
+import { ReportImages } from "@/components/report-images";
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("ko-KR", {
@@ -88,9 +89,14 @@ export default function MyReportsPage() {
                     </span>
                   </div>
                 </div>
-                <p className="text-[clamp(0.95rem,2vw,1.2rem)] leading-relaxed whitespace-pre-wrap text-foreground/90 border-t pt-2.5">
-                  {report.review}
-                </p>
+                <div className="border-t pt-2.5 space-y-2">
+                  <ReportImages urls={report.image_urls} />
+                  {report.review && (
+                    <p className="text-[clamp(0.95rem,2vw,1.2rem)] leading-relaxed whitespace-pre-wrap text-foreground/90">
+                      {report.review}
+                    </p>
+                  )}
+                </div>
               </CardContent>
             </Card>
           ))

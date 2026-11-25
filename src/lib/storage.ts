@@ -171,3 +171,26 @@ export async function uploadNoticeImage(file: File): Promise<string | null> {
   const { data } = supabase.storage.from('images').getPublicUrl(filePath)
   return data.publicUrl
 }
+
+// 독서록 사진 업로드: 노트에 쓴 글씨가 읽히도록 최대 폭 1600px로 축소
+export async function uploadReportImage(file: File): Promise<string | null> {
+  const supabase = createClient()
+  const fileName = `${crypto.randomUUID()}.jpg`
+  const filePath = `reports/${fileName}`
+
+  let body: Blob = file
+  try {
+    body = await resizeImage(file, 1600, 0.85)
+  } catch {
+    body = file
+  }
+
+  const { error } = await supabase.storage
+    .from('images')
+    .upload(filePath, body, { cacheControl: '3600', upsert: false, contentType: 'image/jpeg' })
+
+  if (error) return null
+
+  const { data } = supabase.storage.from('images').getPublicUrl(filePath)
+  return data.publicUrl
+}

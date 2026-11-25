@@ -34,7 +34,7 @@ export async function getAllBookReports(params?: {
 
   let base = supabaseAdmin
     .from('book_reports')
-    .select('id, book_id, user_id, rating, review, created_at', { count: 'exact' })
+    .select('id, book_id, user_id, rating, review, image_urls, created_at', { count: 'exact' })
 
   if (kw) {
     const ors: string[] = []
@@ -71,20 +71,43 @@ export async function getAllBookReports(params?: {
     user_dong_ho: profileMap[r.user_id]?.dong_ho ?? '',
     rating: r.rating as number,
     review: r.review as string,
+    image_urls: (r.image_urls ?? []) as string[],
     created_at: r.created_at as string,
   }))
 
   return { rows, totalCount: count ?? 0, page, totalPages: Math.ceil((count ?? 0) / pageSize) }
 }
 
-const createReportSchema = z.object({
-  book_id: z.string().uuid(),
-  rating: z.coerce.number().int().min(1, '평점은 1~5 사이여야 합니다.').max(5),
-  review: z
-    .string()
-    .min(10, '독서록은 10자 이상 작성해주세요.')
-    .max(2000, '독서록은 2000자 이내여야 합니다.'),
-})
+const MAX_REPORT_IMAGES = 3 // 화면(mypage/returned)의 MAX_REPORT_IMAGES와 맞춘다
+
+// 독서록 사진은 우리 저장소(images 버킷 reports/ 폴더)에 올린 것만 받는다
+const REPORT_IMAGE_PREFIX = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/images/reports/`
+
+function parseImageUrls(raw: FormDataEntryValue | null): string[] | null {
+  if (raw === null || raw === '') return []
+  try {
+    const arr = JSON.parse(String(raw))
+    if (!Array.isArray(arr)) return null
+    const urls = arr.filter((u): u is string => typeof u === 'string')
+    if (urls.length !== arr.length || urls.length > MAX_REPORT_IMAGES) return null
+    if (!urls.every((u) => u.startsWith(REPORT_IMAGE_PREFIX) && !u.includes('..'))) return null
+    return urls
+  } catch {
+    return null
+  }
+}
+
+// 사진을 올렸으면 글은 안 써도 되고, 사진이 없으면 10자 이상 써야 한다
+const createReportSchema = z
+  .object({
+    book_id: z.string().uuid(),
+    rating: z.coerce.number().int().min(1, '평점은 1~5 사이여야 합니다.').max(5),
+    review: z.string().max(2000, '독서록은 2000자 이내여야 합니다.'),
+    image_urls: z.array(z.string()).max(MAX_REPORT_IMAGES),
+  })
+  .refine((d) => d.image_urls.length > 0 || d.review.trim().length >= 10, {
+    message: '독서록은 10자 이상 쓰거나 사진을 올려주세요.',
+  })
 
 const updateReportSchema = z.object({
   rating: z.coerce.number().int().min(1).max(5).optional(),
@@ -130,7 +153,7 @@ export async function getMyBookReports() {
 
   const { data } = await supabase
     .from('book_reports')
-    .select('id, book_id, review, rating, created_at, books!book_reports_book_id_fkey(title, cover_image)')
+    .select('id, book_id, review, rating, image_urls, created_at, books!book_reports_book_id_fkey(title, cover_image)')
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
 
@@ -145,6 +168,7 @@ export async function getMyBookReports() {
       book_cover_image: book.cover_image,
       review: r.review,
       rating: r.rating,
+      image_urls: r.image_urls ?? [],
       created_at: r.created_at,
     }
   })
@@ -156,10 +180,16 @@ export async function createBookReport(formData: FormData): Promise<ActionResult
     return { success: false, error: '로그인이 필요합니다.' }
   }
 
+  const imageUrls = parseImageUrls(formData.get('image_urls'))
+  if (imageUrls === null) {
+    return { success: false, error: '사진 정보가 올바르지 않습니다. 사진을 다시 올려주세요.' }
+  }
+
   const raw = {
     book_id: formData.get('book_id'),
     rating: formData.get('rating'),
-    review: formData.get('review'),
+    review: formData.get('review') ?? '',
+    image_urls: imageUrls,
   }
 
   const parsed = createReportSchema.safeParse(raw)
@@ -167,7 +197,7 @@ export async function createBookReport(formData: FormData): Promise<ActionResult
     return { success: false, error: parsed.error.issues[0].message }
   }
 
-  const { book_id, rating, review } = parsed.data
+  const { book_id, rating, review, image_urls } = parsed.data
   const supabase = await createClient()
 
   // 반납 이력 확인
@@ -186,7 +216,7 @@ export async function createBookReport(formData: FormData): Promise<ActionResult
 
   const { data, error } = await supabase
     .from('book_reports')
-    .insert({ book_id, user_id: user.id, rating, review })
+    .insert({ book_id, user_id: user.id, rating, review: review.trim(), image_urls })
     .select()
     .single()
 

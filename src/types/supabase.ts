@@ -458,6 +458,7 @@ export type Database = {
           user_id: string
           rating: number
           review: string
+          image_urls: string[]
           created_at: string
           updated_at: string
         }
@@ -467,6 +468,7 @@ export type Database = {
           user_id: string
           rating: number
           review: string
+          image_urls?: string[]
           created_at?: string
           updated_at?: string
         }
@@ -476,6 +478,7 @@ export type Database = {
           user_id?: string
           rating?: number
           review?: string
+          image_urls?: string[]
           created_at?: string
           updated_at?: string
         }
