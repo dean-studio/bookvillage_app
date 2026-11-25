@@ -80,8 +80,22 @@ export async function getAllBookReports(params?: {
 
 const MAX_REPORT_IMAGES = 3 // 화면(mypage/returned)의 MAX_REPORT_IMAGES와 맞춘다
 
-// 독서록 사진은 우리 저장소(images 버킷 reports/ 폴더)에 올린 것만 받는다
-const REPORT_IMAGE_PREFIX = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/images/reports/`
+// 독서록 사진은 우리 저장소(images 버킷 reports/ 폴더)에 올린 것만 받는다.
+// env 값 끝에 / 나 줄바꿈이 붙어 있을 수 있어서 문자열 앞부분이 아니라 호스트·경로로 비교한다.
+function isOurReportImage(url: string): boolean {
+  try {
+    const u = new URL(url)
+    const ours = new URL((process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').trim())
+    return (
+      u.protocol === 'https:' &&
+      u.host === ours.host &&
+      /^\/storage\/v1\/object\/public\/images\/reports\/[\w-]+\.jpg$/.test(u.pathname) &&
+      !u.search
+    )
+  } catch {
+    return false
+  }
+}
 
 function parseImageUrls(raw: FormDataEntryValue | null): string[] | null {
   if (raw === null || raw === '') return []
@@ -90,7 +104,7 @@ function parseImageUrls(raw: FormDataEntryValue | null): string[] | null {
     if (!Array.isArray(arr)) return null
     const urls = arr.filter((u): u is string => typeof u === 'string')
     if (urls.length !== arr.length || urls.length > MAX_REPORT_IMAGES) return null
-    if (!urls.every((u) => u.startsWith(REPORT_IMAGE_PREFIX) && !u.includes('..'))) return null
+    if (!urls.every(isOurReportImage)) return null
     return urls
   } catch {
     return null
