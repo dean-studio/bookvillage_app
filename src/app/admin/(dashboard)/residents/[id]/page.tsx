@@ -41,7 +41,7 @@ import { Input } from "@/components/ui/input";
 import { getResidentDetail } from "@/app/actions/rentals";
 import { adminResetResidentPin } from "@/app/actions/auth";
 import { reissueMemberCard, updateCardMemberInfo } from "@/app/actions/member-cards";
-import { isMemberCardCode } from "@/lib/member-card";
+import { isFamilyMemberCode, isMemberCardCode } from "@/lib/member-card";
 import { QrCodeSvg } from "@/components/qr-code";
 import { getUserJellyHistory, adminGiveJelly, adminDeductJelly } from "@/app/actions/jelly";
 import { AcademyStudentCard } from "./academy-student-card";
@@ -165,6 +165,8 @@ export default function AdminResidentDetailPage() {
 
   const { profile, active_rentals, past_rentals } = data;
   const isCardMember = isMemberCardCode(profile.phone_number);
+  // 가정 유형 가족 회원: phone_number 자리가 F 코드라 연락처로 보여주지 않는다
+  const isFamilyMember = isFamilyMemberCode(profile.phone_number);
 
   function loadJelly() {
     startJellyTransition(async () => {
@@ -305,7 +307,7 @@ export default function AdminResidentDetailPage() {
                 <Phone className="size-4 text-muted-foreground" />
                 <div>
                   <p className="text-sm text-muted-foreground">{isCardMember ? "카드 코드" : "연락처"}</p>
-                  <p className="font-mono">{profile.phone_number}</p>
+                  <p className="font-mono">{isFamilyMember ? "-" : profile.phone_number}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">

@@ -6,7 +6,7 @@
 // - 모드 비교를 화면·액션에 직접 쓰지 말고 아래 헬퍼를 쓴다.
 // - 새 설정 플래그는 "키가 없으면 지금과 같다". 켜짐 판정은 항상 === 'on' (isFlagOn).
 
-export const SITE_TYPE_VALUES = ["apartment", "school", "village", "kindergarten", "academy"] as const;
+export const SITE_TYPE_VALUES = ["apartment", "school", "village", "kindergarten", "academy", "home"] as const;
 
 export type SiteType = (typeof SITE_TYPE_VALUES)[number];
 
@@ -23,6 +23,11 @@ export function isKindergarten(siteType: SiteTypeInput): boolean {
 
 export function isAcademy(siteType: SiteTypeInput): boolean {
   return normalizeSiteType(siteType) === "academy";
+}
+
+/** 가정(가족 도서관): 로그인 화면에 가족 이름 버튼 → 비밀번호 4자리 */
+export function isHome(siteType: SiteTypeInput): boolean {
+  return normalizeSiteType(siteType) === "home";
 }
 
 /** 반(그룹) 단위로 회원을 나누는 유형: 유치원·학원 */

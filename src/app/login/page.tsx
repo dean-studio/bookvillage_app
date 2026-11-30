@@ -9,7 +9,8 @@ import { signInByDongHo, signUp, checkPhoneExists } from "@/app/actions/auth";
 import { getPublicSettings } from "@/app/actions/settings";
 import { PrivacyTermsModal } from "@/components/privacy-terms-modal";
 import { CardLogin } from "./card-login";
-import { normalizeSiteType, type SiteType } from "@/lib/site-mode";
+import { FamilyLogin } from "./family-login";
+import { isHome, normalizeSiteType, type SiteType } from "@/lib/site-mode";
 import { Loader2, ChevronLeft, Check, ShieldCheck, BellRing, Gift, Lock } from "lucide-react";
 
 const PIN_LENGTH = 4;
@@ -57,6 +58,8 @@ export default function LoginPage() {
   // 유치원·학원 유형은 마을(텍스트 1칸) 입력 흐름을 쓰고 라벨만 '반'
   const [villageLabel, setVillageLabel] = useState("지번");
   const [loginMethod, setLoginMethod] = useState("pin");
+  // 가정 유형: 가족 이름 버튼 → 비밀번호 4자리 (FamilyLogin)
+  const [homeSite, setHomeSite] = useState(false);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [logoReady, setLogoReady] = useState(false);
 
@@ -75,6 +78,7 @@ export default function LoginPage() {
       if (settings.logo_url) setLogoUrl(settings.logo_url);
       const { flow, villageLabel: label } = toLoginFlow(normalizeSiteType(settings.site_type));
       setSiteType(flow);
+      setHomeSite(isHome(settings.site_type));
       if (label) setVillageLabel(label);
       if (settings.login_method) setLoginMethod(settings.login_method);
       if (settings.signup_mode === "admin_only") resetToLogin();
@@ -408,6 +412,10 @@ export default function LoginPage() {
   const isConfirmStep = step === "s-confirm";
 
   const numpadBtnClass = "h-[8.5vh] min-h-16 transition-transform duration-75 active:scale-90 active:brightness-90";
+
+  if (settingsLoaded && homeSite && loginMethod !== "qr") {
+    return <FamilyLogin logoUrl={logoUrl} apartmentName={apartmentName} />;
+  }
 
   if (settingsLoaded && loginMethod === "qr") {
     return <CardLogin logoUrl={logoUrl} apartmentName={apartmentName} />;

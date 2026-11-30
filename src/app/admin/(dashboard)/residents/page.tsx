@@ -21,7 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Users, Loader2, Search, UserPlus, QrCode } from "lucide-react";
 import { getAllResidents } from "@/app/actions/rentals";
-import { isMemberCardCode } from "@/lib/member-card";
+import { isFamilyMemberCode, isMemberCardCode } from "@/lib/member-card";
 
 type Resident = Awaited<ReturnType<typeof getAllResidents>>[number];
 
@@ -38,6 +38,7 @@ function maskPhone(phone: string): string {
 // 카드 회원은 phone_number가 카드 코드 → 보호자 연락처(선택)를 표시
 function contactOf(r: Resident): string {
   if (isMemberCardCode(r.phone_number)) return r.contact_phone ? maskPhone(r.contact_phone) : "-";
+  if (isFamilyMemberCode(r.phone_number)) return "-";
   return maskPhone(r.phone_number);
 }
 

@@ -9,6 +9,15 @@ export function isMemberCardCode(value: string | null | undefined): boolean {
   return !!value && CARD_CODE_RE.test(value)
 }
 
+// 가족 회원(가정 유형): 'F' + 숫자 10자리를 phone_number 자리에 저장. 휴대폰 번호가 없는 아이도 관리자가 이름만으로 만든다.
+// 로그인은 이메일 {code}@bookvillage.local, 비밀번호 = PIN(pinToPassword) → 휴대폰 회원과 같은 방식.
+export const FAMILY_MEMBER_PREFIX = "F"
+const FAMILY_CODE_RE = /^F\d{10}$/
+
+export function isFamilyMemberCode(value: string | null | undefined): boolean {
+  return !!value && FAMILY_CODE_RE.test(value)
+}
+
 // 리더기 입력 정규화: 한글 IME 상태로 찍힌 값(M → ㅡ) 복원 + 대문자
 export function normalizeScanInput(input: string): string {
   return hangulToLatinKeys(input).trim().toUpperCase()

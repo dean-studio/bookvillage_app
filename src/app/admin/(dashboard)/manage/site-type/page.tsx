@@ -3,9 +3,9 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Building2, GraduationCap, TreePine, Baby, NotebookPen, Loader2, Check } from "lucide-react";
+import { ArrowLeft, Building2, GraduationCap, TreePine, Baby, NotebookPen, House, Loader2, Check } from "lucide-react";
 import { getLibrarySettings, updateLibrarySetting } from "@/app/actions/settings";
-import { isAcademy, isKindergarten } from "@/lib/site-mode";
+import { isAcademy, isHome, isKindergarten } from "@/lib/site-mode";
 
 const SITE_TYPES = [
   {
@@ -43,6 +43,13 @@ const SITE_TYPES = [
     example: "예: 영어 A반",
     icon: NotebookPen,
   },
+  {
+    value: "home",
+    label: "가정",
+    desc: "가족 이름을 누르고 비밀번호 4자리로 로그인합니다",
+    example: "예: 엄마가 아이들 이름으로 등록",
+    icon: House,
+  },
 ] as const;
 
 // 유치원 선택 시 함께 적용되는 로그인·대출 방식 (이후 개별 변경 가능)
@@ -62,12 +69,19 @@ const ACADEMY_PRESET: Record<string, string> = {
   isbn_fallback: "openlibrary",
 };
 
+// 가정 선택 시: 가족 이름 + PIN 로그인, 회원은 관리자만 등록, 리더기 대출 OFF
+const HOME_PRESET: Record<string, string> = {
+  login_method: "pin",
+  signup_mode: "admin_only",
+  kiosk_mode: "off",
+};
+
 export default function SiteTypePage() {
   const router = useRouter();
   const [siteType, setSiteType] = useState("apartment");
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [presetApplied, setPresetApplied] = useState<"kindergarten" | "academy" | null>(null);
+  const [presetApplied, setPresetApplied] = useState<"kindergarten" | "academy" | "home" | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -91,7 +105,7 @@ export default function SiteTypePage() {
       setSaving(false);
       return;
     }
-    const preset = isKindergarten(value) ? KINDERGARTEN_PRESET : isAcademy(value) ? ACADEMY_PRESET : null;
+    const preset = isKindergarten(value) ? KINDERGARTEN_PRESET : isAcademy(value) ? ACADEMY_PRESET : isHome(value) ? HOME_PRESET : null;
     if (preset) {
       const failed: string[] = [];
       for (const [key, v] of Object.entries(preset)) {
@@ -101,7 +115,7 @@ export default function SiteTypePage() {
       if (failed.length > 0) {
         setSaveError(`사이트 유형은 바꿨지만 함께 바꿀 설정 일부(${failed.join(", ")})를 저장하지 못했습니다. 다시 선택하거나 각 설정 화면에서 확인해 주세요.`);
       } else {
-        setPresetApplied(isKindergarten(value) ? "kindergarten" : "academy");
+        setPresetApplied(isKindergarten(value) ? "kindergarten" : isAcademy(value) ? "academy" : "home");
       }
     }
     setSaving(false);
@@ -126,7 +140,7 @@ export default function SiteTypePage() {
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {SITE_TYPES.map((t) => {
             const isSelected = siteType === t.value;
             return (
@@ -186,6 +200,17 @@ export default function SiteTypePage() {
           <p className="text-muted-foreground">다른 유형으로 바꿔도 이 설정은 그대로 남습니다. 필요하면 각 설정 화면에서 바꿔 주세요.</p>
           <Button size="sm" variant="outline" onClick={() => router.push("/admin/manage/access")}>
             로그인·대출 방식 확인
+          </Button>
+        </div>
+      )}
+
+      {presetApplied === "home" && (
+        <div className="rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm space-y-2">
+          <p className="font-semibold">로그인 방식이 가정용으로 함께 설정되었습니다.</p>
+          <p className="text-muted-foreground">가족 이름 + 비밀번호 4자리 로그인 · 관리자만 회원 생성 · 홈 화면 리더기 대출 OFF</p>
+          <p className="text-muted-foreground">회원 목록 → 회원 추가에서 가족을 이름과 비밀번호로 등록해 주세요.</p>
+          <Button size="sm" variant="outline" onClick={() => router.push("/admin/residents/new")}>
+            가족 추가하기
           </Button>
         </div>
       )}

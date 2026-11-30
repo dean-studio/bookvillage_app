@@ -9,7 +9,8 @@ import { ArrowLeft, Loader2, UserPlus, AlertCircle } from "lucide-react";
 import { getLibrarySettings } from "@/app/actions/settings";
 import { createCardMember } from "@/app/actions/member-cards";
 import { parseGroups } from "@/lib/member-card";
-import { isAcademy } from "@/lib/site-mode";
+import { isAcademy, isHome } from "@/lib/site-mode";
+import { createFamilyMember } from "@/app/actions/family";
 import { createAcademyStudent } from "@/app/actions/academy";
 
 export default function NewCardMemberPage() {
@@ -26,6 +27,9 @@ export default function NewCardMemberPage() {
   const [zpdLow, setZpdLow] = useState("");
   const [zpdHigh, setZpdHigh] = useState("");
   const [isPending, startTransition] = useTransition();
+  // 가정 모드: 이름 + 비밀번호 4자리만 받는다 (휴대폰·반 없음)
+  const [home, setHome] = useState(false);
+  const [pin, setPin] = useState("");
 
   useEffect(() => {
     getLibrarySettings().then((s) => {
@@ -33,8 +37,29 @@ export default function NewCardMemberPage() {
       setGroups(list);
       if (list.length > 0) setGroup(list[0]);
       setAcademy(isAcademy(s.site_type));
+      setHome(isHome(s.site_type));
     });
   }, []);
+
+  function handleCreateFamily() {
+    setError(null);
+    if (!name.trim()) {
+      setError("이름을 입력해주세요.");
+      return;
+    }
+    if (!/^\d{4}$/.test(pin)) {
+      setError("비밀번호는 숫자 4자리로 정해주세요.");
+      return;
+    }
+    startTransition(async () => {
+      const result = await createFamilyMember({ name, pin });
+      if (!result.success) {
+        setError(result.error ?? "회원 생성에 실패했습니다.");
+        return;
+      }
+      router.push("/admin/residents");
+    });
+  }
 
   function handleCreate() {
     setError(null);
@@ -66,6 +91,67 @@ export default function NewCardMemberPage() {
       }
       router.push("/admin/residents");
     });
+  }
+
+  if (home) {
+    return (
+      <div className="space-y-6 max-w-2xl">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={() => router.push("/admin/residents")}>
+            <ArrowLeft className="size-4 mr-1" />
+            회원 목록
+          </Button>
+          <h1 className="text-2xl font-bold">가족 추가</h1>
+        </div>
+
+        <Card>
+          <CardContent className="pt-6 space-y-6">
+            <div className="space-y-2">
+              <label className="font-semibold">
+                이름 <span className="text-destructive">*</span>
+              </label>
+              <Input
+                className="h-14 text-lg"
+                placeholder="예: 김하늘"
+                value={name}
+                maxLength={20}
+                autoFocus
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="font-semibold">
+                비밀번호 (숫자 4자리) <span className="text-destructive">*</span>
+              </label>
+              <Input
+                className="h-14 text-lg tracking-[0.5em]"
+                placeholder="0000"
+                inputMode="numeric"
+                value={pin}
+                maxLength={4}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              />
+              <p className="text-sm text-muted-foreground">
+                로그인 화면에서 이름을 누르고 이 비밀번호를 누르면 들어갈 수 있어요. 잊어버리면 회원 상세에서 다시 정할 수 있어요.
+              </p>
+            </div>
+
+            {error && (
+              <p className="flex items-center gap-1.5 text-destructive">
+                <AlertCircle className="size-5" />
+                {error}
+              </p>
+            )}
+
+            <Button className="h-14 w-full text-lg font-semibold" onClick={handleCreateFamily} disabled={isPending}>
+              {isPending ? <Loader2 className="size-5 mr-1 animate-spin" /> : <UserPlus className="size-5 mr-1" />}
+              가족 등록
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
