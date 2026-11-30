@@ -3,6 +3,7 @@ import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { getPublicSettings } from "@/app/actions/settings";
 import { getThemeById } from "@/lib/themes";
+import { siteIconPath } from "@/lib/site-icons";
 import "./globals.css";
 
 const pretendard = localFont({
@@ -42,8 +43,8 @@ export async function generateMetadata(): Promise<Metadata> {
       statusBarStyle: "default",
     },
     icons: {
-      icon: "/icon-192.png",
-      apple: "/apple-touch-icon.png",
+      icon: siteIconPath("icon-192.png"),
+      apple: siteIconPath("apple-touch-icon.png"),
     },
     openGraph: {
       title,

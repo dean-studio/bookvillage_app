@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { X, Share, SquarePlus, EllipsisVertical, Ellipsis, ExternalLink, Check } from "lucide-react";
 import { getPublicSettings } from "@/app/actions/settings";
+import { siteIconPath } from "@/lib/site-icons";
 
 // 휴대폰 "홈 화면에 추가" 권유
 // - 휴대폰에서만, 이미 홈 화면 앱으로 열었으면 안 보임. 키오스크(공용 태블릿) 모드·대여하기 화면 제외.
@@ -179,7 +180,7 @@ export function InstallPrompt() {
         <div className="install-slide-down fixed inset-x-0 top-0 z-[150] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pointer-events-none">
           <div className="pointer-events-auto mx-auto flex max-w-lg items-center gap-3 rounded-2xl border bg-background/95 p-3 pr-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)] backdrop-blur">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icon-192.png" alt="" className="size-12 shrink-0 rounded-xl border bg-white object-contain" />
+            <img src={siteIconPath("icon-192.png")} alt="" className="size-12 shrink-0 rounded-xl border bg-white object-contain" />
             <div className="min-w-0 flex-1">
               <p className="text-[clamp(0.95rem,2.4vw,1.1rem)] font-bold leading-tight">홈 화면에 {APP_NAME} 추가</p>
               <p className="mt-0.5 text-[clamp(0.78rem,2vw,0.9rem)] leading-snug text-muted-foreground break-keep">
@@ -206,7 +207,7 @@ export function InstallPrompt() {
           <div className="install-slide-up relative w-full max-w-lg rounded-t-3xl bg-background px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl">
             <div className="mb-4 flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/icon-192.png" alt="" className="size-12 rounded-xl border bg-white object-contain" />
+              <img src={siteIconPath("icon-192.png")} alt="" className="size-12 rounded-xl border bg-white object-contain" />
               <div className="min-w-0 flex-1">
                 <p className="text-[clamp(1.05rem,2.8vw,1.25rem)] font-bold">홈 화면에 추가하기</p>
                 <p className="text-[clamp(0.8rem,2vw,0.95rem)] text-muted-foreground">딱 두 번만 누르면 돼요</p>
