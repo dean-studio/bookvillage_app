@@ -133,7 +133,7 @@ function NewArrivalsPrint() {
         if (!rows[ri]) rows[ri] = { top: r.top - top, bottom: r.bottom - top };
         else rows[ri].bottom = Math.max(rows[ri].bottom, r.bottom - top);
       });
-      const legendH = rows[0].top; // 범례 + 여백
+      const legendH = rows[0].top; // 그리드 위 여백 (범례는 헤더로 옮김)
       const rowH = rows.map((r) => r.bottom - r.top);
 
       // 배율 s에서 줄 단위로 쪽 나누기 → 각 쪽 첫 책 번호
@@ -230,9 +230,22 @@ function NewArrivalsPrint() {
     books: flatBooks.slice(start, arr[i + 1] ?? flatBooks.length),
   }));
 
+  // 분류 색상 범례 (표지형): 헤더 안 설명 아래 한 줄. QR 높이 안에 들어가 책 자리를 줄이지 않는다
+  const legendBlock = (
+    <div className={`newbook-legend mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 ${showQr && siteUrl ? "justify-start" : "justify-center"}`}>
+      {groups.map((g) => (
+        <span key={g.value} className="inline-flex items-baseline gap-1 text-[13px] font-bold text-neutral-700 whitespace-nowrap">
+          <span className="newbook-badge inline-block size-2.5 self-center rounded-full" style={{ backgroundColor: g.color }} />
+          {g.label}
+          <span className="text-neutral-400 font-medium text-[11px]">{g.hint} {g.books.length}권</span>
+        </span>
+      ))}
+    </div>
+  );
+
   // 헤더: 제목 + 도서관 바로가기 QR
   const headerBlock = (
-    <header ref={headerRef} className="newbook-header relative mb-8">
+    <header ref={headerRef} className="newbook-header relative mb-6">
       <div className={`flex items-center gap-[6mm] ${showQr && siteUrl ? "justify-between" : "justify-center"}`}>
         <div className={`flex min-w-0 flex-col gap-2 ${showQr && siteUrl ? "items-start text-left" : "items-center text-center"}`}>
           <span className="newbook-eyebrow inline-flex items-center gap-2 text-primary font-bold tracking-[0.35em] text-xs uppercase">
@@ -250,18 +263,15 @@ function NewArrivalsPrint() {
               읽고 싶은 책이 지금 <span className="text-primary">대여 가능한지</span> 바로 확인할 수 있어요.
             </p>
           )}
+          {layout === "grid" && legendBlock}
         </div>
         {showQr && siteUrl && (
-          <div className="flex shrink-0 flex-col items-center gap-1.5">
-            <div className="newbook-badge rounded-xl border-2 border-primary bg-white p-[1.5mm]">
-              <QrCodeSvg value={siteUrl} className="size-[34mm]" />
-            </div>
-            <span className="newbook-badge rounded-full bg-primary px-3 py-0.5 text-xs font-bold text-primary-foreground">
-              도서관 바로가기
-            </span>          </div>
+          <div className="newbook-badge shrink-0 rounded-xl border-2 border-primary bg-white p-[1.5mm]">
+            <QrCodeSvg value={siteUrl} className="size-[34mm]" />
+          </div>
         )}
       </div>
-      <div className="newbook-rule mt-5 h-px w-full bg-gradient-to-r from-transparent via-neutral-200 to-transparent" />
+      <div className="newbook-rule mt-4 h-px w-full bg-gradient-to-r from-transparent via-neutral-200 to-transparent" />
     </header>
   );
 
@@ -304,20 +314,6 @@ function NewArrivalsPrint() {
         </table>
       </div>
       {rightCovers.length > 0 && <SideCovers covers={rightCovers} width={sideW} />}
-    </div>
-  );
-
-  // 분류 색상 범례 (표지형 1쪽)
-  const legendBlock = (
-    <div className="newbook-legend flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mb-6">
-      {groups.map((g) => (
-        <span key={g.value} className="inline-flex items-baseline gap-1.5 text-sm font-bold text-neutral-700 whitespace-nowrap">
-          <span className="newbook-badge inline-block size-3 self-center rounded-full" style={{ backgroundColor: g.color }} />
-          {g.label}
-          <span className="text-neutral-400 font-medium text-xs">{g.hint}</span>
-          <span className="text-neutral-400 font-medium text-xs">{g.books.length}권</span>
-        </span>
-      ))}
     </div>
   );
 
@@ -559,15 +555,11 @@ function NewArrivalsPrint() {
             className="pointer-events-none invisible fixed left-[-10000px] top-0 print:hidden"
             style={{ width: `${CONTENT_W}mm` }}
           >
-            {layout === "list" ? listBlock : (
-              <>
-                {legendBlock}
-                {gridBlock(flatBooks, 0, true)}
-              </>
-            )}
+            {layout === "list" ? listBlock : gridBlock(flatBooks, 0, true)}
           </div>
 
-          <div className="flex flex-col items-center gap-6 print:block">
+          {/* 인쇄 때 위쪽 여백(space-y)이 남으면 1쪽이 그만큼 밀려 마지막 줄이 다음 장으로 넘어간다 → 0 */}
+          <div className="flex flex-col items-center gap-6 print:block print:!mt-0">
             {pages.map((chunk, pi) => (
               <div
                 key={pi}
@@ -577,12 +569,7 @@ function NewArrivalsPrint() {
                   {pi === 0 && headerBlock}
                   {/* 헤더 제외, 이 블록만 축소 */}
                   <div style={{ zoom: scale }}>
-                    {layout === "list" ? listBlock : (
-                      <>
-                        {pi === 0 && legendBlock}
-                        {gridBlock(chunk.books, chunk.offset, false)}
-                      </>
-                    )}
+                    {layout === "list" ? listBlock : gridBlock(chunk.books, chunk.offset, false)}
                   </div>
                 </div>
               </div>
