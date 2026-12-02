@@ -24,6 +24,24 @@ function cardWidthMm(cols: number): number {
 
 type Layout = "list" | "grid";
 
+// 인쇄물 강조색(제목 월·NEW ARRIVALS·강조 글자·QR 테두리). "site" = 사이트 테마색 그대로
+// 글자로도 쓰이므로 흰 종이에서 읽히는 진하기로 고른다. 고른 값은 이 브라우저에 기억한다.
+const PRINT_COLORS: { id: string; label: string; color: string | null }[] = [
+  { id: "site", label: "기본(사이트 색)", color: null },
+  { id: "coral", label: "코랄", color: "#e4572e" },
+  { id: "orange", label: "오렌지", color: "#dd6b10" },
+  { id: "gold", label: "골드", color: "#a87400" },
+  { id: "olive", label: "올리브", color: "#5f7f1a" },
+  { id: "green", label: "그린", color: "#15803d" },
+  { id: "teal", label: "청록", color: "#0f766e" },
+  { id: "sky", label: "하늘", color: "#0284c7" },
+  { id: "navy", label: "네이비", color: "#1e3a8a" },
+  { id: "purple", label: "보라", color: "#7c3aed" },
+  { id: "pink", label: "핑크", color: "#db2777" },
+  { id: "charcoal", label: "차콜", color: "#334155" },
+];
+const PRINT_COLOR_KEY = "bv_newbook_color";
+
 // A4 인쇄 가능 높이 277mm(위아래 여백 10mm) 중 반올림 오차로 넘치지 않게 3mm 남긴다
 const MM = 96 / 25.4;
 const AVAIL_PX = 274 * MM;
@@ -82,6 +100,15 @@ function NewArrivalsPrint() {
   const [manualSideW, setManualSideW] = useState<number | null>(null); // 목록형 표지 폭(mm), null = 자동
   const [manualZoom, setManualZoom] = useState<number | null>(null); // null = 자동 맞춤
 
+  // 강조색 (이 브라우저에 기억)
+  const [colorId, setColorId] = useState("site");
+  function pickColor(id: string) {
+    setColorId(id);
+    try { localStorage.setItem(PRINT_COLOR_KEY, id); } catch {}
+  }
+  const accent = PRINT_COLORS.find((c) => c.id === colorId)?.color ?? null;
+  const accentStyle = accent ? ({ "--primary": accent } as React.CSSProperties) : undefined;
+
   // 도서관 바로가기 QR (상단)
   const [showQr, setShowQr] = useState(true);
   const [siteUrl, setSiteUrl] = useState("");
@@ -95,6 +122,11 @@ function NewArrivalsPrint() {
         setLibName(parts[parts.length - 1]);
       }
       setSiteUrl(window.location.origin);
+      // 지난번에 고른 강조색
+      try {
+        const saved = localStorage.getItem(PRINT_COLOR_KEY);
+        if (saved && PRINT_COLORS.some((c) => c.id === saved)) setColorId(saved);
+      } catch {}
       setLoading(false);
     });
   }, [month]);
@@ -528,6 +560,27 @@ function NewArrivalsPrint() {
           <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">A4 {pages.length}장</span>
         )}
 
+        {/* 강조색 */}
+        <div className="flex items-center gap-2">
+          <span className="text-muted-foreground">색상</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {PRINT_COLORS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                title={c.label}
+                aria-label={`색상 ${c.label}`}
+                aria-pressed={colorId === c.id}
+                onClick={() => pickColor(c.id)}
+                className={`size-6 rounded-full border border-black/10 transition-transform hover:scale-110 ${
+                  colorId === c.id ? "ring-2 ring-offset-2 ring-foreground" : ""
+                } ${c.color ? "" : "bg-primary"}`}
+                style={c.color ? { backgroundColor: c.color } : undefined}
+              />
+            ))}
+          </div>
+        </div>
+
         {/* 도서관 바로가기 QR */}
         <label className="flex cursor-pointer items-center gap-2">
           <input type="checkbox" className="size-4 accent-primary" checked={showQr} onChange={(e) => setShowQr(e.target.checked)} />
@@ -567,6 +620,7 @@ function NewArrivalsPrint() {
               <div
                 key={pi}
                 className="newbook-page mx-auto bg-white shadow-sm print:shadow-none rounded-2xl print:rounded-none"
+                style={accentStyle}
               >
                 <div className="newbook-fit" style={pi > 0 ? { paddingTop: `${10 + CONT_TOP_MM}mm` } : undefined}>
                   {pi === 0 && headerBlock}
