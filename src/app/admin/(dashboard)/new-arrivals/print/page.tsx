@@ -29,6 +29,9 @@ const MM = 96 / 25.4;
 const AVAIL_PX = 274 * MM;
 const PAD_PX = 20 * MM; // .newbook-fit 위아래 패딩 10mm씩
 const ROW_GAP_PX = 8 * MM; // 표지형 줄 간격
+// 표지형 2쪽부터: 헤더가 없어 표지가 종이 맨 위에 붙어 보이므로 위쪽 여백을 더 준다
+const CONT_TOP_MM = 20;
+const CONT_TOP_PX = CONT_TOP_MM * MM;
 const MIN_ZOOM = 0.35;
 // 표지형 자동: 한 줄 권수가 폭을 정하므로 너무 줄이면 가운데 좁은 기둥이 된다 → 이보다 작아지면 장을 늘린다
 const GRID_AUTO_MIN = 0.7;
@@ -145,7 +148,7 @@ function NewArrivalsPrint() {
           const need = (used > 0 ? ROW_GAP_PX : 0) + h;
           if (used > 0 && used + need > avail) {
             starts.push(ri * cols);
-            avail = (AVAIL_PX - PAD_PX) / s;
+            avail = (AVAIL_PX - PAD_PX - CONT_TOP_PX) / s;
             used = h;
           } else used += need;
         });
@@ -565,7 +568,7 @@ function NewArrivalsPrint() {
                 key={pi}
                 className="newbook-page mx-auto bg-white shadow-sm print:shadow-none rounded-2xl print:rounded-none"
               >
-                <div className="newbook-fit">
+                <div className="newbook-fit" style={pi > 0 ? { paddingTop: `${10 + CONT_TOP_MM}mm` } : undefined}>
                   {pi === 0 && headerBlock}
                   {/* 헤더 제외, 이 블록만 축소 */}
                   <div style={{ zoom: scale }}>
