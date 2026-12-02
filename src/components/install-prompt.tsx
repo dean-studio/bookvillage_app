@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { X, Share, SquarePlus, EllipsisVertical, Ellipsis, ExternalLink, Check } from "lucide-react";
 import { getPublicSettings } from "@/app/actions/settings";
 import { siteIconPath } from "@/lib/site-icons";
+import { isKioskHere } from "@/lib/kiosk";
 
 // 휴대폰 "홈 화면에 추가" 권유
 // - 휴대폰에서만, 이미 홈 화면 앱으로 열었으면 안 보임. 키오스크(공용 태블릿) 모드·대여하기 화면 제외.
@@ -93,7 +94,7 @@ export function InstallPrompt() {
     let alive = true;
     getPublicSettings()
       .then((settings) => {
-        if (!alive || (!force && settings.kiosk_mode === "on")) return;
+        if (!alive || (!force && isKioskHere(settings.kiosk_mode))) return;
         setEnv(e);
         setEligible(true);
         if (force) setTimeUp(true);

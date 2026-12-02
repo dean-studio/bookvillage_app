@@ -11,6 +11,7 @@ import { PrivacyTermsModal } from "@/components/privacy-terms-modal";
 import { CardLogin } from "./card-login";
 import { FamilyLogin } from "./family-login";
 import { isHome, normalizeSiteType, type SiteType } from "@/lib/site-mode";
+import { isKioskHere } from "@/lib/kiosk";
 import { Loader2, ChevronLeft, Check, ShieldCheck, BellRing, Gift, Lock } from "lucide-react";
 
 const PIN_LENGTH = 4;
@@ -83,7 +84,7 @@ export default function LoginPage() {
       if (settings.login_method) setLoginMethod(settings.login_method);
       if (settings.signup_mode === "admin_only") resetToLogin();
       // 홈 화면 리더기 모드에서는 대여하기 화면에서 카드로 로그인
-      if (settings.kiosk_mode === "on") router.replace("/rent");
+      if (isKioskHere(settings.kiosk_mode)) router.replace("/rent");
       if (settings.kakao_channel_id) setKakaoChannelId(settings.kakao_channel_id);
       setSettingsLoaded(true);
       if (!settings.logo_url) setLogoReady(true);

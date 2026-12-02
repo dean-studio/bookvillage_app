@@ -5,20 +5,28 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Loader2, QrCode, Smartphone, UserPlus, ScanBarcode, Users, X, Plus, Check } from "lucide-react";
+import { ArrowLeft, Loader2, QrCode, Smartphone, UserPlus, ScanBarcode, Users, X, Plus, Check, Tablet, MonitorSmartphone } from "lucide-react";
 import { getLibrarySettings, updateLibrarySetting } from "@/app/actions/settings";
 import { parseGroups } from "@/lib/member-card";
+import { isKioskDevice, setKioskDevice } from "@/lib/kiosk";
 
 type Option = { value: string; label: string; desc: string; icon: typeof QrCode };
 
 const LOGIN_OPTIONS: Option[] = [
   { value: "pin", label: "휴대폰 + PIN", desc: "동/호수와 비밀번호 4자리로 로그인", icon: Smartphone },
-  { value: "qr", label: "QR 회원카드", desc: "관리자가 발급한 QR 카드를 리더기에 찍어 로그인", icon: QrCode },
+  { value: "qr", label: "QR 회원카드", desc: "관리자가 발급한 QR 카드를 리더기나 휴대폰 카메라로 찍어 로그인", icon: QrCode },
 ];
 
 const SIGNUP_OPTIONS: Option[] = [
   { value: "self", label: "본인 가입 허용", desc: "주민이 직접 회원가입", icon: UserPlus },
   { value: "admin_only", label: "관리자만 생성", desc: "회원 목록에서 관리자가 등록", icon: Users },
+];
+
+// 리더기 대기 화면(키오스크): off = 안 씀, device = 지정한 기기만, on = 모든 기기
+const KIOSK_OPTIONS: Option[] = [
+  { value: "off", label: "쓰지 않음", desc: "모든 기기가 일반 화면 (휴대폰은 로그인 유지)", icon: Smartphone },
+  { value: "device", label: "지정한 기기만", desc: "도서관에 둔 태블릿만 리더기 대기 화면, 부모님 휴대폰은 일반 화면", icon: Tablet },
+  { value: "on", label: "모든 기기", desc: "이 사이트를 여는 모든 기기가 리더기 대기 화면", icon: MonitorSmartphone },
 ];
 
 function OptionCards({
@@ -33,7 +41,7 @@ function OptionCards({
   onSelect: (v: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className={`grid grid-cols-1 gap-3 ${options.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
       {options.map((o) => {
         const selected = value === o.value;
         return (
@@ -68,6 +76,7 @@ export default function AccessSettingsPage() {
   const [loginMethod, setLoginMethod] = useState("pin");
   const [signupMode, setSignupMode] = useState("self");
   const [kioskMode, setKioskMode] = useState("off");
+  const [thisDeviceKiosk, setThisDeviceKiosk] = useState(false);
   const [logoutSec, setLogoutSec] = useState("30");
   const [groups, setGroups] = useState<string[]>([]);
   const [newGroup, setNewGroup] = useState("");
@@ -81,6 +90,7 @@ export default function AccessSettingsPage() {
       setKioskMode(s.kiosk_mode || "off");
       setLogoutSec(s.kiosk_logout_sec || "30");
       setGroups(parseGroups(s.member_groups));
+      setThisDeviceKiosk(isKioskDevice());
       setLoaded(true);
     });
   }, []);
@@ -116,10 +126,19 @@ export default function AccessSettingsPage() {
     await save("signup_mode", v);
   }
 
-  async function toggleKiosk() {
-    const next = kioskMode === "on" ? "off" : "on";
-    setKioskMode(next);
-    await save("kiosk_mode", next);
+  async function handleKioskMode(v: string) {
+    if (v === kioskMode) return;
+    setKioskMode(v);
+    await save("kiosk_mode", v);
+  }
+
+  // 이 기기(지금 관리자 화면을 연 태블릿)를 키오스크로 지정/해제. 기기 브라우저에만 저장됨
+  function toggleThisDevice() {
+    const next = !thisDeviceKiosk;
+    setKioskDevice(next);
+    setThisDeviceKiosk(next);
+    setMsg({ type: "success", text: next ? "이 기기를 리더기 대기 화면으로 지정했습니다." : "이 기기 지정을 해제했습니다." });
+    setTimeout(() => setMsg(null), 2500);
   }
 
   async function saveLogoutSec() {
@@ -172,7 +191,7 @@ export default function AccessSettingsPage() {
               <OptionCards options={LOGIN_OPTIONS} value={loginMethod} disabled={!!saving} onSelect={handleLoginMethod} />
               {loginMethod === "qr" && (
                 <p className="text-sm text-muted-foreground">
-                  QR 카드는 <b>회원 목록 → 회원 추가</b>에서 발급하고 <b>카드 인쇄</b>로 출력하세요. 리더기는 QR을 읽을 수 있는 2D 리더기가 필요합니다.
+                  QR 카드는 <b>회원 목록 → 회원 추가</b>에서 발급하고 <b>카드 인쇄</b>로 출력하세요. 휴대폰은 로그인 화면의 <b>카메라로 카드 찍기</b>로 로그인하고, 리더기를 쓸 때는 QR을 읽는 2D 리더기가 필요합니다.
                 </p>
               )}
             </CardContent>
@@ -203,30 +222,26 @@ export default function AccessSettingsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="font-medium">홈 화면을 리더기 대기 화면으로 사용</p>
-                  <p className="text-sm text-muted-foreground">
-                    회원카드 찍기 → 책 바코드 찍기 → 자동 대출. 일정 시간 입력이 없으면 자동으로 로그아웃됩니다.
-                  </p>
+              <p className="text-sm text-muted-foreground">
+                리더기 대기 화면: 회원카드 찍기 → 책 바코드 찍기 → 자동 대출. 일정 시간 입력이 없으면 자동으로 로그아웃됩니다.
+              </p>
+              <OptionCards options={KIOSK_OPTIONS} value={kioskMode} disabled={!!saving} onSelect={handleKioskMode} />
+              {kioskMode === "device" && (
+                <div className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-medium">
+                      이 기기: {thisDeviceKiosk ? <span className="text-primary">리더기 대기 화면으로 지정됨</span> : "지정 안 됨"}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      도서관에 둘 태블릿에서 이 화면을 열고 지정하세요. 지정은 그 기기 브라우저에만 저장됩니다.
+                    </p>
+                  </div>
+                  <Button variant={thisDeviceKiosk ? "outline" : "default"} onClick={toggleThisDevice} className="shrink-0">
+                    {thisDeviceKiosk ? "이 기기 지정 해제" : "이 기기를 리더기 대기 화면으로 지정"}
+                  </Button>
                 </div>
-                <button
-                  role="switch"
-                  aria-checked={kioskMode === "on"}
-                  onClick={toggleKiosk}
-                  disabled={!!saving}
-                  className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors ${
-                    kioskMode === "on" ? "bg-primary" : "bg-muted-foreground/30"
-                  }`}
-                >
-                  <span
-                    className={`inline-block size-6 rounded-full bg-white shadow transition-transform ${
-                      kioskMode === "on" ? "translate-x-7" : "translate-x-1"
-                    }`}
-                  />
-                </button>
-              </div>
-              {kioskMode === "on" && loginMethod !== "qr" && (
+              )}
+              {kioskMode !== "off" && loginMethod !== "qr" && (
                 <p className="text-sm text-amber-600">홈 화면 리더기 대출은 QR 회원카드로 로그인합니다. 카드 회원을 먼저 등록하세요.</p>
               )}
               <div className="flex items-end gap-2">

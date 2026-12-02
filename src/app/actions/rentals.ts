@@ -4,7 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { checkoutSchema, returnSchema } from '@/lib/validations/books'
 import { getCurrentUser } from '@/app/actions/auth'
-import { allowsKioskReturn, isAcademy } from '@/lib/site-mode'
+import { allowsKioskReturn, allowsSelfReturn, isAcademy } from '@/lib/site-mode'
+import { kioskEnabledOnSite } from '@/lib/kiosk'
 import { phoneToEmail, pinToPassword } from '@/lib/validations/auth'
 import { getKSTNow, getKSTDateString, getKSTDateAfterDays } from '@/lib/date'
 import { awardJellyForCheckout, awardJellyForReturn, awardJellyForCancel } from '@/app/actions/jelly'
@@ -822,7 +823,7 @@ export async function lookupBookByBarcode(barcode: string) {
 
   const { data: book } = await supabase
     .from('books')
-    .select('id, title, author, cover_image, barcode, is_available, location_group, location_detail, publisher')
+    .select('id, title, author, cover_image, barcode, is_available, location_group, location_detail, publisher, rental_days')
     .eq('barcode', barcode.trim())
     .eq('is_deleted', false)
     .single()
@@ -831,22 +832,73 @@ export async function lookupBookByBarcode(barcode: string) {
     return { success: false as const, error: '등록되지 않은 도서입니다.' }
   }
 
-  // 대출 중이면 반납 예정일 조회
+  // 대출 중이면 반납 예정일 조회 (+ 내가 빌린 책인지: 유치원·학원 휴대폰 반납 버튼용)
   let due_date: string | null = null
+  let rented_by_me = false
   if (!book.is_available) {
     const { data: rental } = await supabase
       .from('rentals')
-      .select('due_date')
+      .select('due_date, user_id')
       .eq('book_id', book.id)
       .is('returned_at', null)
       .single()
     due_date = rental?.due_date ?? null
+    rented_by_me = rental?.user_id === user.id
   }
+
+  // 대여 안내에 보여 줄 기간: 책마다 정한 기간 → 없으면 도서관 기본값
+  const { rental_days: bookRentalDays, ...rest } = book
+  const rental_days = bookRentalDays ?? (await getSettingValue(supabase, 'rental_days', 14))
 
   return {
     success: true as const,
-    data: { ...book, due_date },
+    data: { ...rest, due_date, rented_by_me, rental_days },
   }
+}
+
+// 휴대폰 반납(유치원·학원): 로그인한 회원이 자기가 빌린 책의 바코드를 찍어 직접 반납한다.
+// 다른 사람이 빌린 책은 반납할 수 없다.
+export async function selfReturn(barcode: string): Promise<ActionResult<{ book_title: string }>> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { success: false, error: '로그인이 필요합니다.' }
+
+  const { data: siteType } = await supabaseAdmin
+    .from('library_settings')
+    .select('value')
+    .eq('key', 'site_type')
+    .maybeSingle()
+  if (!allowsSelfReturn(siteType?.value)) {
+    return { success: false, error: '반납은 관리자에게 맡겨주세요.' }
+  }
+
+  const { data: book } = await supabaseAdmin
+    .from('books')
+    .select('id, title')
+    .eq('barcode', barcode.trim())
+    .eq('is_deleted', false)
+    .maybeSingle()
+  if (!book) return { success: false, error: '등록되지 않은 도서입니다.' }
+
+  const { data: rental } = await supabaseAdmin
+    .from('rentals')
+    .select('id')
+    .eq('book_id', book.id)
+    .eq('user_id', user.id)
+    .is('returned_at', null)
+    .limit(1)
+    .maybeSingle()
+  if (!rental) return { success: false, error: '내가 빌린 책이 아니에요.' }
+
+  const { error } = await supabaseAdmin
+    .from('rentals')
+    .update({ returned_at: new Date().toISOString(), returned_by: user.id })
+    .eq('id', rental.id)
+  if (error) return { success: false, error: '반납 처리에 실패했습니다.' }
+
+  awardJellyForReturn(user.id, book.title, book.id).catch(() => {})
+
+  return { success: true, data: { book_title: book.title } }
 }
 
 export async function getActiveRentals(params?: {
@@ -1185,7 +1237,7 @@ export async function kioskReturn(
     .select('key, value')
     .in('key', ['kiosk_mode', 'site_type'])
   const setting = (key: string) => settings?.find((s) => s.key === key)?.value
-  if (setting('kiosk_mode') !== 'on' || !allowsKioskReturn(setting('site_type'))) {
+  if (!kioskEnabledOnSite(setting('kiosk_mode')) || !allowsKioskReturn(setting('site_type'))) {
     return { success: false, error: '반납은 관리자에게 맡겨주세요.' }
   }
 

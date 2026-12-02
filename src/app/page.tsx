@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getPublicSettings } from "@/app/actions/settings";
+import { KioskDeviceRedirect } from "@/components/kiosk-device-redirect";
 
 export default async function Home() {
   const settings = await getPublicSettings();
   // 홈 화면 리더기 모드: 대여하기 화면에서 카드 찍기 → 책 찍기
   if (settings.kiosk_mode === "on") redirect("/rent");
+  const kioskByDevice = settings.kiosk_mode === "device";
   const allowSignup = settings.signup_mode !== "admin_only";
   const name = settings.apartment_name || "작은도서관";
   const logoUrl = settings.logo_url || "/logo.png";
@@ -13,6 +15,7 @@ export default async function Home() {
 
   return (
     <div className="flex h-dvh flex-col">
+      {kioskByDevice && <KioskDeviceRedirect />}
       {kakaoChannelId && (
         <a
           href={`https://pf.kakao.com/${kakaoChannelId}/chat`}

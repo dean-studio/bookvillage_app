@@ -40,6 +40,11 @@ export function allowsKioskReturn(siteType: SiteTypeInput): boolean {
   return isKindergarten(siteType) || isAcademy(siteType);
 }
 
+/** 로그인한 회원(부모님 휴대폰)이 자기가 빌린 책 바코드를 찍어 직접 반납: 유치원·학원 */
+export function allowsSelfReturn(siteType: SiteTypeInput): boolean {
+  return isKindergarten(siteType) || isAcademy(siteType);
+}
+
 /** 대출 중인 책을 분실로 처리해 삭제: 유치원·학원 */
 export function allowsLostDelete(siteType: SiteTypeInput): boolean {
   return isKindergarten(siteType) || isAcademy(siteType);

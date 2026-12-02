@@ -3,6 +3,7 @@
 import { useEffect, useRef, useCallback } from "react";
 import { signOut } from "@/app/actions/auth";
 import { getPublicSettings } from "@/app/actions/settings";
+import { isKioskHere } from "@/lib/kiosk";
 
 // 자동 로그아웃
 // - 공용 기기(태블릿·PC, 키오스크 모드): 2분 동안 아무 조작이 없으면 로그아웃 (다음 사람이 남의 계정을 쓰지 않게)
@@ -57,7 +58,7 @@ export function AutoLogout() {
       getPublicSettings()
         .then((s) => {
           if (!alive) return;
-          if (s.kiosk_mode === "on") startIdle();
+          if (isKioskHere(s.kiosk_mode)) startIdle();
           else {
             touchPhone();
             document.addEventListener("visibilitychange", onVisible);

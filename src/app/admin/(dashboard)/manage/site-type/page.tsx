@@ -53,10 +53,11 @@ const SITE_TYPES = [
 ] as const;
 
 // 유치원 선택 시 함께 적용되는 로그인·대출 방식 (이후 개별 변경 가능)
+// 리더기 대기 화면은 "지정한 기기만": 부모님 휴대폰은 일반 화면, 도서관 태블릿만 관리 화면에서 지정
 const KINDERGARTEN_PRESET: Record<string, string> = {
   login_method: "qr",
   signup_mode: "admin_only",
-  kiosk_mode: "on",
+  kiosk_mode: "device",
 };
 
 // 학원 선택 시 함께 적용되는 설정 (이후 개별 변경 가능). 학원을 고른 순간에만 저장한다.
@@ -184,7 +185,8 @@ export default function SiteTypePage() {
       {presetApplied === "kindergarten" && (
         <div className="rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm space-y-2">
           <p className="font-semibold">로그인·대출 방식이 유치원용으로 함께 설정되었습니다.</p>
-          <p className="text-muted-foreground">QR 회원카드 로그인 · 관리자만 회원 생성 · 홈 화면 리더기 대출 ON</p>
+          <p className="text-muted-foreground">QR 회원카드 로그인(리더기·휴대폰 카메라) · 관리자만 회원 생성 · 리더기 대기 화면은 지정한 기기만</p>
+          <p className="text-muted-foreground">도서관에 둘 태블릿은 그 기기에서 로그인·대출 방식 화면을 열어 지정해 주세요.</p>
           <Button size="sm" variant="outline" onClick={() => router.push("/admin/manage/access")}>
             로그인·대출 방식 확인
           </Button>

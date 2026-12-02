@@ -161,8 +161,8 @@ function MemberCardPrint() {
               <div key={m.id} className="member-card flex items-center gap-3 rounded-xl border bg-white p-3 text-black">
                 <div className="flex-1 min-w-0 flex flex-col justify-between self-stretch">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <img src={logoUrl} alt="" className="member-card-logo h-6 w-auto object-contain" />
-                    <span className="text-xs font-semibold truncate">{libraryName}</span>
+                    <img src={logoUrl} alt="" className="member-card-logo h-6 w-auto shrink-0 object-contain" />
+                    <span className="text-xs font-semibold leading-tight line-clamp-2 break-keep">{libraryName}</span>
                   </div>
                   <div>
                     <p className="member-card-name text-2xl font-bold leading-tight break-keep">{m.name}</p>

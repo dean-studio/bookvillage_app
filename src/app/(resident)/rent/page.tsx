@@ -23,8 +23,9 @@ import {
   ArrowLeft,
   Candy,
   TrendingUp,
+  Undo2,
 } from "lucide-react";
-import { lookupBookByBarcode, selfCheckout } from "@/app/actions/rentals";
+import { lookupBookByBarcode, selfCheckout, selfReturn } from "@/app/actions/rentals";
 import { getBooks } from "@/app/actions/books";
 import { getShelves } from "@/app/actions/shelves";
 import { getPopularSearches } from "@/app/actions/recommendations";
@@ -32,7 +33,10 @@ import { getPublicSettings } from "@/app/actions/settings";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { KioskPanel } from "./kiosk-panel";
-import { allowsKioskReturn } from "@/lib/site-mode";
+import { allowsKioskReturn, allowsSelfReturn } from "@/lib/site-mode";
+import { isKioskHere } from "@/lib/kiosk";
+
+const LOGIN_REQUIRED = "로그인이 필요합니다.";
 
 type PopularSearch = { query: string; count: number };
 
@@ -68,6 +72,10 @@ interface BookResult {
   location_detail: string;
   publisher: string;
   due_date: string | null;
+  /** 바코드 조회 결과에만 있음: 지금 로그인한 회원이 빌린 책인지 */
+  rented_by_me?: boolean;
+  /** 바코드 조회 결과에만 있음: 이 책 대여 기간(일) */
+  rental_days?: number;
 }
 
 export default function RentPage() {
@@ -86,6 +94,9 @@ export default function RentPage() {
   const [checkoutStep, setCheckoutStep] = useState<"idle" | "guide" | "processing" | "done" | "error">("idle");
   const [checkoutResult, setCheckoutResult] = useState<{ book_title: string; due_date: string } | null>(null);
   const [checkoutError, setCheckoutError] = useState("");
+  // 휴대폰 반납 (유치원·학원)
+  const [returnStep, setReturnStep] = useState<"idle" | "processing" | "done" | "error">("idle");
+  const [returnMessage, setReturnMessage] = useState("");
   const [cameraBlocked, setCameraBlocked] = useState(false);
   const [scanToast, setScanToast] = useState("");
   const [rollingIdx, setRollingIdx] = useState(0);
@@ -155,7 +166,9 @@ export default function RentPage() {
   }, []);
 
   // 홈 화면 리더기 대출 모드 (관리 → 로그인·대출 방식)
-  const kioskMode = publicSettings?.kiosk_mode === "on";
+  const kioskMode = isKioskHere(publicSettings?.kiosk_mode);
+  // 유치원·학원: 로그인한 회원이 자기가 빌린 책을 휴대폰으로 찍어 반납
+  const selfReturnAllowed = allowsSelfReturn(publicSettings?.site_type);
   const kioskLogoutSec = Math.min(Math.max(parseInt(publicSettings?.kiosk_logout_sec || "30", 10) || 30, 10), 300);
 
   // 키오스크 자동 로그아웃 시 열려 있던 화면 정리
@@ -206,6 +219,10 @@ export default function RentPage() {
     startTransition(async () => {
       const result = await lookupBookByBarcode(code);
       if (!result.success) {
+        if (result.error === LOGIN_REQUIRED) {
+          router.push("/login");
+          return;
+        }
         setError(result.error);
         return;
       }
@@ -297,6 +314,10 @@ export default function RentPage() {
                 setBarcode(decodedText);
                 setError("");
                 setBook(result.data as BookResult);
+              } else if (result.error === LOGIN_REQUIRED) {
+                // 로그인 안 한 상태: '등록되지 않은 도서'로 보이지 않게 로그인 화면으로
+                stopScanning();
+                router.push("/login");
               } else {
                 // 미등록 도서 → 토스트 안내 후 스캔 재개
                 setScanToast("등록되지 않은 도서입니다");
@@ -338,6 +359,19 @@ export default function RentPage() {
     setCheckoutStep("guide");
     setCheckoutResult(null);
     setCheckoutError("");
+  }
+
+  async function handleSelfReturn() {
+    if (!book) return;
+    setReturnStep("processing");
+    const result = await selfReturn(book.barcode);
+    if (result.success && result.data) {
+      setReturnMessage(result.data.book_title);
+      setReturnStep("done");
+    } else {
+      setReturnMessage(result.error ?? "반납에 실패했습니다.");
+      setReturnStep("error");
+    }
   }
 
   async function handleSelfCheckout() {
@@ -833,6 +867,9 @@ export default function RentPage() {
                         반납 예정: {new Date(book.due_date).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
                       </p>
                     )}
+                    {!book.is_available && book.rented_by_me && selfReturnAllowed && (
+                      <p className="text-[clamp(0.9rem,2vw,1.15rem)] font-semibold text-primary">내가 빌린 책이에요</p>
+                    )}
                   </div>
                 </div>
 
@@ -1092,6 +1129,16 @@ export default function RentPage() {
                 이 책 대여하기
               </Button>
             )}
+            {!book.is_available && book.rented_by_me && selfReturnAllowed && (
+              <Button
+                className="w-full h-[clamp(4rem,8vh,5rem)] text-[clamp(1.3rem,3vw,1.8rem)] font-bold rounded-xl"
+                onClick={handleSelfReturn}
+                disabled={returnStep === "processing"}
+              >
+                <Undo2 className="size-[clamp(1.3rem,3vw,1.8rem)] mr-3" />
+                이 책 반납하기
+              </Button>
+            )}
             <Button
               variant="outline"
               className="w-full h-[clamp(3.5rem,7vh,4.5rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] font-semibold"
@@ -1161,7 +1208,7 @@ export default function RentPage() {
                   <ul className="text-[clamp(1rem,2.2vw,1.3rem)] text-primary-foreground space-y-[clamp(0.5rem,1vh,0.8rem)]">
                     <li className="flex gap-2">
                       <span className="shrink-0">1.</span>
-                      <span>대여 기간은 <strong>14일</strong>이며, 기한 내 반납해 주세요.</span>
+                      <span>대여 기간은 <strong>{book?.rental_days ?? 14}일</strong>이며, 기한 내 반납해 주세요.</span>
                     </li>
                     <li className="flex gap-2">
                       <span className="shrink-0">2.</span>
@@ -1177,7 +1224,11 @@ export default function RentPage() {
                     </li>
                     <li className="flex gap-2">
                       <span className="shrink-0">5.</span>
-                      <span>반납은 사서에게 직접 하시거나, 반납함에 넣어 주세요.</span>
+                      {selfReturnAllowed ? (
+                        <span>반납할 때는 책 바코드를 찍고 <strong>[이 책 반납하기]</strong>를 눌러 주세요.</span>
+                      ) : (
+                        <span>반납은 사서에게 직접 하시거나, 반납함에 넣어 주세요.</span>
+                      )}
                     </li>
                   </ul>
                 </div>
@@ -1265,6 +1316,63 @@ export default function RentPage() {
               <Button
                 className="w-full max-w-xs h-[clamp(3.5rem,7vh,4.5rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] bg-primary-foreground/20 border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/30"
                 onClick={() => setCheckoutStep("idle")}
+              >
+                돌아가기
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 휴대폰 반납 결과 (유치원·학원) */}
+      {returnStep !== "idle" && (
+        <div className="fixed inset-0 z-[200] bg-primary flex flex-col h-dvh">
+          {returnStep === "processing" && (
+            <div className="flex flex-1 flex-col items-center justify-center gap-6">
+              <Loader2 className="size-[clamp(3rem,8vw,5rem)] animate-spin text-primary-foreground" />
+              <p className="text-[clamp(1.2rem,3vw,1.6rem)] font-medium text-primary-foreground">
+                반납 처리 중...
+              </p>
+            </div>
+          )}
+
+          {returnStep === "done" && (
+            <div className="flex flex-1 flex-col items-center justify-center px-[clamp(1.5rem,4vw,2.5rem)] gap-[clamp(1.5rem,3vh,2.5rem)]">
+              <CheckCircle2 className="size-[clamp(4rem,10vw,6rem)] text-primary-foreground" />
+              <div className="text-center space-y-[clamp(0.5rem,1vh,1rem)]">
+                <h2 className="text-[clamp(1.5rem,4vw,2.2rem)] font-bold text-primary-foreground">
+                  반납 완료!
+                </h2>
+                <p className="text-[clamp(1.2rem,2.8vw,1.6rem)] text-primary-foreground font-semibold">
+                  {returnMessage}
+                </p>
+                <p className="text-[clamp(1rem,2.2vw,1.3rem)] text-primary-foreground/80">
+                  책은 원래 있던 책장이나 반납함에 꽂아 주세요.
+                </p>
+              </div>
+              <Button
+                className="w-full max-w-xs h-[clamp(3.5rem,7vh,4.5rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] bg-primary-foreground text-primary hover:bg-primary-foreground/90 font-bold mt-4"
+                onClick={() => { handleReset(); setReturnStep("idle"); }}
+              >
+                확인
+              </Button>
+            </div>
+          )}
+
+          {returnStep === "error" && (
+            <div className="flex flex-1 flex-col items-center justify-center px-[clamp(1.5rem,4vw,2.5rem)] gap-[clamp(1.5rem,3vh,2.5rem)]">
+              <AlertCircle className="size-[clamp(4rem,10vw,6rem)] text-primary-foreground/80" />
+              <div className="text-center space-y-[clamp(0.5rem,1vh,1rem)]">
+                <h2 className="text-[clamp(1.5rem,4vw,2.2rem)] font-bold text-primary-foreground">
+                  반납 실패
+                </h2>
+                <p className="text-[clamp(1rem,2.2vw,1.3rem)] text-primary-foreground/80">
+                  {returnMessage}
+                </p>
+              </div>
+              <Button
+                className="w-full max-w-xs h-[clamp(3.5rem,7vh,4.5rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] bg-primary-foreground/20 border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/30"
+                onClick={() => setReturnStep("idle")}
               >
                 돌아가기
               </Button>
