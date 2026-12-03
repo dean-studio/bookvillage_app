@@ -13,6 +13,10 @@ hero:
   tagline: 관리비 0원으로 운영하는 도서관 대출/반납 관리 시스템 — 바코드 스캔, 도서 검색, 연체 관리, 독서 퀴즈
   actions:
     - theme: brand
+      text: 도입 가이드
+      link: https://dean-studio.github.io/bookvillage_app/start/
+      target: _self
+    - theme: alt
       text: 기능 둘러보기
       link: /features/rent
     - theme: alt

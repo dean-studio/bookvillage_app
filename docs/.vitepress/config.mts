@@ -6,6 +6,8 @@ export default defineConfig({
   description: '작은도서관 도서 대여 관리 시스템 | 도서관 대출 반납, 바코드 스캔, 도서 검색, 연체 관리, 독서 퀴즈',
   lang: 'ko-KR',
   base: '/bookvillage_app/',
+  // 블로그 초안(네이버·브런치용)은 문서 사이트에 올리지 않는다
+  srcExclude: ['blog/**'],
   head: [
     ['meta', { name: 'theme-color', content: '#eab308' }],
     ['meta', { name: 'keywords', content: '도서관, 작은도서관, 도서관 프로그램, 도서관 관리, 도서 대여, 도서 대출, 도서관 대여 프로그램, 도서관 관리 시스템, 도서관 대출 반납, 바코드 대출, 셀프 대출, 독서 관리, 독서록, 독서 퀴즈, 아파트 도서관, 학교 도서관, 마을 도서관, library management, book rental, open source' }],
@@ -18,6 +20,7 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: '소개', link: '/' },
+      { text: '도입 가이드', link: 'https://dean-studio.github.io/bookvillage_app/start/', target: '_self' },
       { text: '기능 안내', link: '/features/rent' },
       { text: '관리자 가이드', link: '/guide/admin' },
       { text: '주민 가이드', link: '/guide/resident' },
