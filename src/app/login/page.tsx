@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition, useEffect, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -424,7 +424,7 @@ export default function LoginPage() {
   // 누를 때 줄어드는 효과(scale)는 키오스크에서 뺀다: 버튼 가장자리를 누르면 손을 뗄 때
   // 손가락이 줄어든 버튼 밖에 있게 돼 눌림이 취소되곤 했다
   const numpadBtnClass = kioskWide
-    ? "h-full min-h-0 rounded-2xl active:bg-muted active:brightness-90"
+    ? "h-full min-h-0 rounded-2xl touch-none active:bg-muted active:brightness-90"
     : "h-[8.5vh] min-h-16 rounded-2xl transition-transform duration-75 active:scale-90 active:brightness-90";
   // 키오스크 앱 + 회원가입의 숫자판 없는 단계(약관·이름·가입 확인): 왼쪽 제목, 오른쪽 내용을 크게 2등분
   const kioskSplit = kioskApp && mode === "signup" && !isNumpadStep;
@@ -432,6 +432,34 @@ export default function LoginPage() {
   const stepBtn = ks("h-[8vh] min-h-16 text-[clamp(1.3rem,3vw,1.8rem)]", "h-[11vh] min-h-16 text-[clamp(1.6rem,4vh,2.2rem)]");
   const numpadNumText = kioskWide ? "text-[clamp(2.4rem,8vh,4.6rem)]" : "text-[clamp(1.6rem,4.5vw,2.8rem)]";
   const numpadWordText = kioskWide ? "text-[clamp(1.5rem,4.6vh,2.5rem)]" : "text-[clamp(1.2rem,3vw,1.8rem)]";
+  // 키오스크 숫자판은 손가락이 닿는 순간 누른 것으로 친다. 태블릿에서 누르는 동안 손가락이 조금만
+  // 밀려도 브라우저가 화면 끌기로 보고 탭을 취소(pointercancel)해 숫자가 안 들어가곤 했다
+  // (12-08 실기기 기록: 30여 번 중 3번). 버튼은 touch-none 으로 끌기 판단을 끄고, 숫자·삭제는
+  // pointerdown, 다음·이전은 그 버튼에서 손을 뗄 때(pointerup) 처리한다. 다음·이전은 같은 자리의
+  // 같은 버튼이라 down 에서 단계를 바꾸면 뒤따르는 click 이 바뀐 버튼을 누르게 되기 때문이다.
+  // 키보드(Enter·Space)로 누르면 click 만 오므로(detail 0) 그때만 click 으로 처리한다.
+  // 휴대폰 화면(키오스크가 아닐 때)은 그대로 click.
+  const numpadPress = (fn: () => void, on: "down" | "up" = "down") =>
+    kioskWide
+      ? {
+          onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
+            if (e.button !== 0) return;
+            if (on === "down") fn();
+            else e.currentTarget.dataset.pressed = "1";
+          },
+          onPointerUp: (e: ReactPointerEvent<HTMLButtonElement>) => {
+            if (on !== "up" || e.currentTarget.dataset.pressed !== "1") return;
+            delete e.currentTarget.dataset.pressed;
+            fn();
+          },
+          onPointerCancel: (e: ReactPointerEvent<HTMLButtonElement>) => {
+            delete e.currentTarget.dataset.pressed;
+          },
+          onClick: (e: ReactMouseEvent<HTMLButtonElement>) => {
+            if (e.detail === 0) fn();
+          },
+        }
+      : { onClick: fn };
 
   if (settingsLoaded && homeSite && loginMethod !== "qr") {
     return <FamilyLogin logoUrl={logoUrl} apartmentName={apartmentName} />;
@@ -819,7 +847,7 @@ export default function LoginPage() {
                   key={num}
                   variant="outline"
                   className={`${numpadBtnClass} ${numpadNumText} font-semibold`}
-                  onClick={() => handleNumberClick(num)}
+                  {...numpadPress(() => handleNumberClick(num))}
                   disabled={isPending}
                 >
                   {num}
@@ -828,7 +856,7 @@ export default function LoginPage() {
               <Button
                 variant="ghost"
                 className={`${numpadBtnClass} ${numpadWordText}`}
-                onClick={handleDelete}
+                {...numpadPress(handleDelete)}
                 disabled={isPending}
               >
                 삭제
@@ -836,7 +864,7 @@ export default function LoginPage() {
               <Button
                 variant="outline"
                 className={`${numpadBtnClass} ${numpadNumText} font-semibold`}
-                onClick={() => handleNumberClick("0")}
+                {...numpadPress(() => handleNumberClick("0"))}
                 disabled={isPending}
               >
                 0
@@ -844,7 +872,7 @@ export default function LoginPage() {
               {hasNextButton ? (
                 <Button
                   className={`${numpadBtnClass} ${numpadWordText} font-semibold`}
-                  onClick={handleNext}
+                  {...numpadPress(handleNext, "up")}
                   disabled={isNextDisabled() || isPending}
                 >
                   다음
@@ -853,7 +881,7 @@ export default function LoginPage() {
                 <Button
                   variant="ghost"
                   className={`${numpadBtnClass} ${numpadWordText}`}
-                  onClick={handleBack}
+                  {...numpadPress(handleBack, "up")}
                   disabled={isPending}
                 >
                   이전
