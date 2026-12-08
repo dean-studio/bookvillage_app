@@ -426,6 +426,10 @@ export default function LoginPage() {
   const numpadBtnClass = kioskWide
     ? "h-full min-h-0 rounded-2xl active:bg-muted active:brightness-90"
     : "h-[8.5vh] min-h-16 rounded-2xl transition-transform duration-75 active:scale-90 active:brightness-90";
+  // 키오스크 앱 + 회원가입의 숫자판 없는 단계(약관·이름·가입 확인): 왼쪽 제목, 오른쪽 내용을 크게 2등분
+  const kioskSplit = kioskApp && mode === "signup" && !isNumpadStep;
+  const ks = (normal: string, kiosk: string) => (kioskSplit ? kiosk : normal);
+  const stepBtn = ks("h-[8vh] min-h-16 text-[clamp(1.3rem,3vw,1.8rem)]", "h-[11vh] min-h-16 text-[clamp(1.6rem,4vh,2.2rem)]");
   const numpadNumText = kioskWide ? "text-[clamp(2.4rem,8vh,4.6rem)]" : "text-[clamp(1.6rem,4.5vw,2.8rem)]";
   const numpadWordText = kioskWide ? "text-[clamp(1.5rem,4.6vh,2.5rem)]" : "text-[clamp(1.2rem,3vw,1.8rem)]";
 
@@ -480,7 +484,9 @@ export default function LoginPage() {
         className={
           kioskWide
             ? "flex w-full flex-row-reverse items-stretch flex-1 min-h-0 gap-[3vw] px-[clamp(1rem,2.5vw,2rem)] py-[2.5vh]"
-            : "flex w-full max-w-lg mx-auto flex-col items-center flex-1 px-6 py-[3vh]"
+            : kioskSplit
+              ? "flex w-full flex-row items-stretch flex-1 min-h-0 gap-[4vw] px-[clamp(1.5rem,4vw,3rem)] py-[3vh]"
+              : "flex w-full max-w-lg mx-auto flex-col items-center flex-1 px-6 py-[3vh]"
         }
       >
        {/* 키오스크 가로: 오른쪽 칸 (아니면 contents 라 원래 배치 그대로) */}
@@ -497,7 +503,7 @@ export default function LoginPage() {
           </Button>
         )}
         {/* 상단 영역: 헤더 + 안내 + 입력 표시 */}
-        <div className="flex flex-col items-center gap-[2vh] flex-shrink-0">
+        <div className={ks("flex flex-col items-center gap-[2vh] flex-shrink-0", "w-[40%] flex-shrink-0 flex flex-col items-center justify-center gap-[3vh]")}>
           {/* 로고 + 아파트명: 로딩 중 스피너, 완료 후 fadeIn */}
           {!settingsLoaded ? (
             <div className="min-h-[4rem] flex items-center justify-center">
@@ -508,7 +514,7 @@ export default function LoginPage() {
               <img
                 src={logoUrl || "/logo.png"}
                 alt={apartmentName || "도서관"}
-                className="max-h-20 object-contain"
+                className={ks("max-h-20 object-contain", "max-h-28 object-contain")}
                 onLoad={() => setLogoReady(true)}
                 onError={() => setLogoReady(true)}
               />
@@ -516,7 +522,7 @@ export default function LoginPage() {
           )}
 
           {showProgress && (
-            <div className="w-full max-w-sm space-y-2">
+            <div className={ks("w-full max-w-sm space-y-2", "w-full max-w-md space-y-2")}>
               <p className="text-[clamp(1.2rem,3vw,1.8rem)] text-muted-foreground text-center">
                 {signupIdx + 1} / {signupSteps.length}
               </p>
@@ -536,7 +542,7 @@ export default function LoginPage() {
             </div>
           )}
 
-          <p className={`text-[clamp(1.6rem,4vw,2.4rem)] font-extrabold tracking-[-0.045em] text-center`}>{getTitle()}</p>
+          <p className={`${ks("text-[clamp(1.6rem,4vw,2.4rem)]", "text-[clamp(2.2rem,6vh,3.4rem)]")} font-extrabold tracking-[-0.045em] text-center`}>{getTitle()}</p>
 
           {error && !isConfirmStep && (
             <div className="w-full max-w-sm rounded-lg tone-danger px-4 py-3 text-center">
@@ -553,17 +559,21 @@ export default function LoginPage() {
         </div>
 
         {/* 중간 영역: 값 표시 (flex-1로 남은 공간 차지) */}
-        <div className="flex flex-1 items-center justify-center w-full">
+        <div className={ks("flex flex-1 items-center justify-center w-full", "flex flex-1 min-w-0 items-center justify-center")}>
           {/* 텍스트 입력 (이름 + village 지번) */}
           {isTextInput && (
-            <div className="w-full max-w-sm space-y-[3vh]">
+            <div className={ks("w-full max-w-sm space-y-[3vh]", "w-full max-w-2xl space-y-[3.5vh]")}>
               {step === "s-name" ? (
                 <Input
                   placeholder="예: 홍길동"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleNext()}
-                  className="h-[10vh] !text-[clamp(2.5rem,7vw,4.5rem)] text-center leading-[10vh] placeholder:!text-[clamp(2.2rem,6vw,3.8rem)] placeholder:leading-[10vh]"
+                  // 키오스크: 입력칸만 두 배로(글자 자리 표시는 그대로)
+                  className={ks(
+                    "h-[10vh] !text-[clamp(2.5rem,7vw,4.5rem)] text-center leading-[10vh] placeholder:!text-[clamp(2.2rem,6vw,3.8rem)] placeholder:leading-[10vh]",
+                    "h-[20vh] rounded-3xl border-[1.5px] !text-[clamp(3rem,8vh,5.5rem)] text-center leading-[20vh] placeholder:!text-[clamp(2.2rem,6vw,3.8rem)] placeholder:leading-[20vh]",
+                  )}
                   autoFocus
                 />
               ) : (
@@ -579,14 +589,14 @@ export default function LoginPage() {
               <div className="flex gap-3">
                 <Button
                   variant="outline"
-                  className="h-[8vh] min-h-16 text-[clamp(1.3rem,3vw,1.8rem)] flex-1"
+                  className={`${stepBtn} flex-1`}
                   onClick={handleBack}
                 >
                   <ChevronLeft className="size-6 mr-1" />
                   이전
                 </Button>
                 <Button
-                  className="h-[8vh] min-h-16 text-[clamp(1.3rem,3vw,1.8rem)] font-semibold flex-1"
+                  className={`${stepBtn} font-semibold flex-1`}
                   onClick={handleNext}
                   disabled={step === "s-name" ? !name.trim() : !dong.trim()}
                 >
@@ -636,7 +646,7 @@ export default function LoginPage() {
 
           {/* 가입 확인 */}
           {isConfirmStep && (
-            <div className="w-full max-w-sm space-y-[3vh]">
+            <div className={ks("w-full max-w-sm space-y-[3vh]", "w-full max-w-2xl space-y-[3.5vh]")}>
               <div className="rounded-[14px] border border-line bg-card p-[clamp(1.2rem,3vw,1.8rem)] space-y-[clamp(1rem,2vh,1.5rem)]">
                 {[
                   { label: "이름", value: name },
@@ -645,8 +655,8 @@ export default function LoginPage() {
                   { label: "비밀번호", value: "●".repeat(PIN_LENGTH) },
                 ].map((item) => (
                   <div key={item.label} className="flex justify-between items-center">
-                    <span className="text-[clamp(1rem,2.5vw,1.3rem)] text-muted-foreground">{item.label}</span>
-                    <span className="text-[clamp(1.1rem,2.8vw,1.5rem)] font-semibold">{item.value}</span>
+                    <span className={`${ks("text-[clamp(1rem,2.5vw,1.3rem)]", "text-[clamp(1.2rem,3vh,1.6rem)]")} text-muted-foreground`}>{item.label}</span>
+                    <span className={`${ks("text-[clamp(1.1rem,2.8vw,1.5rem)]", "text-[clamp(1.4rem,3.6vh,2rem)]")} font-semibold`}>{item.value}</span>
                   </div>
                 ))}
               </div>
@@ -667,7 +677,7 @@ export default function LoginPage() {
               <div className="flex gap-3">
                 <Button
                   variant="outline"
-                  className="h-[8vh] min-h-16 text-[clamp(1.3rem,3vw,1.8rem)] flex-1"
+                  className={`${stepBtn} flex-1`}
                   onClick={handleBack}
                   disabled={isPending}
                 >
@@ -675,7 +685,7 @@ export default function LoginPage() {
                   수정
                 </Button>
                 <Button
-                  className="h-[8vh] min-h-16 text-[clamp(1.3rem,3vw,1.8rem)] font-semibold flex-1"
+                  className={`${stepBtn} font-semibold flex-1`}
                   onClick={() => handleSignUp(pin)}
                   disabled={isPending}
                 >
@@ -687,7 +697,7 @@ export default function LoginPage() {
 
           {/* 약관 동의 (회원가입 첫 단계) */}
           {step === "s-terms" && (
-            <div className="w-full max-w-sm space-y-[2.5vh]">
+            <div className={ks("w-full max-w-sm space-y-[2.5vh]", "w-full max-w-2xl space-y-[3vh]")}>
               {/* 환영 헤더 */}
               <div className="flex flex-col items-center gap-[1vh]">
                 <div className="flex items-center justify-center rounded-full border border-line bg-brand-soft" style={{ width: "clamp(4rem,14vw,5.5rem)", height: "clamp(4rem,14vw,5.5rem)" }}>
@@ -710,8 +720,8 @@ export default function LoginPage() {
                       <it.icon className="size-[clamp(1.3rem,3.5vw,1.7rem)] text-black" strokeWidth={1.75} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[clamp(1.05rem,2.6vw,1.35rem)] font-semibold leading-tight">{it.title}</p>
-                      <p className="text-[clamp(0.9rem,2.2vw,1.15rem)] text-muted-foreground leading-snug mt-0.5">{it.desc}</p>
+                      <p className={`${ks("text-[clamp(1.05rem,2.6vw,1.35rem)]", "text-[clamp(1.3rem,3.2vh,1.8rem)]")} font-semibold leading-tight`}>{it.title}</p>
+                      <p className={`${ks("text-[clamp(0.9rem,2.2vw,1.15rem)]", "text-[clamp(1.05rem,2.6vh,1.4rem)]")} text-muted-foreground leading-snug mt-0.5`}>{it.desc}</p>
                     </div>
                   </div>
                 ))}
@@ -730,18 +740,18 @@ export default function LoginPage() {
                     className={`flex-shrink-0 flex items-center justify-center rounded-md border-2 transition-colors ${
                       agreedTerms ? "bg-primary border-primary text-primary-foreground" : "border-line bg-card"
                     }`}
-                    style={{ width: "clamp(1.6rem,4.5vw,2.1rem)", height: "clamp(1.6rem,4.5vw,2.1rem)" }}
+                    style={kioskSplit ? { width: "clamp(2rem,5vh,2.8rem)", height: "clamp(2rem,5vh,2.8rem)" } : { width: "clamp(1.6rem,4.5vw,2.1rem)", height: "clamp(1.6rem,4.5vw,2.1rem)" }}
                   >
-                    {agreedTerms && <Check className="size-[clamp(1.1rem,3vw,1.5rem)]" strokeWidth={3} />}
+                    {agreedTerms && <Check className={ks("size-[clamp(1.1rem,3vw,1.5rem)]", "size-[clamp(1.4rem,3.6vh,2rem)]")} strokeWidth={3} />}
                   </span>
-                  <span className="text-[clamp(1.05rem,2.6vw,1.35rem)] leading-snug flex-1">
+                  <span className={`${ks("text-[clamp(1.05rem,2.6vw,1.35rem)]", "text-[clamp(1.3rem,3.4vh,1.9rem)]")} leading-snug flex-1`}>
                     <span className="font-semibold">[필수]</span> 개인정보 수집·이용에 동의합니다
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setTermsOpen(true)}
-                  className="flex-shrink-0 underline text-muted-foreground text-[clamp(0.85rem,2vw,1.05rem)]"
+                  className={`flex-shrink-0 underline text-muted-foreground ${ks("text-[clamp(0.85rem,2vw,1.05rem)]", "px-2 py-3 text-[clamp(1.05rem,2.6vh,1.35rem)]")}`}
                 >
                   전문
                 </button>
@@ -756,14 +766,14 @@ export default function LoginPage() {
               <div className="flex gap-3">
                 <Button
                   variant="outline"
-                  className="h-[8vh] min-h-16 text-[clamp(1.3rem,3vw,1.8rem)] flex-1"
+                  className={`${stepBtn} flex-1`}
                   onClick={handleBack}
                 >
                   <ChevronLeft className="size-6 mr-1" />
                   이전
                 </Button>
                 <Button
-                  className="h-[8vh] min-h-16 text-[clamp(1.3rem,3vw,1.8rem)] font-semibold flex-1"
+                  className={`${stepBtn} font-semibold flex-1`}
                   onClick={handleNext}
                   disabled={!agreedTerms}
                 >
@@ -854,7 +864,7 @@ export default function LoginPage() {
         )}
 
         {/* 회원가입 → 로그인 전환 링크 */}
-        {mode === "signup" && step === "s-name" && (
+        {!kioskApp && mode === "signup" && step === "s-name" && (
           <Button
             variant="link"
             className="text-[clamp(1rem,2.5vw,1.4rem)] flex-shrink-0 py-[1vh]"
