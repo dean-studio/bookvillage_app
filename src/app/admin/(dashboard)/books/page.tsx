@@ -31,6 +31,7 @@ import {
 import { Search, Loader2, Library, Check, MapPin, X, BookOpen } from "lucide-react";
 import { getBooks, updateBooksLocation } from "@/app/actions/books";
 import { getShelves } from "@/app/actions/shelves";
+import { SangsikQuizChip } from "@/components/sangsik-quiz";
 
 type BookItem = {
   id: string;
@@ -41,6 +42,7 @@ type BookItem = {
   location_group: string;
   location_detail: string;
   is_available: boolean;
+  sangsik_isbn?: string | null;
 };
 
 type ShelfOption = { id: string; name: string; type: string };
@@ -286,9 +288,12 @@ export default function AdminBooksPage() {
                         {b.barcode}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Badge variant={b.is_available ? "success" : "info"}>
-                          {b.is_available ? "대출 가능" : "대출 중"}
-                        </Badge>
+                        <div className="flex items-center justify-end gap-1.5">
+                          {b.sangsik_isbn && <SangsikQuizChip />}
+                          <Badge variant={b.is_available ? "success" : "info"}>
+                            {b.is_available ? "대출 가능" : "대출 중"}
+                          </Badge>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -339,9 +344,12 @@ export default function AdminBooksPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <p className="line-clamp-2 font-semibold leading-snug">{b.title}</p>
-                      <Badge variant={b.is_available ? "success" : "info"} className="shrink-0">
-                        {b.is_available ? "가능" : "대출 중"}
-                      </Badge>
+                      <div className="flex shrink-0 items-center gap-1">
+                        {b.sangsik_isbn && <SangsikQuizChip />}
+                        <Badge variant={b.is_available ? "success" : "info"}>
+                          {b.is_available ? "가능" : "대출 중"}
+                        </Badge>
+                      </div>
                     </div>
                     <p className="mt-0.5 truncate text-sm text-muted-foreground">{b.author}</p>
                     <div className="mt-1 flex items-center justify-between gap-2">

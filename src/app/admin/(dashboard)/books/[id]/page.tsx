@@ -41,6 +41,8 @@ import { EMPTY_AR, appendArFields, arValuesFromBook, AR_INTEREST_LABELS, type Ar
 import { getShelves } from "@/app/actions/shelves";
 import { uploadBookCoverImage } from "@/lib/storage";
 import type { Book } from "@/types";
+import { SangsikQuizChip, SangsikQuizLink } from "@/components/sangsik-quiz";
+import { resolveSangsikSiteTag } from "@/lib/sangsik";
 
 type BookDetail = Book & { avg_rating: number | null; review_count: number; featured_until?: string | null; created_by_name?: string | null };
 type RentalRecord = Awaited<ReturnType<typeof getBookRentals>>[number] & { user_id?: string };
@@ -409,9 +411,20 @@ export default function AdminBookDetailPage() {
               {book.sangsik_isbn && (
                 <div className="list-row">
                   <span className="text-sm text-muted-foreground">상식이 독서퀴즈</span>
-                  <span className="text-sm tabular-nums">
+                  <span className="flex items-center gap-2 text-sm tabular-nums">
+                    <SangsikQuizChip />
                     {book.sangsik_quiz_count ? `${book.sangsik_quiz_count}문제` : "있음"}
                   </span>
+                </div>
+              )}
+              {book.sangsik_isbn && (
+                <div className="pt-3">
+                  <SangsikQuizLink
+                    isbn={book.sangsik_isbn}
+                    siteTag={resolveSangsikSiteTag(typeof window === "undefined" ? "" : window.location.host)}
+                    count={book.sangsik_quiz_count}
+                    className="w-full"
+                  />
                 </div>
               )}
               {book.created_at && (
