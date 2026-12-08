@@ -76,7 +76,7 @@ export function SangsikQuizLink({
   isbn,
   siteTag,
   count,
-  label = "독서퀴즈 풀기",
+  label = "상식이 독서퀴즈 풀기",
   variant = "outline",
   className,
 }: {
