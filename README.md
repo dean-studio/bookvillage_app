@@ -1,5 +1,29 @@
 <p align="center">
-  <img src="logo2.png" width="400" />
+  <a href="https://bookv.kr">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="brand/bookvillage-symbol-dark.svg">
+      <img src="brand/bookvillage-symbol.svg" width="128" alt="책빌리지 심볼" />
+    </picture>
+  </a>
+</p>
+<p align="center">
+  <a href="https://bookv.kr">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="brand/bookvillage-wordmark-dark.svg">
+      <img src="brand/bookvillage-wordmark.svg" width="360" alt="책빌리지" />
+    </picture>
+  </a>
+</p>
+<p align="center">
+  <b>책은 아이가 빌리고, 기록은 책빌리지가 써요</b><br />
+  어린이집·유치원 · 초등학교 · 아파트 · 작은도서관 · 교회 도서실 도서 대출 프로그램
+</p>
+<p align="center">
+  🌐 <a href="https://bookv.kr"><b>공식 사이트 bookv.kr</b></a> ·
+  <a href="https://bookv.kr/demo">데모 둘러보기</a> ·
+  <a href="https://bookv.kr/features">기능</a> ·
+  <a href="https://bookv.kr/pricing">요금</a> ·
+  <a href="https://pf.kakao.com/_qsxjxmX/chat">카카오톡 상담</a>
 </p>
 
 # 책빌리지 (Book Village) — 작은도서관 도서 대여 관리 프로그램
@@ -171,11 +195,11 @@
 ---
 
 ## 테스트 접속 주소 
-**테스트 URL**: https://bookvillage-dev.vercel.app
+**테스트 URL**: https://bookvillage-dev.vercel.app · 계정별 둘러볼 순서와 QR 코드는 [bookv.kr/demo](https://bookv.kr/demo)에 정리해 두었습니다.
 
 | 구분 | 접속 경로 | 아이디 | 비밀번호 |
 |------|----------|--------|---------|
-| 주민 | `/login` | 010-1234-1234 | 2022 |
+| 주민 | `/login` | 101동 101호 | 2022 |
 | 관리자 | `/admin/login` | admin | admin1234 |
 
 ## 상세 기능 안내와 가이드는 [문서 사이트](https://dean-studio.github.io/bookvillage_app/)에서 확인할 수 있습니다.
