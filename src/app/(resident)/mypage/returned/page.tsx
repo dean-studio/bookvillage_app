@@ -26,6 +26,7 @@ import { getQuizzesByBook, submitQuizAnswer } from "@/app/actions/quizzes";
 import { createBookReport } from "@/app/actions/book-reports";
 import { uploadReportImage } from "@/lib/storage";
 import { BookCover, SubHeader } from "../../_parts/ui";
+import { SangsikQuizChip, SangsikQuizLink, useSangsikQuizMap } from "@/components/sangsik-quiz";
 
 const COVER = "h-[clamp(5.7rem,13vw,8rem)] w-[clamp(4rem,9vw,5.6rem)]";
 
@@ -64,6 +65,9 @@ export default function MyReturnedPage() {
       return data.past_rentals as PastRental[];
     },
   });
+
+  // 상식이 독서퀴즈가 있는 책 (켜진 사이트·키오스크 아닐 때만 조회, 아니면 빈 표)
+  const { quizMap, siteTag } = useSangsikQuizMap(rentals.map((r) => r.book.id));
 
   // Quiz
   const [quizBookId, setQuizBookId] = useState<string | null>(null);
@@ -233,6 +237,9 @@ export default function MyReturnedPage() {
                     <p className="truncate text-[clamp(0.95rem,2vw,1.15rem)] text-muted-foreground">{rental.book.author}</p>
                     <div className="mt-auto flex items-center gap-2">
                       <Badge variant="success" className="h-auto px-2.5 py-0.5 text-[clamp(0.85rem,1.7vw,1rem)]">반납 완료</Badge>
+                      {quizMap[rental.book.id] && (
+                        <SangsikQuizChip className="px-2.5 py-0.5 text-[clamp(0.85rem,1.7vw,1rem)]" />
+                      )}
                       <span className="text-[clamp(0.9rem,1.8vw,1rem)] text-muted-foreground">{formatShortDate(rental.returned_at)}</span>
                     </div>
                   </div>
@@ -254,6 +261,14 @@ export default function MyReturnedPage() {
                     {rental.has_report ? "작성 완료" : "독서록 쓰기"}
                   </Button>
                 </div>
+                {/* 상식이 독서퀴즈 (새 탭) */}
+                {quizMap[rental.book.id] && (
+                  <SangsikQuizLink
+                    isbn={quizMap[rental.book.id].isbn}
+                    siteTag={siteTag}
+                    className="h-[clamp(3rem,6vh,3.6rem)] w-full text-[clamp(1rem,2.1vw,1.2rem)] font-semibold"
+                  />
+                )}
               </div>
             ))}
           </>

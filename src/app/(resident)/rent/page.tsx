@@ -39,6 +39,7 @@ import { ShelfMap, type MapDrag, type Shelf } from "../_parts/shelf-map";
 import { useIsKioskApp } from "@/lib/use-kiosk-app";
 import { getCurrentUser, signOut } from "@/app/actions/auth";
 import { ReaderRent } from "./reader-rent";
+import { SangsikQuizChip, useSangsikQuiz } from "@/components/sangsik-quiz";
 
 const LOGIN_REQUIRED = "로그인이 필요합니다.";
 
@@ -59,6 +60,8 @@ interface BookResult {
   rented_by_me?: boolean;
   /** 바코드 조회 결과에만 있음: 이 책 대여 기간(일) */
   rental_days?: number;
+  /** 제목 검색 결과에만 있음: 상식이 독서퀴즈가 있는 책 */
+  sangsik_isbn?: string | null;
 }
 
 export default function RentPage() {
@@ -157,6 +160,8 @@ export default function RentPage() {
   // 키오스크 앱(태블릿 전용 앱) 안: 카메라 대신 리더기로 여러 권 이어서 찍기 + 큰 로그아웃 버튼.
   // 회원카드 키오스크 모드(KioskPanel)일 때는 그쪽 화면을 그대로 쓴다.
   const kioskApp = useIsKioskApp() && !kioskMode;
+  // 제목 검색 결과에 '독서퀴즈' 칩 (켜진 사이트·키오스크 아닐 때만)
+  const sangsik = useSangsikQuiz();
   const { data: loggedIn } = useQuery({
     queryKey: ["rentLoggedIn"],
     queryFn: async () => Boolean(await getCurrentUser()),
@@ -835,6 +840,9 @@ export default function RentPage() {
                       <Badge variant="secondary" className="font-mono text-[0.75rem]">
                         {isSelf ? `자체 ${b.barcode}` : `ISBN ${b.barcode}`}
                       </Badge>
+                      {sangsik.enabled && b.sangsik_isbn && (
+                        <SangsikQuizChip className="px-2.5 py-0.5 text-[clamp(0.85rem,1.8vw,1rem)]" />
+                      )}
                     </div>
                   </div>
                   <ChevronRight className="size-5 shrink-0 text-muted-foreground" />

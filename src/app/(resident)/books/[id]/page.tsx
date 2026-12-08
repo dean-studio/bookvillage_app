@@ -12,5 +12,13 @@ export default async function BookDetailPage({ params }: { params: Promise<{ id:
 
   const [shelves, settings] = await Promise.all([getShelves(), getPublicSettings()]);
 
-  return <BookDetailClient book={book} shelves={shelves} arEnabled={isFlagOn(settings, "ar_enabled")} />;
+  return (
+    <BookDetailClient
+      book={book}
+      shelves={shelves}
+      arEnabled={isFlagOn(settings, "ar_enabled")}
+      siteType={settings.site_type}
+      kioskMode={settings.kiosk_mode}
+    />
+  );
 }

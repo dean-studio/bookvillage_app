@@ -406,6 +406,14 @@ export default function AdminBookDetailPage() {
                   <span className="font-mono text-sm">{book.isbn}</span>
                 </div>
               )}
+              {book.sangsik_isbn && (
+                <div className="list-row">
+                  <span className="text-sm text-muted-foreground">상식이 독서퀴즈</span>
+                  <span className="text-sm tabular-nums">
+                    {book.sangsik_quiz_count ? `${book.sangsik_quiz_count}문제` : "있음"}
+                  </span>
+                </div>
+              )}
               {book.created_at && (
                 <div className="list-row">
                   <span className="text-sm text-muted-foreground">등록일</span>

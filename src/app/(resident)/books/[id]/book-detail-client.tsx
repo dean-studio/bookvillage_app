@@ -8,6 +8,7 @@ import { ArrowLeft, MapPin } from "lucide-react";
 import { getRecommendedBooks, logBookView } from "@/app/actions/recommendations";
 import type { Book } from "@/types";
 import { ArBadge } from "@/components/ar-fields";
+import { SangsikQuizLink, useSangsikQuiz } from "@/components/sangsik-quiz";
 import { BookCover, SubHeader } from "../../_parts/ui";
 import { ShelfMap, type MapDrag, type Shelf } from "../../_parts/shelf-map";
 
@@ -20,10 +21,15 @@ interface BookDetailClientProps {
   shelves: unknown[];
   /** 설정 ar_enabled === 'on' (AR 배지 표시). 없으면 꺼짐 */
   arEnabled?: boolean;
+  /** 설정 site_type·kiosk_mode (상식이 독서퀴즈 버튼을 보일지 판단) */
+  siteType?: string;
+  kioskMode?: string;
 }
 
-export function BookDetailClient({ book, shelves: rawShelves, arEnabled = false }: BookDetailClientProps) {
+export function BookDetailClient({ book, shelves: rawShelves, arEnabled = false, siteType, kioskMode }: BookDetailClientProps) {
   const router = useRouter();
+  // 상식이 독서퀴즈: 켜진 사이트(아파트·학교·마을)이고 키오스크가 아니며 이 책에 퀴즈가 있을 때만
+  const sangsik = useSangsikQuiz({ site_type: siteType, kiosk_mode: kioskMode });
   const shelves = rawShelves as Shelf[];
   const [mapOpen, setMapOpen] = useState(false);
   const [mapScale, setMapScale] = useState(1);
@@ -81,6 +87,17 @@ export function BookDetailClient({ book, shelves: rawShelves, arEnabled = false 
             )}
           </div>
         </div>
+
+        {sangsik.enabled && book.sangsik_isbn && (
+          <SangsikQuizLink
+            isbn={book.sangsik_isbn}
+            siteTag={sangsik.siteTag}
+            count={book.sangsik_quiz_count}
+            label="상식이 독서퀴즈 풀기"
+            variant="default"
+            className="h-[clamp(3.5rem,7vh,4.5rem)] w-full text-[clamp(1.1rem,2.5vw,1.4rem)] font-bold"
+          />
+        )}
 
         {/* 서가 위치 - 항상 표시 */}
         <section>

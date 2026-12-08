@@ -13,6 +13,7 @@ import {
 import { getMyRentals, cancelMyRental } from "@/app/actions/rentals";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookCover, SubHeader } from "../../_parts/ui";
+import { SangsikQuizChip, SangsikQuizLink, useSangsikQuizMap } from "@/components/sangsik-quiz";
 
 // 표지 크기 (대여중·반납완료·독서록 목록 공통 비율)
 const COVER = "h-[clamp(5.7rem,13vw,8rem)] w-[clamp(4rem,9vw,5.6rem)]";
@@ -55,6 +56,8 @@ export default function MyRentalsPage() {
   });
 
   const overdueCount = rentals.filter((r) => r.is_overdue).length;
+  // 상식이 독서퀴즈가 있는 책 (켜진 사이트·키오스크 아닐 때만 조회, 아니면 빈 표)
+  const { quizMap, siteTag } = useSangsikQuizMap(rentals.map((r) => r.book.id));
 
   const handleCancel = () => {
     if (!confirmTarget) return;
@@ -131,6 +134,9 @@ export default function MyRentalsPage() {
                   <div className="flex min-w-0 flex-1 flex-col gap-[0.4vh]">
                     <p className="line-clamp-2 text-[clamp(1.1rem,2.4vw,1.4rem)] font-bold leading-snug tracking-[-0.02em]">{rental.book.title}</p>
                     <p className="truncate text-[clamp(0.95rem,2vw,1.15rem)] text-muted-foreground">{rental.book.author}</p>
+                    {quizMap[rental.book.id] && (
+                      <SangsikQuizChip className="px-2.5 py-0.5 text-[clamp(0.85rem,1.7vw,1rem)]" />
+                    )}
                     <p className="mt-auto text-[clamp(0.9rem,1.8vw,1rem)] text-muted-foreground">
                       대출일: {formatShortDate(rental.rented_at)}
                     </p>
@@ -151,6 +157,16 @@ export default function MyRentalsPage() {
                     ) : rental.remaining_days === 0 ? "오늘 반납" : `D-${rental.remaining_days}`}
                   </Badge>
                 </div>
+                {/* 상식이 독서퀴즈 (새 탭) */}
+                {quizMap[rental.book.id] && (
+                  <div className="border-t border-hairline p-[clamp(0.6rem,1.4vw,0.9rem)]">
+                    <SangsikQuizLink
+                      isbn={quizMap[rental.book.id].isbn}
+                      siteTag={siteTag}
+                      className="h-[clamp(2.9rem,5.5vh,3.5rem)] w-full text-[clamp(1rem,2.1vw,1.2rem)] font-semibold"
+                    />
+                  </div>
+                )}
                 {/* 대여 당일이면 취소 버튼 */}
                 {isCancelable(rental.rented_at) && (
                   <div className="border-t border-hairline p-[clamp(0.6rem,1.4vw,0.9rem)]">

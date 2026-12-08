@@ -11,6 +11,7 @@ import { getBooks } from "@/app/actions/books";
 import { logSearch } from "@/app/actions/recommendations";
 import type { Book } from "@/types";
 import { ArBadge } from "@/components/ar-fields";
+import { SangsikQuizChip, useSangsikQuiz } from "@/components/sangsik-quiz";
 import { AR_INTERESTS, AR_LEVEL_RANGES } from "@/lib/ar";
 import { getPublicSettings } from "@/app/actions/settings";
 import { getMyArReading } from "@/app/actions/academy";
@@ -35,6 +36,8 @@ export function BooksClient() {
     staleTime: 1000 * 60 * 10,
   });
   const arEnabled = isFlagOn(publicSettings, "ar_enabled");
+  // 상식이 독서퀴즈가 있는 책에 칩 (켜진 사이트·키오스크 아닐 때만. 링크는 책 상세에서)
+  const sangsik = useSangsikQuiz();
   // 학원 모드 + AR 사용일 때만: 내 레벨(ZPD) 읽기 → "내 레벨 책" 칩. 아니면 서버 호출 없음
   const academyAr = arEnabled && isAcademy(publicSettings?.site_type);
   const { data: arReading } = useQuery({
@@ -299,12 +302,17 @@ export function BooksClient() {
                       <p className="line-clamp-2 text-[clamp(1.1rem,2.5vw,1.6rem)] font-bold leading-snug tracking-[-0.02em]">{book.title}</p>
                       <p className="truncate text-[clamp(1rem,2.2vw,1.4rem)] text-muted-foreground">{book.author}</p>
                       {arEnabled && <ArBadge book={book} />}
-                      <Badge
-                        variant={book.is_available ? "success" : "info"}
-                        className="mt-1 h-auto px-[clamp(0.6rem,1.5vw,1rem)] py-0.5 text-[clamp(0.85rem,1.8vw,1.1rem)]"
-                      >
-                        {book.is_available ? "대출 가능" : "대출 중"}
-                      </Badge>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <Badge
+                          variant={book.is_available ? "success" : "info"}
+                          className="h-auto px-[clamp(0.6rem,1.5vw,1rem)] py-0.5 text-[clamp(0.85rem,1.8vw,1.1rem)]"
+                        >
+                          {book.is_available ? "대출 가능" : "대출 중"}
+                        </Badge>
+                        {sangsik.enabled && book.sangsik_isbn && (
+                          <SangsikQuizChip className="px-[clamp(0.6rem,1.5vw,1rem)] py-0.5 text-[clamp(0.85rem,1.8vw,1.1rem)]" />
+                        )}
+                      </div>
                     </div>
                     <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
                   </button>

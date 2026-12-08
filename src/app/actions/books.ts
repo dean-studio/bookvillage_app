@@ -1,11 +1,13 @@
 'use server'
 
+import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { createBookSchema, updateBookSchema, readArFields } from '@/lib/validations/books'
 import { AR_INTERESTS } from '@/lib/ar'
 import { getCurrentUser } from '@/app/actions/auth'
 import { allowsLostDelete } from '@/lib/site-mode'
+import { checkSangsikQuiz, extractIsbn13, isSangsikQuizEnabled } from '@/lib/sangsik'
 import type { ActionResult } from '@/types'
 import type { Book } from '@/types'
 
@@ -185,6 +187,54 @@ export async function checkBarcodeExists(barcode: string): Promise<{ exists: boo
   return { exists: !!data, book: data as Book | undefined }
 }
 
+/**
+ * 책 등록·ISBN 수정 뒤: 상식이 독서퀴즈가 있는지 확인해 sangsik_* 칸을 채운다.
+ * 응답을 보낸 뒤(after)에 돌리므로 등록 속도·성공 여부와 무관하다. 실패는 모두 무시한다.
+ * 독서퀴즈를 켜는 사이트 유형(아파트·학교·마을)에서만 부른다. 그 밖의 사이트는 아무 일도 하지 않는다.
+ */
+function scheduleSangsikCheck(bookId: string, rawIsbn: string | null | undefined) {
+  if (!extractIsbn13(rawIsbn)) return
+  try {
+    after(async () => {
+      try {
+        const { data: siteType } = await supabaseAdmin
+          .from('library_settings')
+          .select('value')
+          .eq('key', 'site_type')
+          .maybeSingle()
+        if (!isSangsikQuizEnabled(siteType?.value)) return
+
+        // 같은 ISBN 의 다른 권에 이미 값이 있으면 그대로 따른다 (다른 판본으로 연결된 책 포함)
+        const { data: sibling } = await supabaseAdmin
+          .from('books')
+          .select('sangsik_isbn, sangsik_quiz_count')
+          .eq('isbn', rawIsbn ?? '')
+          .neq('id', bookId)
+          .not('sangsik_isbn', 'is', null)
+          .limit(1)
+          .maybeSingle()
+
+        let values: { sangsik_isbn: string | null; sangsik_quiz_count: number | null }
+        if (sibling?.sangsik_isbn) {
+          values = { sangsik_isbn: sibling.sangsik_isbn, sangsik_quiz_count: sibling.sangsik_quiz_count }
+        } else {
+          const found = await checkSangsikQuiz(rawIsbn ?? '')
+          if (found === 'error') return
+          values = { sangsik_isbn: found?.isbn ?? null, sangsik_quiz_count: found?.count ?? null }
+        }
+        await supabaseAdmin
+          .from('books')
+          .update({ ...values, sangsik_checked_at: new Date().toISOString() })
+          .eq('id', bookId)
+      } catch {
+        // 상식이 확인 실패는 책 등록과 무관
+      }
+    })
+  } catch {
+    // after 를 못 쓰는 환경이면 건너뛴다 (주기 갱신 스크립트가 채운다)
+  }
+}
+
 export async function createBook(formData: FormData): Promise<ActionResult<Book>> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') {
@@ -237,6 +287,7 @@ export async function createBook(formData: FormData): Promise<ActionResult<Book>
     if (error) {
       return { success: false, error: '도서 복원에 실패했습니다.' }
     }
+    scheduleSangsikCheck(data.id, data.isbn)
     return { success: true, data }
   }
 
@@ -254,6 +305,7 @@ export async function createBook(formData: FormData): Promise<ActionResult<Book>
     return { success: false, error: '도서 등록에 실패했습니다.' }
   }
 
+  scheduleSangsikCheck(data.id, data.isbn)
   return { success: true, data }
 }
 
@@ -292,6 +344,8 @@ export async function updateBook(bookId: string, formData: FormData): Promise<Ac
     return { success: false, error: '도서 수정에 실패했습니다.' }
   }
 
+  // ISBN 을 고친 경우에만 독서퀴즈 연결을 다시 확인한다
+  if (typeof parsed.data.isbn === 'string') scheduleSangsikCheck(data.id, data.isbn)
   return { success: true, data }
 }
 
