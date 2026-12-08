@@ -21,6 +21,8 @@ import {
   Candy,
   TrendingUp,
   Undo2,
+  LogOut,
+  LogIn,
 } from "lucide-react";
 import { lookupBookByBarcode, selfCheckout, selfReturn } from "@/app/actions/rentals";
 import { getBooks } from "@/app/actions/books";
@@ -34,6 +36,9 @@ import { allowsKioskReturn, allowsSelfReturn } from "@/lib/site-mode";
 import { isKioskHere } from "@/lib/kiosk";
 import { BookCover, SubHeader } from "../_parts/ui";
 import { ShelfMap, type MapDrag, type Shelf } from "../_parts/shelf-map";
+import { useIsKioskApp } from "@/lib/use-kiosk-app";
+import { getCurrentUser, signOut } from "@/app/actions/auth";
+import { ReaderRent } from "./reader-rent";
 
 const LOGIN_REQUIRED = "로그인이 필요합니다.";
 
@@ -148,6 +153,40 @@ export default function RentPage() {
   // 유치원·학원: 로그인한 회원이 자기가 빌린 책을 휴대폰으로 찍어 반납
   const selfReturnAllowed = allowsSelfReturn(publicSettings?.site_type);
   const kioskLogoutSec = Math.min(Math.max(parseInt(publicSettings?.kiosk_logout_sec || "30", 10) || 30, 10), 300);
+
+  // 키오스크 앱(태블릿 전용 앱) 안: 카메라 대신 리더기로 여러 권 이어서 찍기 + 큰 로그아웃 버튼.
+  // 회원카드 키오스크 모드(KioskPanel)일 때는 그쪽 화면을 그대로 쓴다.
+  const kioskApp = useIsKioskApp() && !kioskMode;
+  const { data: loggedIn } = useQuery({
+    queryKey: ["rentLoggedIn"],
+    queryFn: async () => Boolean(await getCurrentUser()),
+    enabled: kioskApp,
+  });
+  const [readerRent, setReaderRent] = useState<{ first: string | null } | null>(null);
+
+  // 첫 화면에서 리더기로 바로 찍어도 연속 대여 화면이 열리게 (입력칸에 커서가 없을 때만)
+  const mainIdle =
+    kioskApp && !!publicSettings && !readerRent && !scanning && !searchOpen && !book && !dupConfirm && checkoutStep === "idle";
+  useEffect(() => {
+    if (!mainIdle) return;
+    let buf = "";
+    let last = 0;
+    const onKey = (e: KeyboardEvent) => {
+      const el = document.activeElement;
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return;
+      // 리더기는 글자를 아주 빠르게 보낸다. 사이가 길면 사람이 누른 것이니 새로 센다
+      if (e.timeStamp - last > 120) buf = "";
+      last = e.timeStamp;
+      if (e.key === "Enter") {
+        if (buf.length >= 4) setReaderRent({ first: buf });
+        buf = "";
+      } else if (e.key.length === 1) {
+        buf += e.key;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mainIdle]);
 
   // 키오스크 자동 로그아웃 시 열려 있던 화면 정리
   const handleKioskSignedOut = useCallback(() => {
@@ -391,6 +430,21 @@ export default function RentPage() {
             )}
             <h1 className="text-[clamp(1.4rem,3.5vw,2rem)] font-extrabold leading-tight tracking-[-0.045em]">대여하기</h1>
           </div>
+          {/* 키오스크 앱: 위쪽에 큰 로그아웃(로그인 전이면 로그인) */}
+          {kioskApp && loggedIn !== undefined && (
+            <Button
+              variant="outline"
+              className="ml-auto h-[clamp(3.2rem,7vh,4rem)] px-[clamp(1.2rem,3vw,1.8rem)] text-[clamp(1.1rem,2.6vw,1.45rem)] font-extrabold"
+              onClick={() => (loggedIn ? void signOut() : router.push("/login"))}
+            >
+              {loggedIn ? (
+                <LogOut className="size-[clamp(1.2rem,2.6vw,1.5rem)] mr-2" />
+              ) : (
+                <LogIn className="size-[clamp(1.2rem,2.6vw,1.5rem)] mr-2" />
+              )}
+              {loggedIn ? "로그아웃" : "로그인"}
+            </Button>
+          )}
         </div>
       </header>
 
@@ -594,7 +648,24 @@ export default function RentPage() {
             ) : (
               /* 스캔 방식 선택: 큰 타일(카메라) 하나 + 아래 작은 타일(드문 길) */
               <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-stretch justify-center gap-[clamp(0.75rem,1.8vh,1.25rem)]">
-                {/* 카메라 스캔 */}
+                {/* 키오스크 앱: 카메라 대신 리더기로 여러 권 이어서 찍기 */}
+                {kioskApp ? (
+                  <button
+                    onClick={() => setReaderRent({ first: null })}
+                    className="flex min-h-[clamp(13rem,34vh,24rem)] flex-[4] cursor-pointer flex-col items-center justify-center gap-[1.6vh] rounded-[2rem] border-[1.5px] border-line bg-brand-soft p-6 text-black transition-transform active:scale-[0.98]"
+                  >
+                    <span className="flex size-[clamp(6.5rem,24vw,10.5rem)] items-center justify-center rounded-full border-[1.5px] border-line bg-card">
+                      <ScanBarcode className="size-[clamp(3.25rem,12vw,5.25rem)]" strokeWidth={1.75} />
+                    </span>
+                    <span className="text-[clamp(1.9rem,6vw,2.75rem)] font-extrabold leading-tight tracking-[-0.045em]">
+                      리더기 스캔
+                    </span>
+                    <span className="text-center text-[clamp(1.05rem,2.6vw,1.3rem)] font-medium">
+                      리더기로 책 바코드를 찍어 주세요 · 여러 권 한 번에
+                    </span>
+                  </button>
+                ) : (
+                /* 카메라 스캔 */
                 <button
                   onClick={startScanning}
                   className="flex min-h-[clamp(13rem,34vh,24rem)] flex-[4] cursor-pointer flex-col items-center justify-center gap-[1.6vh] rounded-[2rem] border-[1.5px] border-line bg-brand-soft p-6 text-black transition-transform active:scale-[0.98]"
@@ -609,6 +680,7 @@ export default function RentPage() {
                     휴대폰 카메라로 바코드 스캔
                   </span>
                 </button>
+                )}
                 {/* 리더기 스캔 (현재 숨김) */}
                 {RESVER_READER_ENABLED && (
                   <button
@@ -660,6 +732,15 @@ export default function RentPage() {
           </div>
         )}
         </main>
+
+      {/* 키오스크 앱: 리더기로 여러 권 대여 */}
+      {readerRent && (
+        <ReaderRent
+          firstBarcode={readerRent.first}
+          selfReturnAllowed={selfReturnAllowed}
+          onClose={() => setReaderRent(null)}
+        />
+      )}
 
       {/* 제목 검색 풀스크린 */}
       {searchOpen && (
@@ -1084,11 +1165,24 @@ export default function RentPage() {
                   </span>
                 </div>
               </div>
+              {kioskApp && (
+                <Button
+                  className="mt-2 h-[clamp(4.5rem,11vh,6rem)] w-full max-w-md border-black bg-black text-[clamp(1.5rem,4vw,2.2rem)] font-extrabold text-white hover:bg-black/85"
+                  onClick={() => void signOut()}
+                >
+                  <LogOut className="size-[clamp(1.6rem,4vw,2.2rem)] mr-3" />
+                  로그아웃
+                </Button>
+              )}
               <Button
-                className="mt-2 h-[clamp(4rem,8vh,5rem)] w-full max-w-sm border-black bg-black text-[clamp(1.25rem,2.8vw,1.6rem)] font-extrabold text-white hover:bg-black/85"
+                className={
+                  kioskApp
+                    ? "mt-2 h-[clamp(3.5rem,7vh,4.5rem)] w-full max-w-md border-black bg-white text-[clamp(1.1rem,2.5vw,1.4rem)] font-bold text-black hover:bg-white/80"
+                    : "mt-2 h-[clamp(4rem,8vh,5rem)] w-full max-w-sm border-black bg-black text-[clamp(1.25rem,2.8vw,1.6rem)] font-extrabold text-white hover:bg-black/85"
+                }
                 onClick={() => { handleReset(); setCheckoutStep("idle"); router.push("/rent"); }}
               >
-                홈으로 이동
+                {kioskApp ? "더 빌리기" : "홈으로 이동"}
               </Button>
             </div>
           )}

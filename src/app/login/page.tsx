@@ -12,7 +12,8 @@ import { CardLogin } from "./card-login";
 import { FamilyLogin } from "./family-login";
 import { isHome, normalizeSiteType, type SiteType } from "@/lib/site-mode";
 import { isKioskHere } from "@/lib/kiosk";
-import { Loader2, ChevronLeft, Check, ShieldCheck, BellRing, Gift, Lock } from "lucide-react";
+import { useIsKioskApp } from "@/lib/use-kiosk-app";
+import { Loader2, ChevronLeft, Check, ShieldCheck, BellRing, Gift, Lock, UserPlus } from "lucide-react";
 
 const PIN_LENGTH = 4;
 
@@ -56,6 +57,9 @@ export default function LoginPage() {
   const [apartmentName, setApartmentName] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [kakaoChannelId, setKakaoChannelId] = useState("");
+  const [allowSignup, setAllowSignup] = useState(true);
+  // 키오스크 앱(태블릿): 카카오톡 문의는 열 수 없으니 숨기고, 회원가입 버튼을 크게 보인다
+  const kioskApp = useIsKioskApp();
   // 유치원·학원 유형은 마을(텍스트 1칸) 입력 흐름을 쓰고 라벨만 '반'
   const [villageLabel, setVillageLabel] = useState("지번");
   const [loginMethod, setLoginMethod] = useState("pin");
@@ -82,7 +86,10 @@ export default function LoginPage() {
       setHomeSite(isHome(settings.site_type));
       if (label) setVillageLabel(label);
       if (settings.login_method) setLoginMethod(settings.login_method);
-      if (settings.signup_mode === "admin_only") resetToLogin();
+      if (settings.signup_mode === "admin_only") {
+        setAllowSignup(false);
+        resetToLogin();
+      }
       // 홈 화면 리더기 모드에서는 대여하기 화면에서 카드로 로그인
       if (isKioskHere(settings.kiosk_mode)) router.replace("/rent");
       if (settings.kakao_channel_id) setKakaoChannelId(settings.kakao_channel_id);
@@ -412,7 +419,15 @@ export default function LoginPage() {
   const isPinConfirmStep = step === "s-pin-confirm";
   const isConfirmStep = step === "s-confirm";
 
-  const numpadBtnClass = "h-[8.5vh] min-h-16 rounded-2xl transition-transform duration-75 active:scale-90 active:brightness-90";
+  // 키오스크 앱(태블릿 가로) + 숫자판 단계: 왼쪽에 큰 숫자판, 오른쪽에 입력값·회원가입
+  const kioskWide = kioskApp && isNumpadStep;
+  // 누를 때 줄어드는 효과(scale)는 키오스크에서 뺀다: 버튼 가장자리를 누르면 손을 뗄 때
+  // 손가락이 줄어든 버튼 밖에 있게 돼 눌림이 취소되곤 했다
+  const numpadBtnClass = kioskWide
+    ? "h-full min-h-0 rounded-2xl active:bg-muted active:brightness-90"
+    : "h-[8.5vh] min-h-16 rounded-2xl transition-transform duration-75 active:scale-90 active:brightness-90";
+  const numpadNumText = kioskWide ? "text-[clamp(2.4rem,8vh,4.6rem)]" : "text-[clamp(1.6rem,4.5vw,2.8rem)]";
+  const numpadWordText = kioskWide ? "text-[clamp(1.5rem,4.6vh,2.5rem)]" : "text-[clamp(1.2rem,3vw,1.8rem)]";
 
   if (settingsLoaded && homeSite && loginMethod !== "qr") {
     return <FamilyLogin logoUrl={logoUrl} apartmentName={apartmentName} />;
@@ -424,7 +439,33 @@ export default function LoginPage() {
 
   return (
     <div className={`flex h-dvh flex-col transition-colors duration-300 ${isPinConfirmStep ? "bg-pastel-blue/25" : ""}`}>
-      {kakaoChannelId && settingsLoaded && (
+      {kioskApp && settingsLoaded && (mode === "signup" || (allowSignup && !kioskWide)) && (
+        <div className={`flex items-center gap-3 px-[clamp(1rem,3vw,2rem)] pt-3 flex-shrink-0 ${mode === "signup" ? "justify-start" : "justify-end"}`}>
+          {mode === "signup" ? (
+            <Button
+              variant="outline"
+              className="h-[clamp(3rem,6.5vh,3.8rem)] px-[clamp(1rem,2.5vw,1.5rem)] text-[clamp(1.05rem,2.4vw,1.35rem)] font-bold"
+              onClick={resetToLogin}
+            >
+              <ChevronLeft className="size-[clamp(1.2rem,2.6vw,1.5rem)] mr-1" />
+              로그인으로
+            </Button>
+          ) : (
+            <>
+              <span className="text-[clamp(1rem,2.3vw,1.3rem)] text-muted-foreground">처음 오셨나요?</span>
+              <Button
+                variant="outline"
+                className="h-[clamp(3.2rem,7vh,4rem)] px-[clamp(1.2rem,3vw,1.8rem)] text-[clamp(1.1rem,2.6vw,1.45rem)] font-extrabold"
+                onClick={startSignup}
+              >
+                <UserPlus className="size-[clamp(1.2rem,2.6vw,1.5rem)] mr-2" />
+                회원가입
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+      {kakaoChannelId && settingsLoaded && !kioskApp && (
         <a
           href={`https://pf.kakao.com/${kakaoChannelId}/chat`}
           target="_blank"
@@ -435,7 +476,26 @@ export default function LoginPage() {
           카카오톡 문의
         </a>
       )}
-      <div className="flex w-full max-w-lg mx-auto flex-col items-center flex-1 px-6 py-[3vh]">
+      <div
+        className={
+          kioskWide
+            ? "flex w-full flex-row-reverse items-stretch flex-1 min-h-0 gap-[3vw] px-[clamp(1rem,2.5vw,2rem)] py-[2.5vh]"
+            : "flex w-full max-w-lg mx-auto flex-col items-center flex-1 px-6 py-[3vh]"
+        }
+      >
+       {/* 키오스크 가로: 오른쪽 칸 (아니면 contents 라 원래 배치 그대로) */}
+       <div className={kioskWide ? "relative flex-1 min-w-0 flex flex-col items-center justify-center gap-[3vh]" : "contents"}>
+        {kioskWide && ((mode === "signup" && (hasNextButton || step === "s-pin-confirm")) || (mode === "login" && (step === "l-ho" || step === "pin"))) && (
+          <Button
+            variant="outline"
+            className="absolute left-0 top-0 h-[clamp(3rem,7vh,4rem)] px-[clamp(1rem,2.4vw,1.5rem)] text-[clamp(1.1rem,2.8vh,1.45rem)] font-bold"
+            onClick={handleBack}
+            disabled={isPending}
+          >
+            <ChevronLeft className="size-[clamp(1.2rem,3vh,1.6rem)] mr-1" />
+            이전
+          </Button>
+        )}
         {/* 상단 영역: 헤더 + 안내 + 입력 표시 */}
         <div className="flex flex-col items-center gap-[2vh] flex-shrink-0">
           {/* 로고 + 아파트명: 로딩 중 스피너, 완료 후 fadeIn */}
@@ -657,31 +717,35 @@ export default function LoginPage() {
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setAgreedTerms((v) => !v)}
-                className="flex items-center gap-3 w-full text-left rounded-[14px] border-[1.5px] bg-card p-[clamp(1.1rem,2.5vw,1.5rem)] active:bg-accent transition-colors"
+              <div
+                className="flex items-center gap-3 w-full rounded-[14px] border-[1.5px] bg-card p-[clamp(1.1rem,2.5vw,1.5rem)] transition-colors"
                 style={{ borderColor: agreedTerms ? "var(--primary)" : undefined }}
               >
-                <span
-                  className={`flex-shrink-0 flex items-center justify-center rounded-md border-2 transition-colors ${
-                    agreedTerms ? "bg-primary border-primary text-primary-foreground" : "border-line bg-card"
-                  }`}
-                  style={{ width: "clamp(1.6rem,4.5vw,2.1rem)", height: "clamp(1.6rem,4.5vw,2.1rem)" }}
-                >
-                  {agreedTerms && <Check className="size-[clamp(1.1rem,3vw,1.5rem)]" strokeWidth={3} />}
-                </span>
-                <span className="text-[clamp(1.05rem,2.6vw,1.35rem)] leading-snug flex-1">
-                  <span className="font-semibold">[필수]</span> 개인정보 수집·이용에 동의합니다
-                </span>
                 <button
                   type="button"
-                  onClick={(e) => { e.stopPropagation(); setTermsOpen(true); }}
+                  onClick={() => setAgreedTerms((v) => !v)}
+                  className="flex items-center gap-3 flex-1 min-w-0 text-left rounded-lg active:bg-accent transition-colors"
+                >
+                  <span
+                    className={`flex-shrink-0 flex items-center justify-center rounded-md border-2 transition-colors ${
+                      agreedTerms ? "bg-primary border-primary text-primary-foreground" : "border-line bg-card"
+                    }`}
+                    style={{ width: "clamp(1.6rem,4.5vw,2.1rem)", height: "clamp(1.6rem,4.5vw,2.1rem)" }}
+                  >
+                    {agreedTerms && <Check className="size-[clamp(1.1rem,3vw,1.5rem)]" strokeWidth={3} />}
+                  </span>
+                  <span className="text-[clamp(1.05rem,2.6vw,1.35rem)] leading-snug flex-1">
+                    <span className="font-semibold">[필수]</span> 개인정보 수집·이용에 동의합니다
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTermsOpen(true)}
                   className="flex-shrink-0 underline text-muted-foreground text-[clamp(0.85rem,2vw,1.05rem)]"
                 >
                   전문
                 </button>
-              </button>
+              </div>
 
               {error && (
                 <div className="rounded-lg tone-danger px-4 py-3 text-center">
@@ -710,11 +774,27 @@ export default function LoginPage() {
           )}
         </div>
 
+        {/* 키오스크 가로: 회원가입 버튼을 오른쪽 칸에 크게 */}
+        {kioskWide && mode === "login" && allowSignup && settingsLoaded && (
+          <div className="w-full max-w-md flex flex-col items-center gap-2 pt-[2vh] border-t border-hairline">
+            <span className="text-[clamp(1rem,2.4vh,1.4rem)] font-medium text-muted-foreground">처음 오셨나요?</span>
+            <Button
+              variant="outline"
+              className="w-1/2 h-[clamp(2.75rem,5.5vh,3.25rem)] border-[1.5px] border-line bg-brand-soft text-[clamp(1.05rem,2.3vh,1.3rem)] font-extrabold tracking-[-0.03em] text-black hover:bg-brand-soft hover:brightness-95"
+              onClick={startSignup}
+            >
+              <UserPlus className="size-[clamp(1.1rem,2.4vh,1.4rem)] mr-2" />
+              회원가입
+            </Button>
+          </div>
+        )}
+       </div>
+
         {/* 하단 영역: 숫자패드 (화면 하단 고정) */}
         {isNumpadStep && (
-          <div className="w-full max-w-md flex-shrink-0 pb-[1vh]">
-            {/* 이전 버튼: 회원가입 입력 단계 + 로그인 호수/비번 단계 */}
-            {((mode === "signup" && (hasNextButton || step === "s-pin-confirm")) || (mode === "login" && (step === "l-ho" || step === "pin"))) && (
+          <div className={kioskWide ? "w-[56%] flex-shrink-0 flex flex-col min-h-0" : "w-full max-w-md flex-shrink-0 pb-[1vh]"}>
+            {/* 이전 버튼: 회원가입 입력 단계 + 로그인 호수/비번 단계 (키오스크 가로는 오른쪽 칸 왼쪽 위) */}
+            {!kioskWide && ((mode === "signup" && (hasNextButton || step === "s-pin-confirm")) || (mode === "login" && (step === "l-ho" || step === "pin"))) && (
               <button
                 onClick={handleBack}
                 className="flex items-center gap-1 text-[clamp(1rem,2.2vw,1.3rem)] text-muted-foreground mb-[0.5vh] px-1 active:text-foreground transition-colors"
@@ -723,12 +803,12 @@ export default function LoginPage() {
                 이전
               </button>
             )}
-            <div className="grid grid-cols-3 gap-[clamp(0.4rem,1.2vw,0.6rem)]">
+            <div className={`grid grid-cols-3 ${kioskWide ? "flex-1 min-h-0 grid-rows-4 gap-[clamp(0.5rem,1.4vh,0.9rem)]" : "gap-[clamp(0.4rem,1.2vw,0.6rem)]"}`}>
               {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((num) => (
                 <Button
                   key={num}
                   variant="outline"
-                  className={`${numpadBtnClass} text-[clamp(1.6rem,4.5vw,2.8rem)] font-semibold`}
+                  className={`${numpadBtnClass} ${numpadNumText} font-semibold`}
                   onClick={() => handleNumberClick(num)}
                   disabled={isPending}
                 >
@@ -737,7 +817,7 @@ export default function LoginPage() {
               ))}
               <Button
                 variant="ghost"
-                className={`${numpadBtnClass} text-[clamp(1.2rem,3vw,1.8rem)]`}
+                className={`${numpadBtnClass} ${numpadWordText}`}
                 onClick={handleDelete}
                 disabled={isPending}
               >
@@ -745,7 +825,7 @@ export default function LoginPage() {
               </Button>
               <Button
                 variant="outline"
-                className={`${numpadBtnClass} text-[clamp(1.6rem,4.5vw,2.8rem)] font-semibold`}
+                className={`${numpadBtnClass} ${numpadNumText} font-semibold`}
                 onClick={() => handleNumberClick("0")}
                 disabled={isPending}
               >
@@ -753,7 +833,7 @@ export default function LoginPage() {
               </Button>
               {hasNextButton ? (
                 <Button
-                  className={`${numpadBtnClass} text-[clamp(1.2rem,3vw,1.8rem)] font-semibold`}
+                  className={`${numpadBtnClass} ${numpadWordText} font-semibold`}
                   onClick={handleNext}
                   disabled={isNextDisabled() || isPending}
                 >
@@ -762,7 +842,7 @@ export default function LoginPage() {
               ) : (
                 <Button
                   variant="ghost"
-                  className={`${numpadBtnClass} text-[clamp(1.2rem,3vw,1.8rem)]`}
+                  className={`${numpadBtnClass} ${numpadWordText}`}
                   onClick={handleBack}
                   disabled={isPending}
                 >

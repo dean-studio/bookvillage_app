@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { cookies, headers } from "next/headers";
 import { getPublicSettings } from "@/app/actions/settings";
 import { KioskDeviceRedirect } from "@/components/kiosk-device-redirect";
+import { KIOSK_APP_COOKIE, isKioskAppRequest } from "@/lib/kiosk-app";
 
 export default async function Home() {
   const settings = await getPublicSettings();
@@ -11,7 +13,9 @@ export default async function Home() {
   const allowSignup = settings.signup_mode !== "admin_only";
   const name = settings.apartment_name || "작은도서관";
   const logoUrl = settings.logo_url || "/logo.png";
-  const kakaoChannelId = settings.kakao_channel_id;
+  // 키오스크 앱(태블릿)에서는 카카오톡 문의를 열 수 없으니 숨긴다
+  const kioskApp = isKioskAppRequest((await headers()).get("user-agent"), (await cookies()).get(KIOSK_APP_COOKIE)?.value);
+  const kakaoChannelId = kioskApp ? null : settings.kakao_channel_id;
 
   return (
     <div className="flex h-dvh flex-col bg-background">

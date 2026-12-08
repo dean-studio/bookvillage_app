@@ -25,8 +25,10 @@ import { getMyArReading } from "@/app/actions/academy";
 import { isAcademy, isFlagOn } from "@/lib/site-mode";
 import { PrivacyTermsModal } from "@/components/privacy-terms-modal";
 import { useQuery } from "@tanstack/react-query";
+import { useIsKioskApp } from "@/lib/use-kiosk-app";
 
 export default function MyPage() {
+  const kioskApp = useIsKioskApp();
   const router = useRouter();
   const [termsOpen, setTermsOpen] = useState(false);
 
@@ -283,8 +285,8 @@ export default function MyPage() {
         </nav>
 
         <div className="sheet overflow-hidden">
-          {/* 카카오톡 문의 */}
-          {kakaoChannelId && (
+          {/* 카카오톡 문의 (키오스크 앱에서는 열 수 없으니 숨김) */}
+          {kakaoChannelId && !kioskApp && (
             <a
               href={`https://pf.kakao.com/${kakaoChannelId}/chat`}
               target="_blank"
