@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { createClient as createPlainClient } from '@supabase/supabase-js'
 import { signUpSchema, signInSchema, adminSignInSchema, phoneToEmail, adminToEmail, pinToPassword } from '@/lib/validations/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
@@ -98,9 +99,16 @@ export async function signIn(formData: FormData): Promise<ActionResult> {
   return { success: true }
 }
 
-export async function signInByDongHo(formData: FormData): Promise<ActionResult> {
+export type DongHoMember = { id: string; name: string }
+
+// 동/호수 + 비밀번호 로그인.
+// 같은 집에 비밀번호가 같은 회원이 여럿이면 아무나 로그인시키지 않고 이름 목록(choose)을 돌려준다.
+// 화면에서 이름을 고르면 member_id 를 함께 보내 그 사람으로만 로그인한다.
+// (예전에는 순서 없이 불러온 회원 중 비밀번호가 맞는 첫 사람으로 들어가, 가족끼리 서로 바뀌어 로그인됐다)
+export async function signInByDongHo(formData: FormData): Promise<ActionResult<{ choose?: DongHoMember[] }>> {
   const dongHo = String(formData.get('dong_ho') ?? '').trim()
   const pin = String(formData.get('pin') ?? '')
+  const memberId = String(formData.get('member_id') ?? '').trim()
 
   if (!dongHo) {
     return { success: false, error: '동/호수를 입력해주세요.' }
@@ -109,33 +117,58 @@ export async function signInByDongHo(formData: FormData): Promise<ActionResult> 
     return { success: false, error: '비밀번호는 4자리 숫자여야 합니다.' }
   }
 
-  // 동/호수가 일치하는 주민 조회 (관리자 제외)
+  // 동/호수가 일치하는 주민 조회 (관리자 제외), 가입한 순서대로
   const { data: profiles } = await supabaseAdmin
     .from('profiles')
-    .select('phone_number')
+    .select('id, name, phone_number')
     .eq('dong_ho', dongHo)
     .eq('role', 'resident')
+    .order('created_at', { ascending: true })
 
-  if (!profiles || profiles.length === 0) {
-    return { success: false, error: '동/호수 또는 비밀번호가 올바르지 않습니다.' }
+  const candidates = (profiles ?? []).filter((p) => p.phone_number && (!memberId || p.id === memberId))
+  if (candidates.length === 0) {
+    return { success: false, error: memberId ? '이름을 다시 골라 주세요.' : '동/호수 또는 비밀번호가 올바르지 않습니다.' }
   }
 
-  const supabase = await createClient()
   const password = pinToPassword(pin)
 
-  // 같은 세대에 여러 명이 있을 수 있으므로 PIN이 맞는 주민을 찾아 로그인
-  for (const profile of profiles) {
-    if (!profile.phone_number) continue
-    const { error } = await supabase.auth.signInWithPassword({
-      email: phoneToEmail(profile.phone_number),
-      password,
+  // 비밀번호가 맞는 사람을 모두 찾는다. 확인은 쿠키를 건드리지 않는 임시 클라이언트로 한다.
+  const matched: { member: DongHoMember; close: () => Promise<unknown>; accessToken: string; refreshToken: string }[] = []
+  for (const p of candidates) {
+    const probe = createPlainClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     })
-    if (!error) {
-      return { success: true }
+    const { data, error } = await probe.auth.signInWithPassword({ email: phoneToEmail(p.phone_number!), password })
+    if (!error && data.session) {
+      matched.push({
+        member: { id: p.id, name: p.name },
+        close: () => probe.auth.signOut({ scope: 'local' }),
+        accessToken: data.session.access_token,
+        refreshToken: data.session.refresh_token,
+      })
     }
   }
 
-  return { success: false, error: '동/호수 또는 비밀번호가 올바르지 않습니다.' }
+  if (matched.length === 0) {
+    return { success: false, error: '동/호수 또는 비밀번호가 올바르지 않습니다.' }
+  }
+
+  if (matched.length > 1) {
+    // 확인하느라 만든 세션은 닫는다 (이 세션만 — 그 사람의 다른 기기 로그인은 그대로)
+    await Promise.all(matched.map((m) => m.close()))
+    return { success: false, data: { choose: matched.map((m) => m.member) } }
+  }
+
+  // 한 명이면 확인할 때 받은 세션을 그대로 로그인 쿠키로 옮긴다 (로그인 요청을 한 번 더 보내지 않음)
+  const supabase = await createClient()
+  const { error } = await supabase.auth.setSession({
+    access_token: matched[0].accessToken,
+    refresh_token: matched[0].refreshToken,
+  })
+  if (error) {
+    return { success: false, error: '로그인에 실패했습니다. 다시 시도해 주세요.' }
+  }
+  return { success: true }
 }
 
 export async function checkPhoneExists(phoneNumber: string): Promise<boolean> {

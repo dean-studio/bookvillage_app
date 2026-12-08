@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { signInByDongHo, signUp, checkPhoneExists } from "@/app/actions/auth";
+import { signIn, signInByDongHo, signUp, checkPhoneExists, type DongHoMember } from "@/app/actions/auth";
 import { getPublicSettings } from "@/app/actions/settings";
 import { PrivacyTermsModal } from "@/components/privacy-terms-modal";
 import { CardLogin } from "./card-login";
@@ -32,7 +32,8 @@ function toLoginFlow(siteType: SiteType): { flow: LoginFlow; villageLabel: strin
   }
 }
 
-type LoginStep = "l-dong" | "l-ho" | "pin";
+// l-who: 같은 집에 비밀번호가 같은 가족이 여럿일 때 "누구세요?" 이름 고르기
+type LoginStep = "l-dong" | "l-ho" | "pin" | "l-who";
 type SignupStep = "s-terms" | "s-name" | "s-phone" | "s-dong" | "s-ho" | "s-pin" | "s-pin-confirm" | "s-confirm";
 type Step = LoginStep | SignupStep;
 
@@ -52,6 +53,7 @@ export default function LoginPage() {
   const [name, setName] = useState("");
   const [dong, setDong] = useState("");
   const [ho, setHo] = useState("");
+  const [whoChoices, setWhoChoices] = useState<DongHoMember[]>([]);
 
   const [siteType, setSiteType] = useState<LoginFlow>("apartment");
   const [apartmentName, setApartmentName] = useState("");
@@ -221,7 +223,10 @@ export default function LoginPage() {
     setError(null);
     if (mode === "login") {
       setPin("");
-      if (step === "pin") {
+      if (step === "l-who") {
+        setWhoChoices([]);
+        setStep("pin");
+      } else if (step === "pin") {
         setStep(siteType === "village" ? "l-dong" : "l-ho");
       } else if (step === "l-ho") {
         setStep("l-dong");
@@ -277,16 +282,21 @@ export default function LoginPage() {
     setError(null);
   }
 
-  async function handleLogin(fullPin: string) {
+  async function handleLogin(fullPin: string, memberId?: string) {
     setError(null);
     const formData = new FormData();
     formData.set("dong_ho", formatDongHo());
     formData.set("pin", fullPin);
+    if (memberId) formData.set("member_id", memberId);
 
     startTransition(async () => {
       const result = await signInByDongHo(formData);
       if (result.success) {
         router.push("/rent");
+      } else if (result.data?.choose?.length) {
+        // 같은 비밀번호를 쓰는 가족이 여럿 → 이름을 골라 다시 로그인 (입력한 비밀번호는 그대로 둔다)
+        setWhoChoices(result.data.choose);
+        setStep("l-who");
       } else {
         setError(result.error ?? "로그인에 실패했습니다.");
         setPin("");
@@ -315,10 +325,11 @@ export default function LoginPage() {
     startTransition(async () => {
       const result = await signUp(formData);
       if (result.success) {
+        // 방금 가입한 사람으로 바로 로그인 (동·호로 하면 같은 비밀번호 가족과 헷갈릴 수 있어 휴대폰 번호로)
         const loginData = new FormData();
-        loginData.set("dong_ho", dongHo);
+        loginData.set("phone_number", phone);
         loginData.set("pin", fullPin);
-        const loginResult = await signInByDongHo(loginData);
+        const loginResult = await signIn(loginData);
         if (loginResult.success) {
           router.push("/rent");
         } else {
@@ -360,6 +371,7 @@ export default function LoginPage() {
   function getTitle(): string {
     switch (step) {
       case "pin": return "비밀번호 4자리를 입력하세요";
+      case "l-who": return "누구세요?";
       case "l-dong":
       case "s-dong":
         switch (siteType) {
@@ -427,7 +439,7 @@ export default function LoginPage() {
     ? "h-full min-h-0 rounded-2xl touch-none active:bg-muted active:brightness-90"
     : "h-[8.5vh] min-h-16 rounded-2xl transition-transform duration-75 active:scale-90 active:brightness-90";
   // 키오스크 앱 + 회원가입의 숫자판 없는 단계(약관·이름·가입 확인): 왼쪽 제목, 오른쪽 내용을 크게 2등분
-  const kioskSplit = kioskApp && mode === "signup" && !isNumpadStep;
+  const kioskSplit = kioskApp && !isNumpadStep && (mode === "signup" || step === "l-who");
   const ks = (normal: string, kiosk: string) => (kioskSplit ? kiosk : normal);
   const stepBtn = ks("h-[8vh] min-h-16 text-[clamp(1.3rem,3vw,1.8rem)]", "h-[11vh] min-h-16 text-[clamp(1.6rem,4vh,2.2rem)]");
   const numpadNumText = kioskWide ? "text-[clamp(2.4rem,8vh,4.6rem)]" : "text-[clamp(1.6rem,4.5vw,2.8rem)]";
@@ -471,7 +483,7 @@ export default function LoginPage() {
 
   return (
     <div className={`flex h-dvh flex-col transition-colors duration-300 ${isPinConfirmStep ? "bg-pastel-blue/25" : ""}`}>
-      {kioskApp && settingsLoaded && (mode === "signup" || (allowSignup && !kioskWide)) && (
+      {kioskApp && settingsLoaded && (mode === "signup" || (allowSignup && !kioskWide && step !== "l-who")) && (
         <div className={`flex items-center gap-3 px-[clamp(1rem,3vw,2rem)] pt-3 flex-shrink-0 ${mode === "signup" ? "justify-start" : "justify-end"}`}>
           {mode === "signup" ? (
             <Button
@@ -669,6 +681,32 @@ export default function LoginPage() {
                   }}
                 />
               ))}
+            </div>
+          )}
+
+          {/* 누구세요? (같은 비밀번호 가족 여럿) */}
+          {step === "l-who" && (
+            <div className={ks("w-full max-w-sm space-y-[2.5vh]", "w-full max-w-2xl space-y-[3vh]")}>
+              <p className={`${ks("text-[clamp(1rem,2.5vw,1.3rem)]", "text-[clamp(1.2rem,3vh,1.6rem)]")} text-muted-foreground text-center`}>
+                같은 비밀번호를 쓰는 가족이 있어요. 내 이름을 눌러 주세요.
+              </p>
+              <div className="grid gap-3">
+                {whoChoices.map((m) => (
+                  <Button
+                    key={m.id}
+                    variant="outline"
+                    className={`${stepBtn} font-extrabold bg-card`}
+                    onClick={() => handleLogin(pin, m.id)}
+                    disabled={isPending}
+                  >
+                    {m.name}
+                  </Button>
+                ))}
+              </div>
+              <Button variant="outline" className={`${stepBtn} w-full`} onClick={handleBack} disabled={isPending}>
+                <ChevronLeft className="size-6 mr-1" />
+                비밀번호 다시 입력
+              </Button>
             </div>
           )}
 
