@@ -247,6 +247,9 @@ export type Database = {
           ar_interest: string | null
           word_count: number | null
           lexile: string | null
+          sangsik_isbn: string | null
+          sangsik_quiz_count: number | null
+          sangsik_checked_at: string | null
           created_at: string
           updated_at: string
         }
@@ -284,6 +287,9 @@ export type Database = {
           ar_interest?: string | null
           word_count?: number | null
           lexile?: string | null
+          sangsik_isbn?: string | null
+          sangsik_quiz_count?: number | null
+          sangsik_checked_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -321,6 +327,9 @@ export type Database = {
           ar_interest?: string | null
           word_count?: number | null
           lexile?: string | null
+          sangsik_isbn?: string | null
+          sangsik_quiz_count?: number | null
+          sangsik_checked_at?: string | null
           created_at?: string
           updated_at?: string
         }
