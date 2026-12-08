@@ -103,10 +103,10 @@ export function AdminSidebar() {
 
   const navContent = (
     <>
-      <ul className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-2">
+      <ul className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2 py-2">
         {items.map((item, i) => {
           if (item.type === "divider") {
-            return <li key={`div-${i}`} className="my-1 mx-4 border-t" />;
+            return <li key={`div-${i}`} className="my-1.5 mx-4 border-t border-hairline" />;
           }
           const isActive = item.exact ? pathname === item.href : (pathname === item.href || pathname.startsWith(item.href + "/"));
           return (
@@ -115,26 +115,26 @@ export function AdminSidebar() {
                 href={item.href}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  "flex items-center gap-3 px-4 py-3 text-base transition-colors",
+                  "flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2.5 text-base tracking-[-0.02em] transition-colors",
                   isActive
-                    ? "bg-primary/10 text-primary font-medium"
-                    : "hover:bg-muted"
+                    ? "border-line bg-sidebar-accent text-sidebar-accent-foreground font-bold"
+                    : "border-transparent hover:bg-secondary"
                 )}
               >
-                <item.icon className="size-5" />
+                <item.icon className="size-5 shrink-0" strokeWidth={isActive ? 2.25 : 1.75} />
                 {item.label}
               </Link>
             </li>
           );
         })}
       </ul>
-      <div className="shrink-0 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="shrink-0 border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <form action={adminSignOut}>
           <button
             type="submit"
             className="flex items-center gap-2 text-base text-muted-foreground hover:text-foreground transition-colors w-full"
           >
-            <LogOut className="size-5" />
+            <LogOut className="size-5" strokeWidth={1.75} />
             로그아웃
           </button>
         </form>
@@ -147,14 +147,14 @@ export function AdminSidebar() {
       {/* 햄버거 바: 모바일 항상 + 데스크톱에서 forceCollapsed일 때 (좁은 아이콘 바) */}
       <div
         className={cn(
-          "flex items-center justify-between border-b p-3 print:hidden",
+          "flex items-center justify-between border-b border-line bg-background p-3 print:hidden",
           forceCollapsed
-            ? "flex md:w-12 md:shrink-0 md:flex-col md:items-center md:justify-start md:border-b-0 md:border-r md:p-2 md:pt-4"
+            ? "flex md:w-14 md:shrink-0 md:flex-col md:items-center md:justify-start md:border-b-0 md:border-r md:p-2 md:pt-4"
             : "flex md:hidden"
         )}
       >
-        <h2 className={cn("font-bold text-lg", forceCollapsed && "md:hidden")}>관리자</h2>
-        <Button variant="ghost" size="icon" onClick={() => setOpen(true)}>
+        <h2 className={cn("flex items-center gap-2 text-lg font-extrabold tracking-[-0.04em]", forceCollapsed && "md:hidden")}><span className="pd" aria-hidden />관리자</h2>
+        <Button variant="outline" size="icon" className="icon-btn size-11" aria-label="메뉴 열기" onClick={() => setOpen(true)}>
           <Menu className="size-5" />
         </Button>
       </div>
@@ -168,16 +168,16 @@ export function AdminSidebar() {
           )}
         >
           <div
-            className="absolute inset-0 bg-black/40 animate-in fade-in duration-200"
+            className="absolute inset-0 bg-black/45 animate-in fade-in duration-200"
             onClick={() => setOpen(false)}
           />
-          <nav className="absolute left-0 top-0 h-dvh w-64 bg-background border-r flex flex-col animate-in slide-in-from-left duration-200">
-            <div className="shrink-0 flex items-center justify-between p-4 border-b">
+          <nav className="absolute left-0 top-0 h-dvh w-[17rem] max-w-[86vw] bg-background border-r border-line flex flex-col animate-in slide-in-from-left duration-200">
+            <div className="shrink-0 flex items-center justify-between p-4 border-b border-line">
               <div className="flex items-center gap-2 min-w-0">
-                <UserCircle className="size-5 text-primary shrink-0" />
-                <span className="font-bold text-lg truncate">{adminName || "관리자"}</span>
+                <UserCircle className="size-5 shrink-0" strokeWidth={1.75} />
+                <span className="font-extrabold text-lg tracking-[-0.04em] truncate">{adminName || "관리자"}</span>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setOpen(false)}>
+              <Button variant="ghost" size="icon" className="size-11" aria-label="메뉴 닫기" onClick={() => setOpen(false)}>
                 <X className="size-5" />
               </Button>
             </div>
@@ -188,12 +188,12 @@ export function AdminSidebar() {
 
       {/* 데스크톱 고정 사이드바: forceCollapsed가 아닐 때만 */}
       {!forceCollapsed && (
-        <nav className="hidden md:flex md:flex-col md:w-60 border-r bg-muted/30 shrink-0 print:!hidden">
-          <div className="flex items-center justify-between px-4 py-4">
+        <nav className="hidden md:flex md:flex-col md:w-60 border-r border-line bg-sidebar text-sidebar-foreground shrink-0 print:!hidden">
+          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-4">
             <div className="flex items-center gap-2 min-w-0">
-              <UserCircle className="size-5 text-primary shrink-0" />
+              <span className="pd" aria-hidden />
               <div className="min-w-0">
-                <p className="font-bold text-base truncate leading-tight">{adminName || "관리자"}</p>
+                <p className="font-extrabold text-[1.05rem] tracking-[-0.04em] truncate leading-tight">{adminName || "관리자"}</p>
                 {adminName && <p className="text-xs text-muted-foreground leading-tight">관리자</p>}
               </div>
             </div>
@@ -202,15 +202,15 @@ export function AdminSidebar() {
                 type="submit"
                 className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors shrink-0"
               >
-                <LogOut className="size-4" />
+                <LogOut className="size-4" strokeWidth={1.75} />
                 로그아웃
               </button>
             </form>
           </div>
-          <ul className="flex-1">
+          <ul className="flex-1 px-2 py-2">
             {items.map((item, i) => {
               if (item.type === "divider") {
-                return <li key={`div-${i}`} className="my-1 mx-4 border-t" />;
+                return <li key={`div-${i}`} className="my-1.5 mx-4 border-t border-hairline" />;
               }
               const isActive = item.exact ? pathname === item.href : (pathname === item.href || pathname.startsWith(item.href + "/"));
               return (
@@ -218,13 +218,13 @@ export function AdminSidebar() {
                   <Link
                     href={item.href}
                     className={cn(
-                      "flex items-center gap-2.5 px-4 py-3 text-base transition-colors",
+                      "flex min-h-11 items-center gap-2.5 rounded-lg border px-3 py-2.5 text-base tracking-[-0.02em] transition-colors",
                       isActive
-                        ? "bg-primary/10 text-primary font-medium"
-                        : "hover:bg-muted"
+                        ? "border-line bg-sidebar-accent text-sidebar-accent-foreground font-bold"
+                        : "border-transparent hover:bg-secondary"
                     )}
                   >
-                    <item.icon className="size-5" />
+                    <item.icon className="size-5 shrink-0" strokeWidth={isActive ? 2.25 : 1.75} />
                     {item.label}
                   </Link>
                 </li>

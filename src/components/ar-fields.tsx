@@ -54,7 +54,7 @@ export function ArFindLink({ title }: { title: string }) {
             .catch(() => {});
         }
       }}
-      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+      className="inline-flex items-center gap-1 text-xs font-semibold text-foreground underline underline-offset-2 hover:text-muted-foreground"
     >
       AR 찾기
       <ExternalLink className="size-3" />
@@ -79,7 +79,7 @@ export function ArFieldsEditor({
     onChange({ ...value, [key]: e.target.value });
 
   return (
-    <div className="space-y-2 rounded-lg border border-dashed p-3">
+    <div className="space-y-2 rounded-lg border border-dashed border-panel-border bg-panel p-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold">AR 정보 (선택)</p>
         <ArFindLink title={title} />
@@ -129,7 +129,7 @@ export function ArFieldsEditor({
           <select
             value={value.ar_interest}
             onChange={set("ar_interest")}
-            className={cn("w-full rounded-md border border-input bg-background px-2 text-sm", inputClassName)}
+            className={cn("w-full rounded-lg border border-input bg-card px-2 text-sm", inputClassName)}
           >
             <option value="">선택 안 함</option>
             {AR_INTERESTS.map((i) => (
@@ -174,7 +174,7 @@ export function ArBadge({ book, className = "" }: { book: ArBookLike; className?
   return (
     <span
       className={cn(
-        "inline-flex w-fit items-center rounded-md border border-sky-300 bg-sky-50 px-2 py-0.5 font-mono text-xs font-medium text-sky-800 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-200",
+        "inline-flex w-fit items-center rounded-full border border-line bg-pastel-blue px-2 py-0.5 font-mono text-xs font-medium text-black",
         className
       )}
     >

@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Layers, Loader2, Search, ChevronDown, ChevronRight } from "lucide-react";
 import { getSeriesList, type SeriesRow } from "@/app/actions/series";
 import { cn } from "@/lib/utils";
@@ -72,63 +71,90 @@ export default function SeriesPage() {
   const missingCount = list?.filter((s) => s.missing.length > 0).length ?? 0;
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold flex items-center gap-2">
-        <Layers className="size-6" />
-        시리즈 목록
-      </h1>
-
-      <Card>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
+    <div>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">시리즈 목록</h1>
+          <p className="page-desc max-w-3xl">
             지금 있는 책으로 시리즈별 마지막 권과 빠진 권을 보여줘요. 인기는 지금까지 대출된 횟수예요.
             시리즈 이름이 없는 책은 제목 뒤 번호로 묶어서 가끔 다른 책이 섞일 수 있어요.
           </p>
-          {list && (
-            <div className="flex flex-wrap gap-2 text-sm">
-              <Badge variant="secondary">시리즈 {list.length}개</Badge>
-              <Badge variant="secondary">책 {list.reduce((n, s) => n + s.books.length, 0).toLocaleString()}권</Badge>
-              <Badge variant="secondary">빠진 권 있는 시리즈 {missingCount}개</Badge>
-            </div>
-          )}
-          <div className="relative max-w-xl">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input
-              placeholder="시리즈, 출판사, 책장 검색"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 h-11 text-base"
+        </div>
+      </div>
+
+      {/* 요약 숫자 */}
+      {list && (
+        <div className="mb-5 grid grid-cols-3 gap-2 sm:max-w-2xl sm:gap-3">
+          <div className="sheet px-3 py-3 sm:px-4">
+            <p className="text-xs font-semibold text-muted-foreground">시리즈</p>
+            <p className="mt-1.5">
+              <span className="num text-3xl">{list.length}</span>
+              <span className="ml-0.5 text-sm">개</span>
+            </p>
+          </div>
+          <div className="sheet px-3 py-3 sm:px-4">
+            <p className="text-xs font-semibold text-muted-foreground">책</p>
+            <p className="mt-1.5">
+              <span className="num text-3xl">{list.reduce((n, s) => n + s.books.length, 0).toLocaleString()}</span>
+              <span className="ml-0.5 text-sm">권</span>
+            </p>
+          </div>
+          <div className="sheet px-3 py-3 sm:px-4">
+            <p className="text-xs font-semibold text-muted-foreground">빠진 권 있는 시리즈</p>
+            <p className="mt-1.5">
+              <span className="num text-3xl">{missingCount}</span>
+              <span className="ml-0.5 text-sm">개</span>
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* 찾기 줄 */}
+      <div className="mb-4 space-y-3">
+        <div className="relative max-w-2xl">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="시리즈, 출판사, 책장 검색"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-12 pl-11 text-base"
+          />
+        </div>
+        <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
+          {SORTS.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              onClick={() => setSort(s.key)}
+              className={cn("chip shrink-0", sort === s.key && "chip-on")}
+            >
+              {s.label}
+            </button>
+          ))}
+          <label className="ml-1 flex shrink-0 cursor-pointer items-center gap-1.5 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={onlyMissing}
+              onChange={(e) => setOnlyMissing(e.target.checked)}
+              className="size-4 !min-h-0 accent-black"
             />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {SORTS.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                onClick={() => setSort(s.key)}
-                className={cn(
-                  "rounded-full border px-3 py-1.5 text-sm transition-colors",
-                  sort === s.key ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"
-                )}
-              >
-                {s.label}
-              </button>
-            ))}
-            <label className="ml-1 flex items-center gap-1.5 text-sm cursor-pointer">
-              <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} className="size-4" />
-              빠진 권 있는 것만
-            </label>
-          </div>
-        </CardContent>
-      </Card>
+            빠진 권 있는 것만
+          </label>
+        </div>
+      </div>
 
       {!list ? (
-        <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+        <div className="flex justify-center py-10">
+          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+        </div>
       ) : shown.length === 0 ? (
-        <p className="text-center text-muted-foreground py-8">{search ? "검색 결과가 없습니다." : "시리즈가 없어요."}</p>
+        <div className="empty">
+          <Layers className="size-8" strokeWidth={1.5} />
+          <p className="font-semibold text-foreground">{search ? "검색 결과가 없습니다." : "시리즈가 없어요."}</p>
+        </div>
       ) : (
-        <div className="rounded-lg border divide-y bg-background">
-          <div className="hidden md:grid grid-cols-[3rem_1fr_6rem_6rem_12rem_7rem] gap-3 px-3 py-2 text-sm font-medium text-muted-foreground bg-muted/40">
+        <div className="sheet overflow-hidden">
+          <div className="hidden grid-cols-[3rem_1fr_6rem_6rem_12rem_7rem] gap-3 border-b border-line px-4 py-3 text-[0.8125rem] font-bold md:grid">
             <span className="text-center">인기</span>
             <span>시리즈</span>
             <span className="text-center">마지막 권</span>
@@ -139,60 +165,99 @@ export default function SeriesPage() {
           {shown.map((s) => {
             const open = openKey === s.key;
             const last = s.volumes[s.volumes.length - 1];
+            const rank = rankOf.get(s.key);
             return (
-              <div key={s.key}>
+              <div key={s.key} className="border-b border-hairline last:border-b-0">
                 <button
                   type="button"
                   onClick={() => setOpenKey(open ? null : s.key)}
-                  className="w-full text-left grid grid-cols-[2.5rem_1fr] md:grid-cols-[3rem_1fr_6rem_6rem_12rem_7rem] gap-x-3 gap-y-1 px-3 py-3 hover:bg-muted/50 items-center"
+                  className={cn(
+                    "grid w-full grid-cols-[2.5rem_1fr] items-center gap-x-3 gap-y-1 !px-4 py-3 text-left hover:bg-secondary md:grid-cols-[3rem_1fr_6rem_6rem_12rem_7rem]",
+                    open && "bg-accent hover:bg-accent"
+                  )}
                 >
-                  <span className="row-span-2 md:row-span-1 text-center font-bold text-muted-foreground">{rankOf.get(s.key)}</span>
+                  <span className="row-span-2 flex justify-center md:row-span-1">
+                    <span
+                      className={cn(
+                        "num flex size-8 items-center justify-center rounded-full text-base",
+                        rank != null && rank <= 3
+                          ? "border border-line bg-brand text-brand-foreground"
+                          : "text-muted-foreground"
+                      )}
+                    >
+                      {rank}
+                    </span>
+                  </span>
                   <span className="min-w-0">
-                    <span className="flex items-center gap-1 font-medium">
+                    <span className="flex items-center gap-1 font-semibold">
                       {open ? <ChevronDown className="size-4 shrink-0" /> : <ChevronRight className="size-4 shrink-0" />}
                       <span className="truncate">{s.name}</span>
                     </span>
-                    <span className="block text-sm text-muted-foreground truncate">
+                    <span className="block truncate text-sm font-normal text-muted-foreground">
                       {[s.publisher, s.age_group ? AGE_LABELS[s.age_group] ?? s.age_group : null, s.shelves.slice(0, 2).join(", ")]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
                   </span>
                   {/* 모바일: 한 줄 요약 */}
-                  <span className="md:hidden col-start-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                    <span>{last ? `${last}권까지` : "번호 없음"} · {s.books.length}권</span>
+                  <span className="col-start-2 flex flex-wrap gap-x-3 gap-y-1 text-sm font-normal md:hidden">
+                    <span>
+                      {last ? `${last}권까지` : "번호 없음"} · {s.books.length}권
+                    </span>
                     <MissingText s={s} />
-                    <span className="text-muted-foreground">대출 {s.loans}회{s.rented > 0 && ` · 지금 ${s.rented}권`}</span>
+                    <span className="text-muted-foreground">
+                      대출 {s.loans}회{s.rented > 0 && ` · 지금 ${s.rented}권`}
+                    </span>
                   </span>
-                  <span className="hidden md:block text-center">{last ? `${last}권` : "-"}</span>
-                  <span className="hidden md:block text-center">
+                  <span className="hidden text-center tabular-nums md:block">{last ? `${last}권` : "-"}</span>
+                  <span className="hidden text-center tabular-nums md:block">
                     {s.books.length}권
-                    {s.duplicates.length > 0 && <span className="block text-xs text-muted-foreground">2부: {ranges(s.duplicates)}</span>}
+                    {s.duplicates.length > 0 && (
+                      <span className="block text-xs font-normal text-muted-foreground">2부: {ranges(s.duplicates)}</span>
+                    )}
                   </span>
-                  <span className="hidden md:block text-sm"><MissingText s={s} /></span>
-                  <span className="hidden md:block text-right text-sm">
-                    <span className="font-medium">{s.loans}회</span>
-                    <span className="block text-xs text-muted-foreground">
+                  <span className="hidden text-sm font-normal md:block">
+                    <MissingText s={s} />
+                  </span>
+                  <span className="hidden text-right text-sm tabular-nums md:block">
+                    <span className="font-semibold">{s.loans}회</span>
+                    <span className="block text-xs font-normal text-muted-foreground">
                       {s.borrowers}명{s.rented > 0 && ` · 지금 ${s.rented}권`}
                     </span>
                   </span>
                 </button>
                 {open && (
-                  <div className="bg-muted/30 px-3 py-2 md:pl-16">
-                    <p className="text-sm text-muted-foreground py-1">가진 권: {s.volumes.length > 0 ? ranges(s.volumes) : "번호 없음"}</p>
-                    <ul className="divide-y">
+                  <div className="border-t border-hairline bg-secondary px-4 py-2 md:pl-[4.75rem]">
+                    <p className="py-1 text-sm text-muted-foreground">
+                      가진 권: {s.volumes.length > 0 ? ranges(s.volumes) : "번호 없음"}
+                    </p>
+                    <ul>
                       {s.books.map((b) => (
-                        <li key={b.id} className="flex items-center gap-3 py-2 text-sm">
-                          <span className="w-10 shrink-0 text-center text-muted-foreground">{b.volume ?? "-"}</span>
-                          <Link href={`/admin/books/${b.id}`} className="min-w-0 flex-1 truncate hover:underline">
+                        <li
+                          key={b.id}
+                          className="flex items-center gap-3 border-t border-hairline py-2.5 text-sm"
+                        >
+                          <span className="w-10 shrink-0 text-center tabular-nums text-muted-foreground">
+                            {b.volume ?? "-"}
+                          </span>
+                          <Link
+                            href={`/admin/books/${b.id}`}
+                            className="min-w-0 flex-1 truncate underline-offset-4 hover:underline"
+                          >
                             {b.title}
                           </Link>
-                          <span className="hidden sm:block shrink-0 text-muted-foreground">
+                          <span className="hidden shrink-0 text-muted-foreground sm:block">
                             {b.shelf}
                             {b.detail && ` ${b.detail}`}
                           </span>
-                          {b.rented && <Badge variant="outline" className="shrink-0">대출 중</Badge>}
-                          <span className="w-12 shrink-0 text-right text-muted-foreground">{b.loans}회</span>
+                          {b.rented && (
+                            <Badge variant="info" className="shrink-0">
+                              대출 중
+                            </Badge>
+                          )}
+                          <span className="w-12 shrink-0 text-right tabular-nums text-muted-foreground">
+                            {b.loans}회
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -210,7 +275,7 @@ export default function SeriesPage() {
 function MissingText({ s }: { s: SeriesRow }) {
   if (s.missing.length === 0) return <span className="text-muted-foreground">빠진 권 없음</span>;
   return (
-    <span className={cn(s.missing.length <= 5 ? "text-amber-700 dark:text-amber-400 font-medium" : "text-muted-foreground")}>
+    <span className={cn(s.missing.length <= 5 ? "font-semibold text-ink-warn" : "text-muted-foreground")}>
       {s.missing.length}권 빠짐
       {s.missing.length <= 10 ? ` (${ranges(s.missing)})` : " (일부만 보유)"}
     </span>

@@ -35,20 +35,20 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 px-6">
+    <div className="flex min-h-screen items-center justify-center bg-background px-6">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center px-8 pt-10 pb-6">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-            <ShieldCheck className="size-8 text-primary" />
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-line bg-brand-soft">
+            <ShieldCheck className="size-8 text-black" strokeWidth={1.75} />
           </div>
-          <CardTitle className="text-2xl">관리자 로그인</CardTitle>
+          <CardTitle className="text-[1.75rem] font-extrabold tracking-[-0.045em]">관리자 로그인</CardTitle>
           <p className="text-base text-muted-foreground mt-1">관리자 전용</p>
         </CardHeader>
         <CardContent className="px-8 pb-10">
           <form onSubmit={handleSubmit} className="space-y-6">
             {error && (
-              <div className="rounded-lg bg-destructive/10 px-5 py-4 text-center">
-                <p className="text-base text-destructive">{error}</p>
+              <div className="rounded-lg tone-danger px-5 py-4 text-center">
+                <p className="text-base text-black">{error}</p>
               </div>
             )}
             <div>

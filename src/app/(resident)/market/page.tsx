@@ -3,7 +3,6 @@
 import { useState, useEffect, useTransition, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -28,10 +27,11 @@ const STATUS_LABEL: Record<ApiStatus, string> = {
   sold: "판매완료",
 };
 
-const STATUS_VARIANT: Record<ApiStatus, "default" | "secondary" | "outline"> = {
-  on_sale: "default",
-  reserved: "secondary",
-  sold: "outline",
+// 판매중 = 세이지, 예약중 = 라일락, 판매완료 = 회색
+const STATUS_VARIANT: Record<ApiStatus, "success" | "pending" | "muted"> = {
+  on_sale: "success",
+  reserved: "pending",
+  sold: "muted",
 };
 
 type MarketItemWithProfile = {
@@ -147,87 +147,92 @@ export default function MarketPage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-10 border-b bg-background px-4 py-3">
-        <div className="flex items-center justify-between mb-3">
-          <h1 className="text-lg font-bold">중고장터</h1>
-          <Button size="sm" onClick={() => setShowWriteForm(true)}>
-            <Plus className="size-4" />
+    <div className="flex flex-1 flex-col overflow-hidden">
+      <header className="shrink-0 border-b border-line bg-background px-[clamp(1rem,3vw,2rem)] py-[1.5vh]">
+        <div className="mb-[1vh] flex items-center justify-between gap-3">
+          <h1 className="text-[clamp(1.5rem,4vw,2.5rem)] font-extrabold tracking-[-0.045em]">중고장터</h1>
+          <Button className="h-11 px-4 text-base font-semibold" onClick={() => setShowWriteForm(true)}>
+            <Plus className="size-5" />
             글쓰기
           </Button>
         </div>
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <Search className="absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="물품명으로 검색"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            className="h-12 pl-11 !text-[1.05rem]"
           />
         </div>
-        <div className="flex gap-1.5 mt-2">
+        <div className="mt-[1vh] flex gap-2 overflow-x-auto">
           {(["all", "on_sale", "reserved", "sold"] as const).map((s) => (
-            <Button
+            <button
               key={s}
-              variant={filter === s ? "default" : "outline"}
-              size="sm"
+              type="button"
+              aria-pressed={filter === s}
+              className="chip min-h-10 shrink-0 text-[0.95rem]"
               onClick={() => setFilter(s)}
             >
               {s === "all" ? "전체" : STATUS_LABEL[s]}
-            </Button>
+            </button>
           ))}
         </div>
       </header>
 
-      <main className="flex-1 px-4 py-4 space-y-3">
+      <main className="flex-1 overflow-y-auto px-[clamp(1rem,3vw,2rem)] py-[1vh]">
         {isLoading ? (
           <div className="flex justify-center py-16">
             <Loader2 className="size-6 animate-spin text-muted-foreground" />
           </div>
         ) : filteredItems.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-16">
-            {search ? "검색 결과가 없습니다" : "등록된 중고 물품이 없습니다"}
-          </p>
+          <div className="empty mt-[2vh] py-[7vh]">
+            <Package className="size-10" strokeWidth={1.5} />
+            <p className="text-[1.05rem] font-semibold text-foreground">
+              {search ? "검색 결과가 없습니다" : "등록된 중고 물품이 없습니다"}
+            </p>
+          </div>
         ) : (
-          filteredItems.map((item) => {
-            const imgs = getImages(item.images);
-            return (
-              <Card
-                key={item.id}
-                className="cursor-pointer active:scale-[0.98] transition-transform"
-                onClick={() => setSelectedItem(item)}
-              >
-                <CardContent className="flex gap-3 p-3">
-                  <div className="w-24 h-24 bg-muted rounded shrink-0 flex items-center justify-center overflow-hidden">
-                    {imgs.length > 0 ? (
-                      <img
-                        src={imgs[0]}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <Package className="size-8 text-muted-foreground" />
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                    <p className="font-semibold truncate">{item.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {item.profiles?.dong_ho ?? ""}
-                    </p>
-                    <p className="font-bold mt-auto">
-                      {formatPrice(item.price)}
-                    </p>
-                    <Badge
-                      variant={STATUS_VARIANT[item.status]}
-                      className="w-fit"
-                    >
-                      {STATUS_LABEL[item.status]}
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })
+          <ul className="md:grid md:grid-cols-2 md:gap-x-[clamp(1.5rem,3vw,3rem)]">
+            {filteredItems.map((item) => {
+              const imgs = getImages(item.images);
+              return (
+                <li key={item.id} className="border-b border-hairline">
+                  <button
+                    type="button"
+                    className="flex w-full gap-3.5 py-3.5 text-left transition-colors active:bg-accent"
+                    onClick={() => setSelectedItem(item)}
+                  >
+                    <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-secondary">
+                      {imgs.length > 0 ? (
+                        <img
+                          src={imgs[0]}
+                          alt={item.title}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <Package className="size-8 text-muted-foreground" strokeWidth={1.5} />
+                      )}
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <p className="truncate text-[1.1rem] font-bold tracking-[-0.02em]">{item.title}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {item.profiles?.dong_ho ?? ""}
+                      </p>
+                      <div className="mt-auto flex items-center justify-between gap-2">
+                        <p className="text-[1.15rem] font-extrabold">
+                          {formatPrice(item.price)}
+                        </p>
+                        <Badge variant={STATUS_VARIANT[item.status]}>
+                          {STATUS_LABEL[item.status]}
+                        </Badge>
+                      </div>
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </main>
 
@@ -241,35 +246,35 @@ export default function MarketPage() {
             <DialogHeader>
               <DialogTitle>{selectedItem.title}</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 mt-2">
+            <div className="mt-2 space-y-4">
               {(() => {
                 const imgs = getImages(selectedItem.images);
                 return imgs.length > 0 ? (
-                  <div className="w-full h-48 rounded overflow-hidden">
+                  <div className="h-48 w-full overflow-hidden rounded-lg border border-line">
                     <img
                       src={imgs[0]}
                       alt={selectedItem.title}
-                      className="w-full h-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                   </div>
                 ) : (
-                  <div className="w-full h-48 bg-muted rounded flex items-center justify-center">
-                    <Package className="size-16 text-muted-foreground" />
+                  <div className="flex h-48 w-full items-center justify-center rounded-lg border border-line bg-secondary">
+                    <Package className="size-16 text-muted-foreground" strokeWidth={1.5} />
                   </div>
                 );
               })()}
               <div className="flex items-center justify-between">
-                <p className="text-xl font-bold">
+                <p className="text-2xl font-extrabold tracking-[-0.03em]">
                   {formatPrice(selectedItem.price)}
                 </p>
                 <Badge variant={STATUS_VARIANT[selectedItem.status]}>
                   {STATUS_LABEL[selectedItem.status]}
                 </Badge>
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-base leading-relaxed">
                 {selectedItem.description}
               </p>
-              <div className="text-sm text-muted-foreground border-t pt-3">
+              <div className="border-t border-hairline pt-3 text-sm text-muted-foreground">
                 <p>
                   판매자: {selectedItem.profiles?.name ?? "알 수 없음"} ({selectedItem.profiles?.dong_ho ?? ""})
                 </p>
@@ -279,8 +284,8 @@ export default function MarketPage() {
               {selectedItem.status === "on_sale" && (
                 <div className="flex gap-2">
                   <Button
-                    variant="secondary"
-                    className="flex-1"
+                    variant="outline"
+                    className="h-12 flex-1"
                     onClick={() => handleStatusChange(selectedItem.id, "reserved")}
                     disabled={isPending}
                   >
@@ -288,7 +293,7 @@ export default function MarketPage() {
                   </Button>
                   <Button
                     variant="outline"
-                    className="flex-1"
+                    className="h-12 flex-1"
                     onClick={() => handleStatusChange(selectedItem.id, "sold")}
                     disabled={isPending}
                   >
@@ -300,7 +305,7 @@ export default function MarketPage() {
                 <div className="flex gap-2">
                   <Button
                     variant="default"
-                    className="flex-1"
+                    className="h-12 flex-1"
                     onClick={() => handleStatusChange(selectedItem.id, "on_sale")}
                     disabled={isPending}
                   >
@@ -308,7 +313,7 @@ export default function MarketPage() {
                   </Button>
                   <Button
                     variant="outline"
-                    className="flex-1"
+                    className="h-12 flex-1"
                     onClick={() => handleStatusChange(selectedItem.id, "sold")}
                     disabled={isPending}
                   >
@@ -327,38 +332,40 @@ export default function MarketPage() {
           <DialogHeader>
             <DialogTitle>물품 등록</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 mt-2">
+          <div className="mt-2 space-y-4">
             {formError && (
-              <p className="text-sm text-red-500">{formError}</p>
+              <p className="tone-danger rounded-lg px-3 py-2 text-sm font-semibold">{formError}</p>
             )}
             <div>
-              <label className="text-sm font-medium mb-1 block">제목</label>
+              <label className="field-label">제목</label>
               <Input
                 placeholder="물품 제목을 입력하세요"
                 value={formTitle}
                 onChange={(e) => setFormTitle(e.target.value)}
+                className="h-12"
               />
             </div>
             <div>
-              <label className="text-sm font-medium mb-1 block">가격</label>
+              <label className="field-label">가격</label>
               <Input
                 placeholder="가격 (원)"
                 type="number"
                 value={formPrice}
                 onChange={(e) => setFormPrice(e.target.value)}
+                className="h-12"
               />
             </div>
             <div>
-              <label className="text-sm font-medium mb-1 block">설명</label>
+              <label className="field-label">설명</label>
               <textarea
                 placeholder="물품 설명을 입력하세요"
                 value={formDesc}
                 onChange={(e) => setFormDesc(e.target.value)}
-                className="flex min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-24 w-full rounded-lg border border-input bg-card px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-brand"
               />
             </div>
             <div>
-              <label className="text-sm font-medium mb-1 block">사진</label>
+              <label className="field-label">사진</label>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -368,16 +375,16 @@ export default function MarketPage() {
                 className="hidden"
               />
               {formImages.length > 0 && (
-                <div className="flex gap-2 mb-2 flex-wrap">
+                <div className="mb-2 flex flex-wrap gap-2">
                   {formImages.map((url, i) => (
-                    <div key={i} className="w-20 h-20 rounded overflow-hidden relative">
-                      <img src={url} alt="" className="w-full h-full object-cover" />
+                    <div key={i} className="relative size-20 overflow-hidden rounded-lg border border-line">
+                      <img src={url} alt="" className="h-full w-full object-cover" />
                       <button
                         type="button"
-                        className="absolute top-0.5 right-0.5 bg-black/50 rounded-full p-0.5"
+                        className="absolute right-0.5 top-0.5 flex size-6 items-center justify-center rounded-full border border-line bg-primary"
                         onClick={() => setFormImages((prev) => prev.filter((_, j) => j !== i))}
                       >
-                        <span className="text-white text-xs">✕</span>
+                        <span className="text-xs text-primary-foreground">✕</span>
                       </button>
                     </div>
                   ))}
@@ -387,7 +394,7 @@ export default function MarketPage() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="border-2 border-dashed rounded-lg p-8 text-center text-sm text-muted-foreground w-full hover:border-foreground/30 transition-colors"
+                className="w-full rounded-[14px] border border-dashed border-panel-border bg-secondary p-7 text-center text-sm font-medium transition-colors hover:border-line"
               >
                 {uploading ? (
                   <span className="flex items-center justify-center gap-2">
@@ -401,6 +408,7 @@ export default function MarketPage() {
               </button>
             </div>
             <Button
+              size="lg"
               className="w-full"
               onClick={handleSubmit}
               disabled={isPending || uploading}

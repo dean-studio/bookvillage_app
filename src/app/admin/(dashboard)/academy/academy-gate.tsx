@@ -5,7 +5,6 @@
 
 import { useEffect, useState } from "react";
 import { Loader2, Info } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { getPublicSettings } from "@/app/actions/settings";
 import { isAcademy } from "@/lib/site-mode";
 
@@ -29,19 +28,17 @@ export function AcademyGate({ children }: { children: React.ReactNode }) {
   if (state === "loading") {
     return (
       <div className="flex justify-center py-12">
-        <Loader2 className="size-8 animate-spin text-muted-foreground" />
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   if (state === "other") {
     return (
-      <Card className="max-w-xl">
-        <CardContent className="flex items-center gap-2 pt-6 text-muted-foreground">
-          <Info className="size-5 shrink-0" />
-          학원 모드에서만 쓸 수 있는 화면입니다.
-        </CardContent>
-      </Card>
+      <div className="panel flex max-w-xl items-center gap-3 p-4 font-semibold">
+        <Info className="size-5 shrink-0" />
+        학원 모드에서만 쓸 수 있는 화면입니다.
+      </div>
     );
   }
 

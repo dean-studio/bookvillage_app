@@ -7,22 +7,22 @@ import type { ScanNotice } from "@/hooks/use-staged-scan";
 export function ScanNoticeBanner({ notice }: { notice: ScanNotice }) {
   const style =
     notice.tone === "ok"
-      ? "border-green-500 bg-green-50 dark:bg-green-950/40"
+      ? "tone-ok"
       : notice.tone === "info"
-        ? "border-sky-400 bg-sky-50 dark:bg-sky-950/40"
-        : "border-destructive bg-destructive/10";
+        ? "tone-info"
+        : "tone-danger";
   return (
-    <div className={`flex items-center gap-3 rounded-xl border-2 p-4 ${style}`}>
+    <div className={`flex items-center gap-3 rounded-[14px] border-[1.5px] p-4 ${style}`}>
       {notice.tone === "ok" ? (
-        <CheckCircle2 className="size-8 text-green-600 shrink-0" />
+        <CheckCircle2 className="size-8 text-black shrink-0" />
       ) : notice.tone === "info" ? (
-        <Info className="size-8 text-sky-600 shrink-0" />
+        <Info className="size-8 text-black shrink-0" />
       ) : (
-        <AlertTriangle className="size-8 text-destructive shrink-0" />
+        <AlertTriangle className="size-8 text-black shrink-0" />
       )}
       <div className="min-w-0">
         {notice.title && <p className="text-lg font-bold line-clamp-1">{notice.title}</p>}
-        <p className={notice.tone === "error" ? "text-lg font-bold text-destructive" : "text-base"}>{notice.message}</p>
+        <p className={notice.tone === "error" ? "text-lg font-bold text-black" : "text-base"}>{notice.message}</p>
       </div>
     </div>
   );

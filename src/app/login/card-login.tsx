@@ -114,19 +114,19 @@ export function CardLogin({ logoUrl, apartmentName }: { logoUrl: string; apartme
         <img src={logoUrl || "/logo.png"} alt={apartmentName || "도서관"} className="max-h-20 object-contain" />
       </Link>
 
-      <div className="rounded-[2rem] bg-primary/10 p-[clamp(1.5rem,5vw,3rem)]">
-        <QrCode className="size-[clamp(6rem,22vw,11rem)] text-primary" />
+      <div className="rounded-[2rem] border-[1.5px] border-line bg-brand-soft p-[clamp(1.5rem,5vw,3rem)]">
+        <QrCode className="size-[clamp(6rem,22vw,11rem)] text-black" strokeWidth={1.5} />
       </div>
 
       <div className="text-center space-y-[1vh]">
-        <p className="text-[clamp(1.8rem,5.5vw,3rem)] font-bold leading-tight">회원카드를 찍어주세요</p>
+        <p className="text-[clamp(1.8rem,5.5vw,3rem)] font-extrabold tracking-[-0.045em] leading-tight">회원카드를 찍어주세요</p>
         <p className="text-[clamp(1rem,2.8vw,1.4rem)] text-muted-foreground">
           리더기에 대거나, 휴대폰 카메라로 QR을 비추면 로그인돼요
         </p>
       </div>
 
       <Button
-        className="h-[clamp(3.5rem,7vh,4.5rem)] w-full max-w-sm rounded-2xl text-[clamp(1.15rem,3vw,1.5rem)] font-bold"
+        className="h-[clamp(3.5rem,7vh,4.5rem)] w-full max-w-sm rounded-full text-[clamp(1.15rem,3vw,1.5rem)] font-bold"
         onClick={openCamera}
         disabled={busy}
       >
@@ -136,14 +136,14 @@ export function CardLogin({ logoUrl, apartmentName }: { logoUrl: string; apartme
 
       <div className="min-h-[4rem] flex items-center justify-center">
         {busy ? (
-          <Loader2 className="size-10 animate-spin text-primary" />
+          <Loader2 className="size-10 animate-spin text-foreground" />
         ) : error ? (
-          <div className="flex items-center gap-2 rounded-xl bg-destructive/10 px-5 py-3 text-[clamp(1rem,2.6vw,1.3rem)] font-semibold text-destructive">
+          <div className="flex items-center gap-2 rounded-xl tone-danger px-5 py-3 text-[clamp(1rem,2.6vw,1.3rem)] font-semibold text-black">
             <AlertCircle className="size-6 shrink-0" />
             {error}
           </div>
         ) : cameraBlocked ? (
-          <div className="flex items-center gap-2 rounded-xl bg-destructive/10 px-5 py-3 text-[clamp(0.95rem,2.4vw,1.2rem)] font-semibold text-destructive">
+          <div className="flex items-center gap-2 rounded-xl tone-danger px-5 py-3 text-[clamp(0.95rem,2.4vw,1.2rem)] font-semibold text-black">
             <AlertCircle className="size-6 shrink-0" />
             카메라를 쓸 수 없어요. 브라우저 설정에서 카메라를 허용해 주세요.
           </div>

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   FolderOpen, Upload, Download, Trash2, Loader2, FileText, FileSpreadsheet, FileImage, File as FileIcon, Pencil, Check, X,
 } from "lucide-react";
@@ -28,14 +27,23 @@ function formatSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 }
 
+// 파일 종류는 색 대신 확장자 꼬리표로 알린다 (아이콘 모양 + 글자)
 function FileTypeIcon({ name }: { name: string }) {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
-  if (["xls", "xlsx"].includes(ext)) return <FileSpreadsheet className="size-5 text-green-600 shrink-0" />;
-  if (["jpg", "jpeg", "png"].includes(ext)) return <FileImage className="size-5 text-purple-600 shrink-0" />;
-  if (["pdf"].includes(ext)) return <FileText className="size-5 text-red-600 shrink-0" />;
-  if (["hwp", "hwpx"].includes(ext)) return <FileText className="size-5 text-sky-600 shrink-0" />;
-  if (["doc", "docx"].includes(ext)) return <FileText className="size-5 text-blue-700 shrink-0" />;
-  return <FileIcon className="size-5 text-muted-foreground shrink-0" />;
+  let Icon = FileIcon;
+  if (["xls", "xlsx"].includes(ext)) Icon = FileSpreadsheet;
+  else if (["jpg", "jpeg", "png"].includes(ext)) Icon = FileImage;
+  else if (["pdf", "hwp", "hwpx", "doc", "docx"].includes(ext)) Icon = FileText;
+  return (
+    <span className="relative flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-brand-soft">
+      <Icon className="size-5" />
+      {ext && ext.length <= 4 && (
+        <span className="absolute -right-1.5 -bottom-1.5 rounded border border-line bg-card px-1 text-[10px] leading-4 font-bold uppercase">
+          {ext}
+        </span>
+      )}
+    </span>
+  );
 }
 
 export default function AdminFilesPage() {
@@ -120,21 +128,103 @@ export default function AdminFilesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold flex items-center gap-2">
-        <FolderOpen className="size-6" />
-        자료실
-      </h1>
-      <p className="text-muted-foreground -mt-3">
-        인쇄할 파일을 미리 올려 두고, 도서관 PC에서 내려받아 한글·PDF 프로그램으로 인쇄하세요.
-      </p>
+    <div>
+      <div className="page-head">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="page-title">자료실</h1>
+            {files && <Badge variant="secondary">{files.length}개</Badge>}
+          </div>
+          <p className="page-desc">
+            인쇄할 파일을 미리 올려 두고, 도서관 PC에서 내려받아 한글·PDF 프로그램으로 인쇄하세요.
+          </p>
+        </div>
+      </div>
 
-      {/* 올리기 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><Upload className="size-4" />파일 올리기</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        {/* 목록 */}
+        <section className="min-w-0">
+          <h2 className="section-title">파일 목록</h2>
+          {!files ? (
+            <div className="flex justify-center py-10"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+          ) : files.length === 0 ? (
+            <div className="empty mt-4">
+              <FolderOpen className="size-8" strokeWidth={1.5} />
+              <p className="font-semibold text-foreground">아직 올린 파일이 없어요.</p>
+            </div>
+          ) : (
+            <ul>
+              {files.map((f) => (
+                <li key={f.id} className="flex flex-col gap-3 border-b border-hairline py-4 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-start gap-4">
+                    <FileTypeIcon name={f.name} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold break-all">{f.name}</p>
+                      {editId === f.id ? (
+                        <div className="mt-1 flex gap-1">
+                          <Input
+                            value={editMemo}
+                            maxLength={300}
+                            onChange={(e) => setEditMemo(e.target.value)}
+                            className="text-sm"
+                            autoFocus
+                          />
+                          <Button size="icon" variant="outline" className="icon-btn size-11 shrink-0" onClick={() => handleSaveMemo(f)} disabled={busyId === f.id} aria-label="메모 저장">
+                            <Check className="size-4" />
+                          </Button>
+                          <Button size="icon" variant="ghost" className="icon-btn size-11 shrink-0" onClick={() => setEditId(null)} aria-label="취소">
+                            <X className="size-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => { setEditId(f.id); setEditMemo(f.memo ?? ""); }}
+                          className="icon-btn mt-0.5 inline-flex min-h-8 items-center gap-1.5 text-left text-sm text-muted-foreground hover:text-foreground"
+                        >
+                          {f.memo ? <span className="break-all whitespace-pre-wrap">{f.memo}</span> : <span>메모 없음</span>}
+                          <Pencil className="size-3.5 shrink-0" />
+                        </button>
+                      )}
+                      <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                        {formatSize(f.size)} · {new Date(f.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" })}
+                        {f.uploader && ` · ${f.uploader}`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2 pl-[3.75rem] sm:justify-end sm:pl-0">
+                    {confirmId === f.id ? (
+                      <>
+                        <span className="self-center text-sm font-semibold text-ink-danger">삭제할까요?</span>
+                        <Button size="sm" variant="destructive" onClick={() => handleDelete(f)} disabled={busyId === f.id}>
+                          {busyId === f.id && <Loader2 className="size-4 animate-spin" />}삭제
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setConfirmId(null)}>취소</Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button size="sm" variant="outline" onClick={() => handleDownload(f)} disabled={busyId === f.id}>
+                          {busyId === f.id ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+                          내려받기
+                        </Button>
+                        <Button size="icon" variant="ghost" className="icon-btn size-11 hover:bg-pastel-pink" onClick={() => setConfirmId(f.id)} aria-label="삭제">
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* 올리기 */}
+        <section className="panel order-first space-y-3 p-4 xl:order-none">
+          <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-[-0.035em]">
+            <Upload className="size-5" />
+            파일 올리기
+          </h2>
           <label
             onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
             onDragLeave={() => setDragOver(false)}
@@ -143,12 +233,12 @@ export default function AdminFilesPage() {
               setDragOver(false);
               setPicked(Array.from(e.dataTransfer.files));
             }}
-            className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed p-6 text-center cursor-pointer transition-colors ${
-              dragOver ? "border-primary bg-primary/5" : "hover:bg-muted/40"
+            className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] border border-dashed p-6 text-center transition-colors ${
+              dragOver ? "border-line bg-accent" : "border-line bg-card hover:bg-accent"
             }`}
           >
-            <Upload className="size-7 text-muted-foreground" />
-            <span className="font-medium">파일을 끌어다 놓거나 눌러서 고르세요</span>
+            <Upload className="size-7" strokeWidth={1.75} />
+            <span className="font-semibold">파일을 끌어다 놓거나 눌러서 고르세요</span>
             <span className="text-sm text-muted-foreground">PDF · 한글(hwp, hwpx) · 워드 · 엑셀 · 파워포인트 · 이미지, 파일당 50MB까지</span>
             <input
               key={inputKey}
@@ -161,117 +251,32 @@ export default function AdminFilesPage() {
           </label>
 
           {picked.length > 0 && (
-            <ul className="rounded-lg border divide-y text-sm">
+            <ul className="sheet px-3 text-sm">
               {picked.map((f) => (
-                <li key={f.name + f.size} className="flex items-center gap-2 px-3 py-2">
-                  <FileTypeIcon name={f.name} />
-                  <span className="flex-1 min-w-0 truncate">{f.name}</span>
-                  <span className="text-muted-foreground tabular-nums">{formatSize(f.size)}</span>
+                <li key={f.name + f.size} className="list-row">
+                  <span className="min-w-0 flex-1 truncate font-semibold">{f.name}</span>
+                  <span className="shrink-0 text-muted-foreground tabular-nums">{formatSize(f.size)}</span>
                 </li>
               ))}
             </ul>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Input
-              placeholder="메모 (선택) 예: 10월 책장 라벨, A4 2장"
-              value={memo}
-              maxLength={300}
-              onChange={(e) => setMemo(e.target.value)}
-              className="h-11"
-            />
-            <Button className="h-11 px-6 shrink-0" onClick={handleUpload} disabled={picked.length === 0 || !!uploading}>
-              {uploading ? <Loader2 className="size-4 mr-1 animate-spin" /> : <Upload className="size-4 mr-1" />}
-              {picked.length > 1 ? `${picked.length}개 올리기` : "올리기"}
-            </Button>
-          </div>
+          <Input
+            placeholder="메모 (선택) 예: 10월 책장 라벨, A4 2장"
+            value={memo}
+            maxLength={300}
+            onChange={(e) => setMemo(e.target.value)}
+          />
+          <Button size="lg" className="w-full" onClick={handleUpload} disabled={picked.length === 0 || !!uploading}>
+            {uploading ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
+            {picked.length > 1 ? `${picked.length}개 올리기` : "올리기"}
+          </Button>
           {uploading && <p className="text-sm text-muted-foreground">올리는 중… {uploading}</p>}
           {message && (
-            <p className={`text-sm ${message.type === "ok" ? "text-green-600" : "text-destructive"}`}>{message.text}</p>
+            <p className={`text-sm font-semibold ${message.type === "ok" ? "text-ink-ok" : "text-ink-danger"}`}>{message.text}</p>
           )}
-        </CardContent>
-      </Card>
-
-      {/* 목록 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            파일 목록
-            {files && <Badge variant="secondary">{files.length}개</Badge>}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!files ? (
-            <div className="flex justify-center py-10"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
-          ) : files.length === 0 ? (
-            <p className="text-center text-muted-foreground py-10">아직 올린 파일이 없어요.</p>
-          ) : (
-            <ul className="divide-y rounded-lg border">
-              {files.map((f) => (
-                <li key={f.id} className="p-3 flex flex-col sm:flex-row sm:items-center gap-2">
-                  <div className="flex items-start gap-2 min-w-0 flex-1">
-                    <FileTypeIcon name={f.name} />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium break-all">{f.name}</p>
-                      {editId === f.id ? (
-                        <div className="flex gap-1 mt-1">
-                          <Input
-                            value={editMemo}
-                            maxLength={300}
-                            onChange={(e) => setEditMemo(e.target.value)}
-                            className="h-8 text-sm"
-                            autoFocus
-                          />
-                          <Button size="sm" variant="ghost" onClick={() => handleSaveMemo(f)} disabled={busyId === f.id} aria-label="메모 저장">
-                            <Check className="size-4" />
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => setEditId(null)} aria-label="취소">
-                            <X className="size-4" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => { setEditId(f.id); setEditMemo(f.memo ?? ""); }}
-                          className="mt-0.5 text-sm text-left text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
-                        >
-                          {f.memo ? <span className="whitespace-pre-wrap break-all">{f.memo}</span> : <span className="italic">메모 없음</span>}
-                          <Pencil className="size-3 shrink-0" />
-                        </button>
-                      )}
-                      <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-                        {formatSize(f.size)} · {new Date(f.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" })}
-                        {f.uploader && ` · ${f.uploader}`}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2 shrink-0 sm:justify-end">
-                    {confirmId === f.id ? (
-                      <>
-                        <span className="self-center text-sm text-destructive">삭제할까요?</span>
-                        <Button size="sm" variant="destructive" onClick={() => handleDelete(f)} disabled={busyId === f.id}>
-                          {busyId === f.id && <Loader2 className="size-4 mr-1 animate-spin" />}삭제
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => setConfirmId(null)}>취소</Button>
-                      </>
-                    ) : (
-                      <>
-                        <Button size="sm" onClick={() => handleDownload(f)} disabled={busyId === f.id}>
-                          {busyId === f.id ? <Loader2 className="size-4 mr-1 animate-spin" /> : <Download className="size-4 mr-1" />}
-                          내려받기
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => setConfirmId(f.id)} aria-label="삭제">
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+        </section>
+      </div>
     </div>
   );
 }

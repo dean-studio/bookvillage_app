@@ -107,7 +107,8 @@ function NewArrivalsPrint() {
     try { localStorage.setItem(PRINT_COLOR_KEY, id); } catch {}
   }
   const accent = PRINT_COLORS.find((c) => c.id === colorId)?.color ?? null;
-  const accentStyle = accent ? ({ "--primary": accent } as React.CSSProperties) : undefined;
+  // 기본(사이트 색): 앱 화면의 --primary 는 이제 검정이라, 종이에는 지점 테마 강조색(--brand)을 넘겨 "사이트 색"이 그대로 찍히게 한다
+  const accentStyle = { "--primary": accent ?? "var(--brand)" } as React.CSSProperties;
 
   // 도서관 바로가기 QR (상단)
   const [showQr, setShowQr] = useState(true);
@@ -398,18 +399,18 @@ function NewArrivalsPrint() {
   return (
     <div className="space-y-4">
       {/* 컨트롤 (인쇄 시 숨김) */}
-      <div className="flex items-center justify-between print:hidden">
-        <h1 className="text-2xl font-bold">신간도서 인쇄 미리보기</h1>
+      <div className="page-head !mb-0 print:hidden">
+        <h1 className="page-title">신간도서 인쇄 미리보기</h1>
         <Button onClick={() => window.print()} disabled={loading || items.length === 0}>
-          <Printer className="size-4 mr-1" />
+          <Printer className="size-4" />
           인쇄
         </Button>
       </div>
 
       {/* 레이아웃 조절 (인쇄 시 숨김) */}
-      <div className="print:hidden flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border bg-muted/30 px-4 py-3 text-sm">
+      <div className="panel flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 text-sm print:hidden">
         {/* 레이아웃 */}
-        <div className="flex items-center rounded-md border bg-background p-0.5">
+        <div className="flex items-center gap-1.5">
           {(
             [
               ["list", "목록형"],
@@ -418,7 +419,7 @@ function NewArrivalsPrint() {
           ).map(([v, label]) => (
             <button
               key={v}
-              className={`h-7 rounded px-3 font-medium ${layout === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              className={`chip ${layout === v ? "chip-on" : ""}`}
               onClick={() => setLayout(v)}
             >
               {label}
@@ -429,10 +430,10 @@ function NewArrivalsPrint() {
         {/* 한쪽 표지 수 (목록형) */}
         {layout === "list" && (
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">표지 수</span>
-            <div className="flex items-center rounded-md border bg-background">
+            <span className="font-semibold">표지 수</span>
+            <div className="flex items-center overflow-hidden rounded-full border border-line bg-card">
               <button
-                className="icon-btn size-8 flex items-center justify-center hover:text-primary disabled:opacity-30"
+                className="icon-btn flex size-9 items-center justify-center hover:bg-accent disabled:opacity-30"
                 onClick={() => setSidePer((n) => Math.max(0, n - 1))}
                 disabled={sidePer <= 0}
               >
@@ -440,7 +441,7 @@ function NewArrivalsPrint() {
               </button>
               <span className="w-16 text-center font-semibold tabular-nums">양쪽 {sidePer}권</span>
               <button
-                className="icon-btn size-8 flex items-center justify-center hover:text-primary disabled:opacity-30"
+                className="icon-btn flex size-9 items-center justify-center hover:bg-accent disabled:opacity-30"
                 onClick={() => setSidePer((n) => Math.min(12, n + 1))}
                 disabled={sidePer >= 12}
               >
@@ -453,10 +454,10 @@ function NewArrivalsPrint() {
         {/* 표 글자 크기 (목록형) */}
         {layout === "list" && (
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">글자 크기</span>
-            <div className="flex items-center rounded-md border bg-background">
+            <span className="font-semibold">글자 크기</span>
+            <div className="flex items-center overflow-hidden rounded-full border border-line bg-card">
               <button
-                className="icon-btn size-8 flex items-center justify-center hover:text-primary disabled:opacity-30"
+                className="icon-btn flex size-9 items-center justify-center hover:bg-accent disabled:opacity-30"
                 onClick={() => setTableFont((n) => Math.max(10, n - 1))}
                 disabled={tableFont <= 10}
               >
@@ -464,7 +465,7 @@ function NewArrivalsPrint() {
               </button>
               <span className="w-12 text-center font-semibold tabular-nums">{tableFont}px</span>
               <button
-                className="icon-btn size-8 flex items-center justify-center hover:text-primary disabled:opacity-30"
+                className="icon-btn flex size-9 items-center justify-center hover:bg-accent disabled:opacity-30"
                 onClick={() => setTableFont((n) => Math.min(22, n + 1))}
                 disabled={tableFont >= 22}
               >
@@ -477,10 +478,10 @@ function NewArrivalsPrint() {
         {/* 표지 크기 (목록형) */}
         {layout === "list" && (
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">표지 크기</span>
-            <div className="flex items-center rounded-md border bg-background">
+            <span className="font-semibold">표지 크기</span>
+            <div className="flex items-center overflow-hidden rounded-full border border-line bg-card">
               <button
-                className="icon-btn size-8 flex items-center justify-center hover:text-primary disabled:opacity-30"
+                className="icon-btn flex size-9 items-center justify-center hover:bg-accent disabled:opacity-30"
                 onClick={() => setManualSideW(Math.max(14, sideW - 2))}
                 disabled={sideW <= 14}
               >
@@ -488,7 +489,7 @@ function NewArrivalsPrint() {
               </button>
               <span className="w-14 text-center font-semibold tabular-nums">{sideW}mm</span>
               <button
-                className="icon-btn size-8 flex items-center justify-center hover:text-primary disabled:opacity-30"
+                className="icon-btn flex size-9 items-center justify-center hover:bg-accent disabled:opacity-30"
                 onClick={() => setManualSideW(Math.min(40, sideW + 2))}
                 disabled={sideW >= 40}
               >
@@ -496,7 +497,7 @@ function NewArrivalsPrint() {
               </button>
             </div>
             {manualSideW !== null ? (
-              <button className="text-primary underline underline-offset-2" onClick={() => setManualSideW(null)}>
+              <button className="icon-btn font-semibold underline underline-offset-4" onClick={() => setManualSideW(null)}>
                 자동
               </button>
             ) : (
@@ -508,10 +509,10 @@ function NewArrivalsPrint() {
         {/* 한 줄 권수 (표지형) */}
         {layout === "grid" && (
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground">한 줄</span>
-          <div className="flex items-center rounded-md border bg-background">
+          <span className="font-semibold">한 줄</span>
+          <div className="flex items-center overflow-hidden rounded-full border border-line bg-card">
             <button
-              className="icon-btn size-8 flex items-center justify-center hover:text-primary disabled:opacity-30"
+              className="icon-btn flex size-9 items-center justify-center hover:bg-accent disabled:opacity-30"
               onClick={() => setCols((c) => Math.max(2, c - 1))}
               disabled={cols <= 2}
             >
@@ -519,7 +520,7 @@ function NewArrivalsPrint() {
             </button>
             <span className="w-10 text-center font-semibold tabular-nums">{cols}권</span>
             <button
-              className="icon-btn size-8 flex items-center justify-center hover:text-primary disabled:opacity-30"
+              className="icon-btn flex size-9 items-center justify-center hover:bg-accent disabled:opacity-30"
               onClick={() => setCols((c) => Math.min(8, c + 1))}
               disabled={cols >= 8}
             >
@@ -531,24 +532,24 @@ function NewArrivalsPrint() {
 
         {/* 배율 */}
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground">크기</span>
-          <div className="flex items-center rounded-md border bg-background">
+          <span className="font-semibold">크기</span>
+          <div className="flex items-center overflow-hidden rounded-full border border-line bg-card">
             <button
-              className="icon-btn size-8 flex items-center justify-center hover:text-primary disabled:opacity-30"
+              className="icon-btn flex size-9 items-center justify-center hover:bg-accent disabled:opacity-30"
               onClick={() => bumpZoom(-0.05)}
             >
               <Minus className="size-4" />
             </button>
             <span className="w-14 text-center font-semibold tabular-nums">{Math.round(scale * 100)}%</span>
             <button
-              className="icon-btn size-8 flex items-center justify-center hover:text-primary disabled:opacity-30"
+              className="icon-btn flex size-9 items-center justify-center hover:bg-accent disabled:opacity-30"
               onClick={() => bumpZoom(0.05)}
             >
               <Plus className="size-4" />
             </button>
           </div>
           {manualZoom !== null ? (
-            <button className="text-primary underline underline-offset-2" onClick={() => setManualZoom(null)}>
+            <button className="icon-btn font-semibold underline underline-offset-4" onClick={() => setManualZoom(null)}>
               자동맞춤
             </button>
           ) : (
@@ -557,12 +558,12 @@ function NewArrivalsPrint() {
         </div>
 
         {layout === "grid" && pages.length > 1 && (
-          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">A4 {pages.length}장</span>
+          <span className="tone-warn rounded-full px-2.5 py-0.5 text-xs font-semibold">A4 {pages.length}장</span>
         )}
 
         {/* 강조색 */}
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground">색상</span>
+          <span className="font-semibold">색상</span>
           <div className="flex flex-wrap items-center gap-1.5">
             {PRINT_COLORS.map((c) => (
               <button
@@ -572,9 +573,9 @@ function NewArrivalsPrint() {
                 aria-label={`색상 ${c.label}`}
                 aria-pressed={colorId === c.id}
                 onClick={() => pickColor(c.id)}
-                className={`size-6 rounded-full border border-black/10 transition-transform hover:scale-110 ${
-                  colorId === c.id ? "ring-2 ring-offset-2 ring-foreground" : ""
-                } ${c.color ? "" : "bg-primary"}`}
+                className={`icon-btn size-9 rounded-full md:size-8 border border-line transition-transform hover:scale-110 ${
+                  colorId === c.id ? "ring-2 ring-foreground ring-offset-2 ring-offset-panel" : ""
+                } ${c.color ? "" : "bg-brand"}`}
                 style={c.color ? { backgroundColor: c.color } : undefined}
               />
             ))}
@@ -583,11 +584,11 @@ function NewArrivalsPrint() {
 
         {/* 도서관 바로가기 QR */}
         <label className="flex cursor-pointer items-center gap-2">
-          <input type="checkbox" className="size-4 accent-primary" checked={showQr} onChange={(e) => setShowQr(e.target.checked)} />
-          <span className="text-muted-foreground">바로가기 QR</span>
+          <input type="checkbox" className="size-4 !min-h-0 accent-black" checked={showQr} onChange={(e) => setShowQr(e.target.checked)} />
+          <span className="font-semibold">바로가기 QR</span>
         </label>
 
-        <p className="text-xs text-muted-foreground">
+        <p className="w-full text-xs text-muted-foreground">
           {layout === "list"
             ? "표지 크기는 표지 수와 책 권수에 맞춰 자동으로 정해져요. \"자동\"은 A4 한 장에 맞게 자동 축소합니다."
             : "\"자동\"은 A4에 맞게 줄이고, 많이 작아지면 줄 단위로 다음 장에 이어 인쇄합니다. 한 장에 담으려면 한 줄 권수를 늘리세요."}
@@ -599,9 +600,10 @@ function NewArrivalsPrint() {
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
       ) : items.length === 0 ? (
-        <p className="text-center text-muted-foreground py-16 print:hidden">
-          이 달에 등록된 신간이 없습니다.
-        </p>
+        <div className="empty print:hidden">
+          <ImageIcon className="size-8" strokeWidth={1.5} />
+          <p className="font-semibold text-foreground">이 달에 등록된 신간이 없습니다.</p>
+        </div>
       ) : (
         <>
           {/* 원래 크기 측정용 (화면 밖, 안 보임) */}
@@ -615,11 +617,11 @@ function NewArrivalsPrint() {
           </div>
 
           {/* 인쇄 때 위쪽 여백(space-y)이 남으면 1쪽이 그만큼 밀려 마지막 줄이 다음 장으로 넘어간다 → 0 */}
-          <div className="flex flex-col items-center gap-6 print:block print:!mt-0">
+          <div className="flex flex-col gap-6 overflow-x-auto rounded-[14px] bg-secondary px-0 py-6 print:block print:!mt-0 print:overflow-visible print:rounded-none print:bg-transparent print:p-0">
             {pages.map((chunk, pi) => (
               <div
                 key={pi}
-                className="newbook-page mx-auto bg-white shadow-sm print:shadow-none rounded-2xl print:rounded-none"
+                className="newbook-page mx-auto bg-white outline outline-1 outline-line print:outline-none rounded-2xl print:rounded-none"
                 style={accentStyle}
               >
                 <div className="newbook-fit" style={pi > 0 ? { paddingTop: `${10 + CONT_TOP_MM}mm` } : undefined}>

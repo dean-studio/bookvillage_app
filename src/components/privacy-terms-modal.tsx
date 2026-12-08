@@ -19,9 +19,9 @@ export function PrivacyTermsModal({
 
   return (
     <div className="fixed inset-0 z-[150] flex flex-col bg-background">
-      <div className="flex items-center justify-between border-b px-5 py-4 flex-shrink-0">
-        <h2 className="text-[clamp(1.2rem,3vw,1.6rem)] font-bold">개인정보 수집·이용 동의</h2>
-        <button onClick={onClose} className="p-2 -mr-2 active:opacity-60" aria-label="닫기">
+      <div className="flex items-center justify-between border-b border-line px-5 py-4 flex-shrink-0">
+        <h2 className="text-[clamp(1.2rem,3vw,1.6rem)] font-extrabold tracking-[-0.04em]">개인정보 수집·이용 동의</h2>
+        <button onClick={onClose} className="flex size-11 items-center justify-center -mr-2 rounded-full active:bg-accent" aria-label="닫기">
           <X className="size-7" />
         </button>
       </div>
@@ -51,7 +51,7 @@ export function PrivacyTermsModal({
             <li>연체 도서 안내 및 반납 요청 연락</li>
             <li>도서관 이벤트(독서 행사 등) 참여 및 안내</li>
           </ul>
-          <p className="rounded-lg bg-primary/10 px-4 py-3 text-foreground font-medium">
+          <p className="rounded-lg border border-panel-border bg-panel px-4 py-3 text-foreground font-medium">
             ※ 수집한 개인정보는 위 목적 외의 상업적 광고·홍보·마케팅 용도로
             절대 사용하지 않으며, 제3자에게 제공하거나 외부에 판매하지 않습니다.
           </p>
@@ -87,7 +87,7 @@ export function PrivacyTermsModal({
         </section>
       </div>
 
-      <div className="border-t p-5 flex-shrink-0">
+      <div className="border-t border-line p-5 flex-shrink-0">
         {onAgree ? (
           <Button
             className="w-full h-[7vh] min-h-14 text-[clamp(1.2rem,3vw,1.6rem)] font-semibold"

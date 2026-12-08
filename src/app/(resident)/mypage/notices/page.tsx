@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Megaphone } from "lucide-react";
+import { ChevronDown, Megaphone } from "lucide-react";
 import { getNotices, markNoticesRead, type Notice } from "@/app/actions/notices";
 import { useQuery } from "@tanstack/react-query";
+import { SubHeader } from "../../_parts/ui";
 
 async function fetchNotices() {
   const notices = await getNotices();
@@ -31,49 +32,48 @@ export default function MyNoticesPage() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <header className="shrink-0 border-b bg-background px-[3vw] py-[1.5vh] flex items-center gap-3">
-        <button onClick={() => router.back()} className="p-1">
-          <ChevronLeft className="size-[clamp(1.3rem,3vw,1.6rem)]" />
-        </button>
-        <h1 className="text-[clamp(1.3rem,3vw,1.8rem)] font-bold">공지사항</h1>
-      </header>
+      <SubHeader title="공지사항" onBack={() => router.back()} />
 
-      <main className="flex-1 overflow-y-auto px-[3vw] py-[1.5vh] space-y-[1.2vh]">
+      <main className="flex-1 space-y-[1.2vh] overflow-y-auto px-[clamp(1rem,3vw,2rem)] py-[1.5vh]">
         {isLoading ? (
-          <div className="space-y-[1.2vh] animate-pulse">
+          <div className="animate-pulse space-y-[1.2vh]">
             {[...Array(3)].map((_, i) => (
-              <div key={i} className="rounded-xl border p-[clamp(1rem,2vw,1.5rem)]">
-                <div className="h-5 bg-muted rounded w-2/3 mb-2" />
-                <div className="h-4 bg-muted rounded w-1/3" />
+              <div key={i} className="rounded-[14px] border border-panel-border p-[clamp(1rem,2vw,1.5rem)]">
+                <div className="mb-2 h-5 w-2/3 rounded bg-secondary" />
+                <div className="h-4 w-1/3 rounded bg-secondary" />
               </div>
             ))}
           </div>
         ) : notices.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3 text-muted-foreground">
-            <Megaphone className="size-[clamp(3rem,8vw,4rem)] opacity-30" />
-            <p className="text-[clamp(1rem,2.5vw,1.3rem)]">등록된 공지사항이 없습니다</p>
+          <div className="empty mt-[2vh] py-[7vh]">
+            <Megaphone className="size-10" strokeWidth={1.5} />
+            <p className="text-[clamp(1.05rem,2.5vw,1.3rem)] font-semibold text-foreground">등록된 공지사항이 없습니다</p>
           </div>
         ) : (
           notices.map((n) => {
             const isOpen = openId === n.id;
             return (
-              <div key={n.id} className="rounded-xl border overflow-hidden">
+              <div key={n.id} className="sheet overflow-hidden">
                 <button
                   onClick={() => setOpenId(isOpen ? null : n.id)}
-                  className="w-full text-left px-[clamp(1rem,2.5vw,1.5rem)] py-[clamp(0.9rem,2vh,1.3rem)] active:bg-muted/50 transition-colors"
+                  aria-expanded={isOpen}
+                  className={`flex w-full items-center gap-3 px-[clamp(1rem,2.5vw,1.5rem)] py-[clamp(0.9rem,2vh,1.3rem)] text-left transition-colors active:bg-accent ${isOpen ? "bg-secondary" : ""}`}
                 >
-                  <p className="text-[clamp(1.1rem,2.6vw,1.4rem)] font-semibold">{n.title}</p>
-                  <p className="text-[clamp(0.85rem,1.8vw,1.05rem)] text-muted-foreground mt-0.5">
-                    {new Date(n.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
-                  </p>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[clamp(1.1rem,2.6vw,1.4rem)] font-bold leading-snug tracking-[-0.02em]">{n.title}</span>
+                    <span className="mt-0.5 block text-[clamp(0.9rem,1.8vw,1.05rem)] text-muted-foreground">
+                      {new Date(n.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
+                    </span>
+                  </span>
+                  <ChevronDown className={`size-6 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
                 </button>
                 {isOpen && (
-                  <div className="px-[clamp(1rem,2.5vw,1.5rem)] pb-[clamp(1rem,2.5vw,1.5rem)] space-y-3 border-t pt-3">
+                  <div className="space-y-3 border-t border-line px-[clamp(1rem,2.5vw,1.5rem)] py-[clamp(1rem,2.5vw,1.5rem)]">
                     {n.image_url && (
-                      <img src={n.image_url} alt="" className="w-full rounded-lg object-contain bg-muted" />
+                      <img src={n.image_url} alt="" className="w-full rounded-lg border border-line bg-secondary object-contain" />
                     )}
                     {n.content && (
-                      <p className="text-[clamp(1rem,2.3vw,1.25rem)] whitespace-pre-wrap leading-relaxed">
+                      <p className="whitespace-pre-wrap text-[clamp(1.05rem,2.3vw,1.25rem)] leading-relaxed">
                         {n.content}
                       </p>
                     )}

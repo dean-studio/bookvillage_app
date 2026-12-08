@@ -3,21 +3,7 @@
 import { useState, useTransition, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import {
   ScanBarcode,
   UserSearch,
@@ -29,6 +15,23 @@ import {
   Camera,
 } from "lucide-react";
 import { searchResidents, checkoutBook } from "@/app/actions/rentals";
+
+// 단계 머리: 큰 번호(Black Han Sans) + 이름. 끝난 단계는 번호가 검정 동그라미로 채워진다
+function StepHead({ no, done, children }: { no: number; done: boolean; children: React.ReactNode }) {
+  return (
+    <h2 className="flex items-center gap-3 border-b border-line pb-2.5">
+      <span
+        className={cn(
+          "num flex size-9 shrink-0 items-center justify-center rounded-full border border-line text-xl",
+          done ? "bg-primary text-primary-foreground" : "bg-card"
+        )}
+      >
+        {no}
+      </span>
+      <span className="text-lg font-extrabold tracking-[-0.035em]">{children}</span>
+    </h2>
+  );
+}
 
 interface Resident {
   id: string;
@@ -149,89 +152,96 @@ export default function AdminCheckoutPage() {
 
   if (checkoutResult) {
     return (
-      <div className="space-y-6 max-w-2xl">
-        <h1 className="text-xl md:text-2xl font-bold">대출 처리</h1>
-        <Card className="border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950">
-          <CardContent className="py-8 text-center space-y-4">
-            <CheckCircle2 className="size-12 mx-auto text-green-600" />
-            <p className="font-semibold text-lg">대출이 완료되었습니다!</p>
-            <div className="text-sm text-muted-foreground space-y-1">
-              <p>
-                <span className="font-medium text-foreground">
-                  {checkoutResult.user.name}
-                </span>{" "}
-                ({checkoutResult.user.dong_ho})
-              </p>
-              <p>
-                &laquo;{checkoutResult.book.title}&raquo;
-              </p>
-              <p className="mt-2">
-                반납 기한:{" "}
-                <Badge variant="outline">
-                  {new Date(checkoutResult.due_date).toLocaleDateString("ko-KR")}
-                </Badge>
+      <div className="max-w-3xl">
+        <div className="page-head">
+          <h1 className="page-title">대출 처리</h1>
+        </div>
+        <div className="tone-ok rounded-[14px] border-[1.5px] p-5 md:p-7">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="size-9 shrink-0" strokeWidth={1.75} />
+            <p className="text-xl font-extrabold tracking-[-0.035em] md:text-2xl">
+              대출이 완료되었습니다!
+            </p>
+          </div>
+          <div className="mt-4 rounded-[10px] border border-line bg-card px-4">
+            <div className="list-row">
+              <span className="shrink-0 text-sm text-muted-foreground">대출자</span>
+              <p className="min-w-0 text-right">
+                <span className="font-bold">{checkoutResult.user.name}</span>{" "}
+                <span className="text-sm text-muted-foreground">
+                  ({checkoutResult.user.dong_ho})
+                </span>
               </p>
             </div>
-            <Button variant="outline" onClick={handleReset} className="h-12 px-6">
-              다음 대출 처리
-            </Button>
-          </CardContent>
-        </Card>
+            <div className="list-row">
+              <span className="shrink-0 text-sm text-muted-foreground">도서</span>
+              <p className="min-w-0 text-right font-bold">
+                &laquo;{checkoutResult.book.title}&raquo;
+              </p>
+            </div>
+            <div className="list-row">
+              <span className="shrink-0 text-sm text-muted-foreground">반납 기한:</span>
+              <span className="num text-2xl">
+                {new Date(checkoutResult.due_date).toLocaleDateString("ko-KR")}
+              </span>
+            </div>
+          </div>
+          <Button size="lg" onClick={handleReset} className="mt-5 w-full">
+            다음 대출 처리
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <h1 className="text-xl md:text-2xl font-bold">대출 처리</h1>
+    <div>
+      <div className="page-head">
+        <h1 className="page-title">대출 처리</h1>
+      </div>
 
       {error && (
-        <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg p-3">
-          <AlertCircle className="size-4 shrink-0" />
+        <div className="tone-danger mb-5 flex items-center gap-3 rounded-[14px] border-[1.5px] p-4 text-lg font-bold">
+          <AlertCircle className="size-7 shrink-0" strokeWidth={1.75} />
           {error}
         </div>
       )}
 
-      {/* Step 1: 주민 선택 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Badge
-              variant={selectedMember ? "default" : "outline"}
-              className="rounded-full size-6 p-0 flex items-center justify-center"
-            >
-              1
-            </Badge>
+      <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+        {/* Step 1: 주민 선택 */}
+        <section className="space-y-4">
+          <StepHead no={1} done={!!selectedMember}>
             주민 선택
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+          </StepHead>
           {selectedMember ? (
-            <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/50">
-              <div className="flex items-center gap-3">
-                <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <User className="size-5 text-primary" />
+            <div className="flex items-center justify-between gap-3 rounded-[14px] border-[1.5px] border-line bg-accent p-4 text-accent-foreground">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-line bg-card text-card-foreground">
+                  <User className="size-6" strokeWidth={1.75} />
                 </div>
-                <div>
-                  <p className="font-medium">{selectedMember.name}</p>
-                  <p className="text-xs text-muted-foreground">
+                <div className="min-w-0">
+                  <p className="truncate text-xl font-extrabold tracking-[-0.03em]">
+                    {selectedMember.name}
+                  </p>
+                  <p className="truncate text-sm">
                     {selectedMember.dong_ho} · {selectedMember.phone_number}
                   </p>
                 </div>
               </div>
               <Button
-                variant="ghost"
-                size="sm"
+                variant="outline"
+                size="icon"
+                className="icon-btn size-11 shrink-0"
                 onClick={() => setSelectedMember(null)}
               >
-                <X className="size-4" />
+                <X className="size-5" />
               </Button>
             </div>
           ) : (
             <>
               <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <UserSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                <div className="relative min-w-0 flex-1">
+                  <UserSearch className="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     placeholder="이름 또는 동호수로 검색"
                     value={memberSearch}
@@ -239,7 +249,7 @@ export default function AdminCheckoutPage() {
                     onKeyDown={(e) =>
                       e.key === "Enter" && handleMemberSearch()
                     }
-                    className="pl-9 h-12 md:h-9"
+                    className="h-14 pl-11 text-lg!"
                     autoFocus
                   />
                 </div>
@@ -247,10 +257,10 @@ export default function AdminCheckoutPage() {
                   variant="outline"
                   onClick={handleMemberSearch}
                   disabled={isSearching}
-                  className="h-12 md:h-9 px-4"
+                  className="h-14 shrink-0 px-5 text-base"
                 >
                   {isSearching ? (
-                    <Loader2 className="size-4 animate-spin" />
+                    <Loader2 className="size-5 animate-spin" />
                   ) : (
                     "검색"
                   )}
@@ -258,102 +268,56 @@ export default function AdminCheckoutPage() {
               </div>
 
               {searchResults.length > 0 && (
-                <>
-                  {/* Desktop table */}
-                  <div className="hidden md:block">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>이름</TableHead>
-                          <TableHead>동/호수</TableHead>
-                          <TableHead className="w-20"></TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {searchResults.map((m) => (
-                          <TableRow key={m.id}>
-                            <TableCell className="font-medium">{m.name}</TableCell>
-                            <TableCell className="text-muted-foreground">
-                              {m.dong_ho}
-                            </TableCell>
-                            <TableCell>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                  setSelectedMember(m);
-                                  setSearchResults([]);
-                                }}
-                              >
-                                선택
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-
-                  {/* Mobile card list */}
-                  <div className="md:hidden space-y-2">
-                    {searchResults.map((m) => (
-                      <div
-                        key={m.id}
-                        className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/30 cursor-pointer"
-                        onClick={() => {
-                          setSelectedMember(m);
-                          setSearchResults([]);
-                        }}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                            <User className="size-5 text-primary" />
-                          </div>
-                          <div>
-                            <p className="font-medium text-sm">{m.name}</p>
-                            <p className="text-xs text-muted-foreground">{m.dong_ho}</p>
-                          </div>
+                <div className="sheet px-4">
+                  {searchResults.map((m) => (
+                    <div
+                      key={m.id}
+                      className="list-row cursor-pointer"
+                      onClick={() => {
+                        setSelectedMember(m);
+                        setSearchResults([]);
+                      }}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-black">
+                          <User className="size-5" />
                         </div>
-                        <Badge variant="outline" className="text-xs shrink-0">선택</Badge>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold">{m.name}</p>
+                          <p className="truncate text-sm text-muted-foreground">{m.dong_ho}</p>
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                </>
+                      <Button size="sm" variant="outline" className="shrink-0">
+                        선택
+                      </Button>
+                    </div>
+                  ))}
+                </div>
               )}
             </>
           )}
-        </CardContent>
-      </Card>
+        </section>
 
-      {/* Step 2: 도서 스캔 */}
-      <Card className={!selectedMember ? "opacity-50" : ""}>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Badge
-              variant={bookBarcode ? "default" : "outline"}
-              className="rounded-full size-6 p-0 flex items-center justify-center"
-            >
-              2
-            </Badge>
+        {/* Step 2: 도서 스캔 */}
+        <section className={cn("space-y-4", !selectedMember && "opacity-50")}>
+          <StepHead no={2} done={!!bookBarcode}>
             도서 스캔
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+          </StepHead>
           {scanning ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium">바코드 스캔 중...</p>
-                <Button variant="ghost" size="sm" onClick={stopScanning}>
-                  <X className="size-4 mr-1" />
+                <p className="font-semibold">바코드 스캔 중...</p>
+                <Button variant="outline" size="sm" onClick={stopScanning}>
+                  <X className="mr-1 size-4" />
                   취소
                 </Button>
               </div>
               <div
                 id="checkout-barcode-reader"
-                className="w-full rounded-lg overflow-hidden bg-black"
+                className="w-full overflow-hidden rounded-[14px] border border-line bg-black"
                 style={{ minHeight: 280 }}
               />
-              <p className="text-xs text-center text-muted-foreground">
+              <p className="text-center text-sm text-muted-foreground">
                 책 뒷면의 바코드를 카메라에 비춰주세요
               </p>
             </div>
@@ -363,18 +327,18 @@ export default function AdminCheckoutPage() {
               <button
                 onClick={startScanning}
                 disabled={!selectedMember}
-                className="md:hidden w-full flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[14px] border border-line bg-brand-soft text-black transition-colors hover:brightness-95 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
                 style={{ minHeight: 120 }}
               >
-                <Camera className="size-8 text-primary" />
-                <span className="text-sm font-semibold text-primary">바코드 스캔</span>
-                <span className="text-xs text-muted-foreground">ISBN 또는 자체 바코드</span>
+                <Camera className="size-8" strokeWidth={1.75} />
+                <span className="text-base font-bold">바코드 스캔</span>
+                <span className="text-xs">ISBN 또는 자체 바코드</span>
               </button>
 
-              <div className="md:hidden flex items-center gap-2">
-                <div className="flex-1 h-px bg-border" />
+              <div className="flex items-center gap-2 md:hidden">
+                <div className="h-px flex-1 bg-border" />
                 <span className="text-xs text-muted-foreground">또는 수동 입력</span>
-                <div className="flex-1 h-px bg-border" />
+                <div className="h-px flex-1 bg-border" />
               </div>
 
               <div className="flex gap-2">
@@ -384,33 +348,34 @@ export default function AdminCheckoutPage() {
                   onChange={(e) => setBookBarcode(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleCheckout()}
                   disabled={!selectedMember}
-                  className="h-12 md:h-9"
+                  className="h-14 min-w-0 font-mono text-lg! placeholder:font-sans"
                 />
                 {/* Desktop: scan button */}
                 <Button
                   variant="outline"
                   disabled={!selectedMember}
                   onClick={startScanning}
-                  className="hidden md:flex"
+                  className="icon-btn hidden size-14 shrink-0 md:flex"
                 >
-                  <ScanBarcode className="size-4" />
+                  <ScanBarcode className="size-6" strokeWidth={1.75} />
                 </Button>
               </div>
             </>
           )}
-        </CardContent>
-      </Card>
+        </section>
+      </div>
 
       {/* 대출 처리 버튼 */}
       <Button
-        className="w-full h-12 text-base"
+        size="lg"
+        className="mt-8 h-14 w-full text-lg"
         disabled={!selectedMember || !bookBarcode.trim() || isCheckingOut}
         onClick={() => handleCheckout()}
       >
         {isCheckingOut ? (
-          <Loader2 className="size-5 mr-2 animate-spin" />
+          <Loader2 className="mr-2 size-5 animate-spin" />
         ) : (
-          <CheckCircle2 className="size-5 mr-2" />
+          <CheckCircle2 className="mr-2 size-5" />
         )}
         대출 처리
       </Button>

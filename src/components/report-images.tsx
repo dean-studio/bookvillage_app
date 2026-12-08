@@ -11,7 +11,7 @@ export function ReportImages({ urls, className = "" }: { urls: string[]; classNa
             src={url}
             alt={`독서록 사진 ${i + 1}`}
             loading="lazy"
-            className="h-40 w-32 rounded-lg border object-cover sm:h-48 sm:w-36"
+            className="h-40 w-32 rounded-lg border border-line object-cover sm:h-48 sm:w-36"
           />
         </a>
       ))}

@@ -3,9 +3,10 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Building2, GraduationCap, TreePine, Baby, NotebookPen, House, Loader2, Check } from "lucide-react";
+import { Building2, GraduationCap, TreePine, Baby, NotebookPen, House, Loader2 } from "lucide-react";
 import { getLibrarySettings, updateLibrarySetting } from "@/app/actions/settings";
 import { isAcademy, isHome, isKindergarten } from "@/lib/site-mode";
+import { ChoiceTile, LoadingBlock, ManageHead } from "../_parts";
 
 const SITE_TYPES = [
   {
@@ -123,106 +124,83 @@ export default function SiteTypePage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" onClick={() => router.push("/admin/manage")}>
-          <ArrowLeft className="size-4 mr-1" />
-          관리
-        </Button>
-        <h1 className="text-2xl font-bold">사이트 유형</h1>
-      </div>
+    <div>
+      <ManageHead
+        title="사이트 유형"
+        desc="도서관이 운영되는 기관 유형을 선택하세요. 주민 회원가입 시 주소 입력 방식이 변경됩니다."
+        busy={saving}
+      />
 
-      <p className="text-muted-foreground">
-        도서관이 운영되는 기관 유형을 선택하세요. 주민 회원가입 시 주소 입력 방식이 변경됩니다.
-      </p>
+      <div className="space-y-6">
+        {saveError && (
+          <div className="tone-danger rounded-[14px] p-4 text-sm font-semibold">{saveError}</div>
+        )}
 
-      {!loaded ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="size-6 animate-spin text-muted-foreground" />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {SITE_TYPES.map((t) => {
-            const isSelected = siteType === t.value;
-            return (
-              <button
+        {presetApplied === "kindergarten" && (
+          <div className="tone-ok space-y-2 rounded-[14px] p-4 text-sm">
+            <p className="text-base font-bold">로그인·대출 방식이 유치원용으로 함께 설정되었습니다.</p>
+            <p>QR 회원카드 로그인(리더기·휴대폰 카메라) · 관리자만 회원 생성 · 리더기 대기 화면은 지정한 기기만</p>
+            <p>도서관에 둘 태블릿은 그 기기에서 로그인·대출 방식 화면을 열어 지정해 주세요.</p>
+            <Button size="sm" variant="outline" onClick={() => router.push("/admin/manage/access")}>
+              로그인·대출 방식 확인
+            </Button>
+          </div>
+        )}
+
+        {presetApplied === "academy" && (
+          <div className="tone-ok space-y-2 rounded-[14px] p-4 text-sm">
+            <p className="text-base font-bold">로그인·대출 방식이 학원용으로 함께 설정되었습니다.</p>
+            <p>
+              QR 회원카드 로그인 · 관리자만 회원 생성 · 홈 화면 리더기 대출 OFF · 대출 기간 7일 · AR 정보 사용 · ISBN 보충 조회(Open Library) 사용
+            </p>
+            <p>다른 유형으로 바꿔도 이 설정은 그대로 남습니다. 필요하면 각 설정 화면에서 바꿔 주세요.</p>
+            <Button size="sm" variant="outline" onClick={() => router.push("/admin/manage/access")}>
+              로그인·대출 방식 확인
+            </Button>
+          </div>
+        )}
+
+        {presetApplied === "home" && (
+          <div className="tone-ok space-y-2 rounded-[14px] p-4 text-sm">
+            <p className="text-base font-bold">로그인 방식이 가정용으로 함께 설정되었습니다.</p>
+            <p>가족 이름 + 비밀번호 4자리 로그인 · 관리자만 회원 생성 · 홈 화면 리더기 대출 OFF</p>
+            <p>회원 목록 → 회원 추가에서 가족을 이름과 비밀번호로 등록해 주세요.</p>
+            <Button size="sm" variant="outline" onClick={() => router.push("/admin/residents/new")}>
+              가족 추가하기
+            </Button>
+          </div>
+        )}
+
+        {!loaded ? (
+          <LoadingBlock />
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {SITE_TYPES.map((t) => (
+              <ChoiceTile
                 key={t.value}
-                onClick={() => handleSelect(t.value)}
+                selected={siteType === t.value}
                 disabled={saving}
-                className={`relative flex flex-col items-center gap-4 rounded-xl border-2 p-8 transition-all text-left ${
-                  isSelected
-                    ? "border-primary bg-primary/5 shadow-md"
-                    : "border-border hover:border-primary/40 hover:bg-muted/50"
-                } ${saving ? "opacity-60" : ""}`}
-              >
-                {isSelected && (
-                  <div className="absolute top-3 right-3 rounded-full bg-primary p-1">
-                    <Check className="size-4 text-primary-foreground" />
-                  </div>
-                )}
-                <div className={`rounded-2xl p-4 ${isSelected ? "bg-primary/15" : "bg-muted"}`}>
-                  <t.icon className={`size-10 ${isSelected ? "text-primary" : "text-muted-foreground"}`} />
-                </div>
-                <div className="text-center space-y-1.5">
-                  <p className={`text-xl font-bold ${isSelected ? "text-primary" : ""}`}>
-                    {t.label}
-                  </p>
-                  <p className="text-sm text-muted-foreground">{t.desc}</p>
-                  <p className="text-xs text-muted-foreground/70">{t.example}</p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
+                onClick={() => handleSelect(t.value)}
+                icon={t.icon}
+                label={t.label}
+                desc={t.desc}
+                extra={
+                  <span className="mt-2 inline-block rounded-full border border-panel-border bg-card px-2.5 py-0.5 text-sm font-normal text-muted-foreground">
+                    {t.example}
+                  </span>
+                }
+              />
+            ))}
+          </div>
+        )}
 
-      {saveError && (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
-          {saveError}
-        </div>
-      )}
-
-      {presetApplied === "kindergarten" && (
-        <div className="rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm space-y-2">
-          <p className="font-semibold">로그인·대출 방식이 유치원용으로 함께 설정되었습니다.</p>
-          <p className="text-muted-foreground">QR 회원카드 로그인(리더기·휴대폰 카메라) · 관리자만 회원 생성 · 리더기 대기 화면은 지정한 기기만</p>
-          <p className="text-muted-foreground">도서관에 둘 태블릿은 그 기기에서 로그인·대출 방식 화면을 열어 지정해 주세요.</p>
-          <Button size="sm" variant="outline" onClick={() => router.push("/admin/manage/access")}>
-            로그인·대출 방식 확인
-          </Button>
-        </div>
-      )}
-
-      {presetApplied === "academy" && (
-        <div className="rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm space-y-2">
-          <p className="font-semibold">로그인·대출 방식이 학원용으로 함께 설정되었습니다.</p>
-          <p className="text-muted-foreground">
-            QR 회원카드 로그인 · 관리자만 회원 생성 · 홈 화면 리더기 대출 OFF · 대출 기간 7일 · AR 정보 사용 · ISBN 보충 조회(Open Library) 사용
-          </p>
-          <p className="text-muted-foreground">다른 유형으로 바꿔도 이 설정은 그대로 남습니다. 필요하면 각 설정 화면에서 바꿔 주세요.</p>
-          <Button size="sm" variant="outline" onClick={() => router.push("/admin/manage/access")}>
-            로그인·대출 방식 확인
-          </Button>
-        </div>
-      )}
-
-      {presetApplied === "home" && (
-        <div className="rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm space-y-2">
-          <p className="font-semibold">로그인 방식이 가정용으로 함께 설정되었습니다.</p>
-          <p className="text-muted-foreground">가족 이름 + 비밀번호 4자리 로그인 · 관리자만 회원 생성 · 홈 화면 리더기 대출 OFF</p>
-          <p className="text-muted-foreground">회원 목록 → 회원 추가에서 가족을 이름과 비밀번호로 등록해 주세요.</p>
-          <Button size="sm" variant="outline" onClick={() => router.push("/admin/residents/new")}>
-            가족 추가하기
-          </Button>
-        </div>
-      )}
-
-      {saving && (
-        <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" />
-          저장 중...
-        </div>
-      )}
+        {saving && (
+          <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
+            저장 중...
+          </div>
+        )}
+      </div>
     </div>
   );
 }

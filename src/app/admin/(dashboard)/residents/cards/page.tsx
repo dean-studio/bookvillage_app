@@ -4,8 +4,7 @@ import { useEffect, useMemo, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Loader2, Printer, QrCode } from "lucide-react";
+import { ArrowLeft, Loader2, Printer } from "lucide-react";
 import { QrCodeSvg } from "@/components/qr-code";
 import { getCardMembers } from "@/app/actions/member-cards";
 import { getPublicSettings } from "@/app/actions/settings";
@@ -83,21 +82,18 @@ function MemberCardPrint() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-2 print:hidden">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => router.push("/admin/residents")}>
-            <ArrowLeft className="size-4 mr-1" />
-            회원 목록
-          </Button>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <QrCode className="size-6" />
-            회원카드 인쇄
-          </h1>
-        </div>
-        <Button onClick={() => window.print()} disabled={toPrint.length === 0}>
-          <Printer className="size-4 mr-1" />
-          {toPrint.length}장 인쇄
+      <div className="print:hidden">
+        <Button variant="ghost" size="sm" className="mb-2 -ml-3" onClick={() => router.push("/admin/residents")}>
+          <ArrowLeft className="mr-1 size-4" />
+          회원 목록
         </Button>
+        <div className="page-head mb-0!">
+          <h1 className="page-title">회원카드 인쇄</h1>
+          <Button size="lg" onClick={() => window.print()} disabled={toPrint.length === 0}>
+            <Printer className="mr-1 size-5" />
+            {toPrint.length}장 인쇄
+          </Button>
+        </div>
       </div>
 
       {!loaded ? (
@@ -105,56 +101,61 @@ function MemberCardPrint() {
           <Loader2 className="size-8 animate-spin text-muted-foreground" />
         </div>
       ) : allMembers.length === 0 ? (
-        <p className="text-center text-muted-foreground py-12 print:hidden">
-          카드 회원이 없습니다. 회원 목록에서 회원을 추가하세요.
-        </p>
+        <div className="empty print:hidden">
+          <p>카드 회원이 없습니다. 회원 목록에서 회원을 추가하세요.</p>
+        </div>
       ) : (
         <>
-          <Card className="print:hidden">
-            <CardHeader>
-              <CardTitle className="text-base">인쇄할 회원 선택</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex flex-wrap gap-2">
+          <section className="space-y-3 print:hidden">
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-line pb-2.5">
+              <h2 className="text-lg font-extrabold tracking-[-0.035em]">인쇄할 회원 선택</h2>
+              <div className="flex gap-1">
+                <Button size="sm" variant="ghost" onClick={() => selectVisible(true)}>모두 선택</Button>
+                <Button size="sm" variant="ghost" onClick={() => selectVisible(false)}>모두 해제</Button>
+              </div>
+            </div>
+            <div className="space-y-3">
+              <div className="flex gap-2 overflow-x-auto pb-1">
                 {groups.map((g) => (
-                  <Button key={g} size="sm" variant={group === g ? "default" : "outline"} onClick={() => setGroup(g)}>
+                  <button key={g} type="button" className={"chip shrink-0" + (group === g ? " chip-on" : "")} onClick={() => setGroup(g)}>
                     {g} ({countOf(g)})
-                  </Button>
+                  </button>
                 ))}
               </div>
               {academyMode && inactiveIds.size > 0 && (
                 <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={includeInactive} onChange={(e) => setIncludeInactive(e.target.checked)} />
+                  <input type="checkbox" className="size-4 min-h-0! accent-black" checked={includeInactive} onChange={(e) => setIncludeInactive(e.target.checked)} />
                   퇴원생 포함
                   {!includeInactive && hiddenInactive > 0 && (
                     <span className="text-muted-foreground">(퇴원생 {hiddenInactive}명은 목록에서 뺐습니다)</span>
                   )}
                 </label>
               )}
-              <div className="flex gap-2">
-                <Button size="sm" variant="ghost" onClick={() => selectVisible(true)}>모두 선택</Button>
-                <Button size="sm" variant="ghost" onClick={() => selectVisible(false)}>모두 해제</Button>
-              </div>
               <div className="flex flex-wrap gap-2">
                 {visible.map((m) => (
                   <label
                     key={m.id}
-                    className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 cursor-pointer ${
-                      selected.has(m.id) ? "border-primary bg-primary/5" : ""
+                    className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 ${
+                      selected.has(m.id) ? "border-line bg-accent text-accent-foreground" : "border-panel-border bg-card text-muted-foreground"
                     }`}
                   >
-                    <input type="checkbox" checked={selected.has(m.id)} onChange={() => toggle(m.id)} />
-                    <span className="font-medium">{m.name}</span>
+                    <input type="checkbox" className="size-4 min-h-0! accent-black" checked={selected.has(m.id)} onChange={() => toggle(m.id)} />
+                    <span className="font-semibold">{m.name}</span>
                     <Badge variant="secondary">{m.dong_ho}</Badge>
-                    {academyMode && inactiveIds.has(m.id) && <Badge variant="outline">퇴원</Badge>}
+                    {academyMode && inactiveIds.has(m.id) && <Badge variant="muted">퇴원</Badge>}
                   </label>
                 ))}
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="panel p-3 text-sm text-muted-foreground">
                 A4 한 장에 10장(85×50mm)씩 인쇄됩니다. 테두리선을 따라 잘라 코팅하면 오래 쓸 수 있어요.
               </p>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
+
+          <h2 className="section-title print:hidden">
+            인쇄 미리보기
+            <span className="ml-1.5 text-sm font-normal text-muted-foreground">({toPrint.length}장)</span>
+          </h2>
 
           <div className="member-card-grid grid grid-cols-1 sm:grid-cols-2 gap-3">
             {toPrint.map((m) => (

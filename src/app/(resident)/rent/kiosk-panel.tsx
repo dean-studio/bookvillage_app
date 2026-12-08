@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { QrCode, ScanBarcode, BookOpen, CheckCircle2, AlertCircle, Loader2, LogOut } from "lucide-react";
+import { QrCode, ScanBarcode, CheckCircle2, AlertCircle, Loader2, LogOut, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ManualScanInput } from "@/components/manual-scan-input";
 import { useScannerInput } from "@/hooks/use-scanner-input";
@@ -181,21 +181,39 @@ export function KioskPanel({
 
   useScannerInput(handleScan, scannerEnabled);
 
-  // 결과 메시지 (대출 완료 / 오류)
+  // 지금 몇 번째 단계인지: 1 회원카드 → 2 책 (지금 단계만 강조색)
+  const stepDots = (current: 1 | 2) => (
+    <div className="flex items-center gap-2" aria-hidden="true">
+      {[1, 2].map((n) => (
+        <span key={n} className="flex items-center gap-2">
+          {n === 2 && <span className="h-px w-[clamp(1.5rem,5vw,3rem)] bg-line" />}
+          <span
+            className={`num flex size-[clamp(2.25rem,6vw,3rem)] items-center justify-center rounded-full border-[1.5px] border-line text-[clamp(1.2rem,3.2vw,1.6rem)] ${
+              n === current ? "bg-brand text-brand-foreground" : "bg-card text-muted-foreground"
+            }`}
+          >
+            {n}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+
+  // 결과 메시지 (대출 완료 / 오류): 화면 폭 가득, 멀리서도 색으로 구분
   const messageArea = (
-    <div className="min-h-[clamp(3.5rem,8vh,5rem)] w-full max-w-2xl flex items-center justify-center">
+    <div className="flex min-h-[clamp(3.5rem,7vh,5.5rem)] w-full max-w-2xl items-center justify-center">
       {busy ? (
-        <Loader2 className="size-[clamp(2.5rem,6vw,3.5rem)] animate-spin text-primary" />
+        <Loader2 className="size-[clamp(2.5rem,6vw,3.5rem)] animate-spin" />
       ) : message ? (
         <div
-          className={`w-full flex items-center justify-center gap-3 rounded-2xl px-6 py-4 text-[clamp(1.1rem,3vw,1.6rem)] font-bold ${
-            message.type === "success" ? "bg-primary/15 text-primary" : "bg-destructive/10 text-destructive"
+          className={`flex w-full items-center justify-center gap-3 rounded-[14px] border-[1.5px] px-6 py-[clamp(0.9rem,2vh,1.25rem)] text-[clamp(1.2rem,3.2vw,1.75rem)] font-extrabold ${
+            message.type === "success" ? "tone-ok" : "tone-danger"
           }`}
         >
           {message.type === "success" ? (
-            <CheckCircle2 className="size-[clamp(1.4rem,3.5vw,2rem)] shrink-0" />
+            <CheckCircle2 className="size-[clamp(1.6rem,4vw,2.25rem)] shrink-0" />
           ) : (
-            <AlertCircle className="size-[clamp(1.4rem,3.5vw,2rem)] shrink-0" />
+            <AlertCircle className="size-[clamp(1.6rem,4vw,2.25rem)] shrink-0" />
           )}
           <span className="text-center">{message.text}</span>
         </div>
@@ -206,21 +224,27 @@ export function KioskPanel({
   // 로그인 전: 헤더·하단 메뉴 없이 카드 안내만 전체 화면으로
   if (phase !== "member") {
     return (
-      <div className="fixed inset-0 z-[140] bg-background flex flex-col items-center justify-center gap-[3vh] px-6 h-dvh">
+      <div
+        className={`fixed inset-0 z-[140] flex h-dvh flex-col items-center justify-center gap-[2.5vh] px-6 ${
+          phase === "bye" ? "bg-pastel-sage text-black" : "bg-background"
+        }`}
+      >
         {phase === "loading" && <Loader2 className="size-10 animate-spin text-muted-foreground" />}
 
         {phase === "idle" && (
           <>
-            <div className="rounded-[2rem] bg-primary/10 p-[clamp(1.5rem,5vw,3rem)]">
-              <QrCode className="size-[clamp(6rem,22vw,12rem)] text-primary" />
+            {stepDots(1)}
+            <div className="rounded-[2rem] border-[1.5px] border-line bg-brand-soft p-[clamp(1.5rem,5vw,3rem)] text-black">
+              <QrCode className="size-[clamp(6rem,22vw,12rem)]" strokeWidth={1.5} />
             </div>
-            <div className="text-center space-y-[1vh]">
-              <p className="text-[clamp(2rem,6vw,3.5rem)] font-bold leading-tight">회원카드를 찍어주세요</p>
-              <p className="text-[clamp(1.1rem,3vw,1.6rem)] text-muted-foreground">
+            <div className="space-y-[1.2vh] text-center">
+              <p className="text-[clamp(2rem,6vw,3.5rem)] font-extrabold leading-tight tracking-[-0.045em]">회원카드를 찍어주세요</p>
+              <p className="text-[clamp(1.15rem,3vw,1.6rem)] font-medium">
                 QR 코드를 리더기에 대면 책을 빌릴 수 있어요
               </p>
               {allowReturn && (
-                <p className="text-[clamp(1.1rem,3vw,1.6rem)] text-muted-foreground">
+                <p className="sheet mx-auto inline-flex items-center gap-2 rounded-full px-5 py-2 text-[clamp(1.1rem,2.8vw,1.5rem)] font-semibold">
+                  <Undo2 className="size-[clamp(1.2rem,3vw,1.6rem)] shrink-0" />
                   반납할 책은 카드 없이 바코드를 바로 찍어주세요
                 </p>
               )}
@@ -229,10 +253,14 @@ export function KioskPanel({
         )}
 
         {phase === "bye" && (
-          <div className="flex flex-col items-center gap-[2vh] text-center">
-            <CheckCircle2 className="size-[clamp(5rem,16vw,9rem)] text-primary" />
-            <p className="text-[clamp(2rem,6vw,3.5rem)] font-bold">{borrowed.length}권 빌렸어요!</p>
-            <p className="text-[clamp(1.2rem,3.2vw,1.8rem)] text-muted-foreground">반납일을 꼭 지켜주세요. 안녕히 가세요 👋</p>
+          <div className="flex flex-col items-center gap-[2.5vh] text-center">
+            <span className="flex size-[clamp(6.5rem,20vw,11rem)] items-center justify-center rounded-full border-[1.5px] border-black bg-white">
+              <CheckCircle2 className="size-[clamp(4rem,12vw,7rem)]" strokeWidth={1.75} />
+            </span>
+            <p className="text-[clamp(2.2rem,7vw,4rem)] font-extrabold leading-tight tracking-[-0.045em]">
+              <span className="num mr-1 text-[1.25em]">{borrowed.length}</span>권 빌렸어요!
+            </p>
+            <p className="text-[clamp(1.25rem,3.2vw,1.8rem)] font-semibold">반납일을 꼭 지켜주세요. 안녕히 가세요 👋</p>
           </div>
         )}
 
@@ -243,7 +271,7 @@ export function KioskPanel({
           </>
         )}
 
-        <Link href="/admin/login" className="absolute bottom-3 right-4 text-xs text-muted-foreground/40 hover:text-muted-foreground">
+        <Link href="/admin/login" className={`absolute bottom-3 right-4 text-xs hover:underline ${phase === "bye" ? "text-black/50" : "text-muted-foreground/60"}`}>
           관리자
         </Link>
       </div>
@@ -252,45 +280,51 @@ export function KioskPanel({
 
   // 로그인 후: 대여하기 화면 가운데에 책 바코드 안내
   return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-[2vh] w-full max-w-2xl mx-auto">
-      <div className="rounded-[1.5rem] bg-primary/10 p-[clamp(1rem,3.5vw,2rem)]">
-        <ScanBarcode className="size-[clamp(4rem,14vw,7.5rem)] text-primary" />
-      </div>
-      <div className="text-center space-y-[0.8vh]">
-        <p className="text-[clamp(1.1rem,3vw,1.6rem)] font-semibold text-muted-foreground">
-          <span className="text-primary">{memberName}</span> 안녕하세요!
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-[1.4vh] py-[0.5vh]">
+      <div className="flex w-full items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-[clamp(1.2rem,3.2vw,1.75rem)] font-bold">
+          <span className="rounded-full border border-line bg-brand-soft px-3 py-0.5 font-extrabold text-black">{memberName}</span> 안녕하세요!
         </p>
-        <p className="text-[clamp(1.8rem,5.5vw,3rem)] font-bold leading-tight">빌릴 책의 바코드를 찍어주세요</p>
-        {allowReturn && <p className="text-[clamp(1rem,2.6vw,1.3rem)] text-muted-foreground">반납할 책을 찍으면 반납돼요</p>}
-        <p className="text-[clamp(0.85rem,2vw,1.05rem)] text-muted-foreground/70 tabular-nums">
-          {remaining}초 동안 입력이 없으면 자동으로 끝나요
-        </p>
+        {stepDots(2)}
       </div>
 
-      {borrowed.length > 0 && (
-        <ul className="w-full space-y-2">
-          {borrowed.map((b, i) => (
-            <li key={i} className="flex items-center gap-3 rounded-2xl border bg-muted/30 px-5 py-3">
-              <BookOpen className="size-[clamp(1.3rem,3vw,1.7rem)] text-primary shrink-0" />
-              <span className="flex-1 min-w-0 truncate text-[clamp(1.05rem,2.6vw,1.4rem)] font-semibold">{b.title}</span>
-              <span className="shrink-0 text-[clamp(0.85rem,2vw,1.1rem)] text-muted-foreground">
-                {formatDue(b.due_date)}까지
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="flex w-full flex-col items-center gap-[1.2vh] rounded-[2rem] border-[1.5px] border-line bg-brand-soft px-4 py-[clamp(1rem,2.6vh,2.5rem)] text-center text-black">
+        <ScanBarcode className="size-[clamp(3.5rem,min(14vw,11vh),7.5rem)]" strokeWidth={1.5} />
+        <p className="text-[clamp(1.8rem,5.5vw,3rem)] font-extrabold leading-tight tracking-[-0.045em]">빌릴 책의 바코드를 찍어주세요</p>
+        {allowReturn && <p className="text-[clamp(1.05rem,2.6vw,1.4rem)] font-semibold">반납할 책을 찍으면 반납돼요</p>}
+      </div>
 
       {messageArea}
 
+      {borrowed.length > 0 && (
+        <div className="sheet w-full px-[clamp(1rem,3vw,1.5rem)]">
+          {/* 최신이 위 */}
+          <ul>
+            {[...borrowed].reverse().map((b, i) => (
+              <li key={borrowed.length - 1 - i} className="list-row">
+                <span className="num w-[1.6em] shrink-0 text-center text-[clamp(1.4rem,3.5vw,2rem)]">{borrowed.length - i}</span>
+                <span className="min-w-0 flex-1 truncate text-[clamp(1.1rem,2.6vw,1.45rem)] font-bold">{b.title}</span>
+                <span className="shrink-0 text-[clamp(0.95rem,2.1vw,1.15rem)] font-medium text-muted-foreground">
+                  {formatDue(b.due_date)}까지
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <Button
         size="lg"
-        className="w-full h-[clamp(3.5rem,8vh,5rem)] text-[clamp(1.2rem,3.2vw,1.7rem)] font-bold rounded-2xl"
+        className="h-[clamp(4rem,8.5vh,5.25rem)] w-full text-[clamp(1.3rem,3.4vw,1.8rem)] font-extrabold"
         onClick={() => finish(borrowed)}
       >
-        <LogOut className="size-[clamp(1.3rem,3.2vw,1.8rem)] mr-2" />
+        <LogOut className="mr-1 size-[clamp(1.4rem,3.2vw,1.9rem)]" />
         다 빌렸어요
       </Button>
+
+      <p className="text-[clamp(1rem,2.3vw,1.2rem)] font-medium tabular-nums text-muted-foreground">
+        {remaining}초 동안 입력이 없으면 자동으로 끝나요
+      </p>
 
       <ManualScanInput onSubmit={handleScan} placeholder="책 바코드 직접 입력" />
     </div>

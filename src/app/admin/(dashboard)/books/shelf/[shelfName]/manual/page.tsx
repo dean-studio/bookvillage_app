@@ -4,8 +4,6 @@ import { useState, useEffect, useTransition, useRef, use } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -255,32 +253,32 @@ export default function ManualRegisterPage({
         onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadCover(f); if (fileInputRef.current) fileInputRef.current.value = ""; }} />
 
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link href={`/admin/books/shelf/${encodeURIComponent(shelfName)}`}>
-          <Button variant="ghost" size="sm">
-            <ArrowLeft className="size-4 mr-1" />
-            돌아가기
-          </Button>
-        </Link>
-        <h1 className="text-xl md:text-2xl font-bold">도서 자체 등록</h1>
-        <Badge variant="secondary">{shelfName}</Badge>
+      <Link href={`/admin/books/shelf/${encodeURIComponent(shelfName)}`} className="mb-2 inline-block">
+        <Button variant="ghost" size="sm" className="-ml-3">
+          <ArrowLeft className="size-4" />
+          돌아가기
+        </Button>
+      </Link>
+      <div className="page-head !mb-0">
+        <h1 className="page-title">도서 자체 등록</h1>
+        <span className="tone-brand max-w-full truncate rounded-full px-3 py-1 text-sm font-bold">{shelfName}</span>
       </div>
 
-      <Card>
-        <CardContent className="p-5 space-y-4">
+      <div className="sheet">
+        <div className="space-y-5 p-4 sm:p-6">
           {/* 도서명 검색 버튼 */}
           <Button variant="outline" className="w-full h-12" onClick={() => { setTitleOpen(true); setTitleError(""); setTitleResults([]); setTitleQuery(""); }}>
-            <Search className="size-4 mr-1" />
+            <Search className="size-4" />
             도서명으로 검색해서 정보 채우기
           </Button>
 
           {error && (
-            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg p-3">
+            <div className="tone-danger flex items-center gap-2 rounded-[14px] p-3 text-sm font-semibold">
               <AlertCircle className="size-4 shrink-0" />{error}
             </div>
           )}
           {success && (
-            <div className="flex items-center gap-2 text-sm text-green-600 bg-green-50 dark:bg-green-950 rounded-lg p-3">
+            <div className="tone-ok flex items-center gap-2 rounded-[14px] p-3 text-sm font-semibold">
               <CheckCircle2 className="size-4 shrink-0" />{success}
             </div>
           )}
@@ -294,15 +292,15 @@ export default function ManualRegisterPage({
               }}>
               {book.cover_image ? (
                 <div className="relative">
-                  <img src={book.cover_image} alt="" className="w-24 h-32 object-cover rounded shadow" />
-                  <button type="button" className="absolute -top-2 -right-2 bg-background border rounded-full p-0.5"
+                  <img src={book.cover_image} alt="" className="h-32 w-24 rounded-md border border-line bg-secondary object-cover" />
+                  <button type="button" className="icon-btn absolute -right-2 -top-2 flex size-7 items-center justify-center rounded-full border border-line bg-card"
                     onClick={() => setBook({ ...book, cover_image: "" })}>
                     <X className="size-3.5" />
                   </button>
                 </div>
               ) : (
                 <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploading}
-                  className="w-24 h-32 rounded border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-1 hover:border-primary/50 hover:bg-primary/5 transition-colors">
+                  className="icon-btn flex h-32 w-24 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-panel-border bg-panel transition-colors hover:border-line">
                   {isUploading ? <Loader2 className="size-5 animate-spin text-muted-foreground" /> : (<><Camera className="size-5 text-muted-foreground" /><span className="text-[10px] text-muted-foreground">표지 추가</span></>)}
                 </button>
               )}
@@ -310,18 +308,18 @@ export default function ManualRegisterPage({
             </div>
 
             {/* 기본 정보 */}
-            <div className="flex-1 space-y-3">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">도서명 *</label>
-                <Input value={book.title} onChange={(e) => setBook({ ...book, title: e.target.value })} className="h-10" placeholder="도서명" />
+            <div className="min-w-0 flex-1 space-y-3">
+              <div>
+                <label className="field-label">도서명 *</label>
+                <Input value={book.title} onChange={(e) => setBook({ ...book, title: e.target.value })} className="h-11 font-semibold" placeholder="도서명" />
               </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">저자</label>
-                <Input value={book.author} onChange={(e) => setBook({ ...book, author: e.target.value })} className="h-10" />
+              <div>
+                <label className="field-label">저자</label>
+                <Input value={book.author} onChange={(e) => setBook({ ...book, author: e.target.value })} className="h-11" />
               </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">출판사</label>
-                <Input value={book.publisher} onChange={(e) => setBook({ ...book, publisher: e.target.value })} className="h-10" />
+              <div>
+                <label className="field-label">출판사</label>
+                <Input value={book.publisher} onChange={(e) => setBook({ ...book, publisher: e.target.value })} className="h-11" />
               </div>
             </div>
           </div>
@@ -330,73 +328,73 @@ export default function ManualRegisterPage({
             <ArFieldsEditor value={arValues} onChange={setArValues} title={book.title} />
           )}
 
-          <hr />
+          <h2 className="section-title">바코드 · 위치</h2>
 
           <div className="space-y-3">
             {/* 자체 바코드 */}
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-blue-600">자체 바코드</label>
+            <div>
+              <label className="field-label">자체 바코드</label>
               <Input
                 placeholder="예: 20 → BV000020"
                 value={customBarcode}
                 onChange={(e) => setCustomBarcode(e.target.value)}
                 onBlur={() => { const n = normalizeSelfBarcode(customBarcode); if (n) setCustomBarcode(n); }}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const n = normalizeSelfBarcode(customBarcode); if (n) setCustomBarcode(n); } }}
-                className="h-10"
+                className="h-11"
                 disabled={!!isbnInput.trim()}
               />
               {customBarcode.trim() ? (
-                <p className="text-xs flex items-center gap-1">
+                <p className="mt-1 flex items-center gap-1 text-xs">
                   <span className="text-muted-foreground">→ <b className="font-mono text-foreground">{normalizeSelfBarcode(customBarcode)}</b></span>
                   {barcodeCheck === "checking" && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
-                  {barcodeCheck === "available" && <span className="text-green-600 font-medium">✓ 사용가능</span>}
-                  {barcodeCheck === "taken" && <span className="text-destructive font-medium">✗ 사용중{barcodeCheckTitle ? ` (${barcodeCheckTitle})` : ""}</span>}
+                  {barcodeCheck === "available" && <span className="font-semibold text-ink-ok">✓ 사용가능</span>}
+                  {barcodeCheck === "taken" && <span className="font-semibold text-ink-danger">✗ 사용중{barcodeCheckTitle ? ` (${barcodeCheckTitle})` : ""}</span>}
                 </p>
               ) : (
-                <p className="text-xs text-muted-foreground">비워두면 자동 발급 (BV…)</p>
+                <p className="mt-1 text-xs text-muted-foreground">비워두면 자동 발급 (BV…)</p>
               )}
             </div>
             {/* ISBN 직접 입력 */}
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-emerald-600">실제 도서 ISBN (검색 안 되는 도서용)</label>
+            <div>
+              <label className="field-label">실제 도서 ISBN (검색 안 되는 도서용)</label>
               <Input
                 placeholder="예: 9788912345678"
                 value={isbnInput}
                 onChange={(e) => setIsbnInput(e.target.value.replace(/[^0-9Xx]/g, ""))}
-                className="h-10"
+                className="h-11"
                 inputMode="numeric"
                 disabled={!!customBarcode.trim()}
               />
               {isbnInput.trim() && (
-                <p className="text-xs flex items-center gap-1">
+                <p className="mt-1 flex items-center gap-1 text-xs">
                   {isbnCheck === "checking" && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
-                  {isbnCheck === "available" && <span className="text-green-600 font-medium">✓ 사용가능</span>}
-                  {isbnCheck === "taken" && <span className="text-destructive font-medium">✗ 이미 등록됨{isbnCheckTitle ? ` (${isbnCheckTitle})` : ""}</span>}
+                  {isbnCheck === "available" && <span className="font-semibold text-ink-ok">✓ 사용가능</span>}
+                  {isbnCheck === "taken" && <span className="font-semibold text-ink-danger">✗ 이미 등록됨{isbnCheckTitle ? ` (${isbnCheckTitle})` : ""}</span>}
                 </p>
               )}
-              <p className="text-xs text-muted-foreground">책 뒷면 ISBN 바코드를 그대로 등록합니다. 자체 바코드와 함께 쓸 수 없어요.</p>
+              <p className="mt-1 text-xs text-muted-foreground">책 뒷면 ISBN 바코드를 그대로 등록합니다. 자체 바코드와 함께 쓸 수 없어요.</p>
             </div>
             {/* 상세 위치 */}
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">상세 위치</label>
-              <Input placeholder="예: A-3" value={locationDetail} onChange={(e) => setLocationDetail(e.target.value)} className="h-10" />
+            <div>
+              <label className="field-label">상세 위치</label>
+              <Input placeholder="예: A-3" value={locationDetail} onChange={(e) => setLocationDetail(e.target.value)} className="h-11" />
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">대여 기간 (선택)</label>
+          <div>
+            <label className="field-label">대여 기간 (선택)</label>
             <div className="flex items-center gap-2">
-              <Input type="number" min={1} max={90} placeholder="기본값" value={rentalDays} onChange={(e) => setRentalDays(e.target.value)} className="h-10 w-28" />
+              <Input type="number" min={1} max={90} placeholder="기본값" value={rentalDays} onChange={(e) => setRentalDays(e.target.value)} className="h-11 w-28" />
               <span className="text-sm text-muted-foreground">일</span>
             </div>
           </div>
 
-          <Button className="w-full h-12 text-base font-semibold" onClick={openConfirm} disabled={isRegistering || !book.title.trim() || barcodeCheck === "taken" || isbnCheck === "taken"}>
-            {isRegistering ? <Loader2 className="size-4 mr-1 animate-spin" /> : <BookPlus className="size-4 mr-1" />}
+          <Button size="lg" className="h-14 w-full text-lg font-bold" onClick={openConfirm} disabled={isRegistering || !book.title.trim() || barcodeCheck === "taken" || isbnCheck === "taken"}>
+            {isRegistering ? <Loader2 className="size-4 animate-spin" /> : <BookPlus className="size-4" />}
             등록하기
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* 도서명 검색 다이얼로그 */}
       <Dialog open={titleOpen} onOpenChange={setTitleOpen}>
@@ -413,15 +411,15 @@ export default function ManualRegisterPage({
                 {isTitleSearching ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
               </Button>
             </div>
-            {titleError && <p className="text-sm text-destructive">{titleError}</p>}
+            {titleError && <p className="text-sm text-ink-danger">{titleError}</p>}
             <div className="max-h-[50vh] overflow-y-auto space-y-2">
               {titleResults.map((b, i) => (
                 <button key={`${b.isbn}-${i}`} type="button" onClick={() => selectResult(b)}
-                  className="flex gap-3 w-full text-left rounded-lg border p-2 hover:bg-muted/50 active:bg-muted transition-colors">
+                  className="icon-btn flex w-full gap-3 rounded-[14px] border border-line bg-card p-2 text-left transition-colors hover:bg-secondary active:bg-accent">
                   {b.cover_image ? (
-                    <img src={b.cover_image} alt="" className="w-12 h-16 object-cover rounded shrink-0 bg-muted" />
+                    <img src={b.cover_image} alt="" className="h-16 w-12 shrink-0 rounded-[5px] border border-line bg-secondary object-cover" />
                   ) : (
-                    <div className="w-12 h-16 rounded shrink-0 bg-muted flex items-center justify-center"><BookPlus className="size-4 text-muted-foreground/40" /></div>
+                    <div className="flex h-16 w-12 shrink-0 items-center justify-center rounded-[5px] border border-line bg-panel"><BookPlus className="size-4 text-muted-foreground" /></div>
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium line-clamp-2">{b.title}</p>
@@ -442,28 +440,28 @@ export default function ManualRegisterPage({
             <DialogTitle className="text-xl">도서를 등록할까요?</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="rounded-lg border bg-muted/30 divide-y">
+            <div className="panel divide-y divide-panel-border">
               <div className="flex justify-between items-center px-4 py-3">
                 <span className="text-sm text-muted-foreground">담당 사서</span>
-                <span className="text-base font-semibold">{adminName || "-"}</span>
+                <span className="text-base font-bold">{adminName || "-"}</span>
               </div>
               <div className="flex justify-between items-center px-4 py-3 gap-3">
                 <span className="text-sm text-muted-foreground shrink-0">도서명</span>
-                <span className="text-base font-semibold text-right line-clamp-2">{book.title}</span>
+                <span className="text-base font-bold text-right line-clamp-2">{book.title}</span>
               </div>
               <div className="flex justify-between items-center px-4 py-3">
                 <span className="text-sm text-muted-foreground">자체 바코드</span>
-                <span className="text-base font-semibold font-mono">{confirmBarcode}</span>
+                <span className="text-base font-bold font-mono">{confirmBarcode}</span>
               </div>
               <div className="flex justify-between items-center px-4 py-3">
                 <span className="text-sm text-muted-foreground">서재 위치</span>
-                <span className="text-base font-semibold">{shelfName}{locationDetail ? ` > ${locationDetail}` : ""}</span>
+                <span className="text-base font-bold">{shelfName}{locationDetail ? ` > ${locationDetail}` : ""}</span>
               </div>
             </div>
             <div className="flex gap-3">
               <Button variant="outline" className="flex-1 h-12" onClick={() => setConfirmOpen(false)} disabled={isRegistering}>취소</Button>
               <Button className="flex-1 h-12 font-semibold" onClick={doRegister} disabled={isRegistering}>
-                {isRegistering ? <Loader2 className="size-4 mr-1 animate-spin" /> : null}등록하기
+                {isRegistering ? <Loader2 className="size-4 animate-spin" /> : null}등록하기
               </Button>
             </div>
           </div>

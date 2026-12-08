@@ -693,7 +693,7 @@ export async function getMyRentals() {
   const today = getKSTDateString()
 
   // 현재 대출 중 + 반납 완료 병렬 조회
-  const [{ data: activeRentals }, { data: pastRentals }] = await Promise.all([
+  const [{ data: activeRentalsRaw }, { data: pastRentalsRaw }] = await Promise.all([
     supabase
       .from('rentals')
       .select('id, rented_at, due_date, book:books(id, title, author, cover_image)')
@@ -708,6 +708,10 @@ export async function getMyRentals() {
       .order('returned_at', { ascending: false })
       .limit(20),
   ])
+
+  // 책이 지워진 대출 기록은 건너뛴다 (book 이 null 이면 아래 .id 에서 오류가 났음, 원본 앱 버그 — 12-05 시안 복사본에서만 고침)
+  const activeRentals = (activeRentalsRaw ?? []).filter((r) => r.book)
+  const pastRentals = (pastRentalsRaw ?? []).filter((r) => r.book)
 
   // 반납 완료 도서의 퀴즈/독서록 존재 여부 (병렬)
   const pastBookIds = (pastRentals ?? []).map((r) => (r.book as { id: string }).id)

@@ -3,12 +3,6 @@
 import { useState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Table,
   TableBody,
   TableCell,
@@ -35,6 +29,12 @@ type OverdueItem = {
   notified_7day: boolean;
   notified_30day: boolean;
 };
+
+// 대출일: DB 시각 문자열을 날짜만(한국 시간) 보이게. 날짜로 읽히지 않으면 원래 값 그대로
+function rentedDate(v: string): string {
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? v : d.toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+}
 
 export default function OverduePage() {
   const router = useRouter();
@@ -64,188 +64,169 @@ export default function OverduePage() {
     }
   }
 
+  const oldest = items.reduce((max, item) => Math.max(max, item.overdue_days), 0);
+
+  // 알림 보내기 (7일·30일) — 표와 휴대폰 목록이 같이 쓴다
+  const notifyButtons = (item: OverdueItem, long: boolean) => (
+    <>
+      {item.notified_7day ? (
+        <Badge variant="success" className="text-[10px]">{long ? "7일 알림 ✓" : "7일 ✓"}</Badge>
+      ) : item.overdue_days >= 7 ? (
+        <Button
+          size="sm"
+          variant="outline"
+          className="px-3!"
+          disabled={sendingId === `${item.id}-7day`}
+          onClick={() => handleSendNotification(item.id, '7day')}
+        >
+          {sendingId === `${item.id}-7day` ? <Loader2 className="size-3 animate-spin" /> : <><Send className="mr-1 size-3" />{long ? "7일 알림" : "7일"}</>}
+        </Button>
+      ) : null}
+      {item.notified_30day ? (
+        <Badge variant="success" className="text-[10px]">{long ? "30일 알림 ✓" : "30일 ✓"}</Badge>
+      ) : item.overdue_days >= 30 ? (
+        <Button
+          size="sm"
+          variant="outline"
+          className="px-3!"
+          disabled={sendingId === `${item.id}-30day`}
+          onClick={() => handleSendNotification(item.id, '30day')}
+        >
+          {sendingId === `${item.id}-30day` ? <Loader2 className="size-3 animate-spin" /> : <><Send className="mr-1 size-3" />{long ? "30일 알림" : "30일"}</>}
+        </Button>
+      ) : null}
+    </>
+  );
+
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl md:text-2xl font-bold flex items-center gap-2">
-        <AlertTriangle className="size-6 text-destructive" />
-        연체 내역
-      </h1>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            연체 도서 목록
-            {items.length > 0 && (
-              <Badge variant="destructive" className="ml-2">
-                {items.length}건
-              </Badge>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="size-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : items.length === 0 ? (
-            <p className="text-muted-foreground text-center py-12">
-              연체 도서가 없습니다
-            </p>
-          ) : (
-            <>
-              {/* Desktop */}
-              <div className="hidden md:block">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>도서</TableHead>
-                      <TableHead>바코드</TableHead>
-                      <TableHead>대출자</TableHead>
-                      <TableHead>동/호수</TableHead>
-                      <TableHead>연락처</TableHead>
-                      <TableHead>대출일</TableHead>
-                      <TableHead>반납 예정일</TableHead>
-                      <TableHead>연체일수</TableHead>
-                      <TableHead>알림</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {items.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell
-                          className="font-medium max-w-[200px] truncate text-primary cursor-pointer hover:underline"
-                          onClick={() => router.push(`/admin/books/${item.book_id}`)}
-                        >
-                          {item.book.title}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground text-xs font-mono">
-                          {item.book.barcode}
-                        </TableCell>
-                        <TableCell
-                          className="text-primary cursor-pointer hover:underline"
-                          onClick={() => router.push(`/admin/residents/${item.user_id}`)}
-                        >
-                          <span className="inline-flex items-center gap-1.5">
-                            {item.user.name}
-                            {item.is_guest && (
-                              <Badge variant="outline" className="border-amber-400 text-amber-600 text-[0.65rem] px-1.5 py-0">게스트</Badge>
-                            )}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {item.user.dong_ho}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground text-xs">
-                          {item.user.phone_number}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground text-xs">
-                          {item.rented_at}
-                        </TableCell>
-                        <TableCell className="text-destructive text-xs font-medium">
-                          {item.due_date}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={item.overdue_days >= 30 ? "destructive" : "secondary"}
-                          >
-                            {item.overdue_days}일
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex gap-1 items-center">
-                            {item.notified_7day ? (
-                              <Badge variant="outline" className="text-[10px]">7일 ✓</Badge>
-                            ) : item.overdue_days >= 7 ? (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-6 text-[10px] px-2"
-                                disabled={sendingId === `${item.id}-7day`}
-                                onClick={() => handleSendNotification(item.id, '7day')}
-                              >
-                                {sendingId === `${item.id}-7day` ? <Loader2 className="size-3 animate-spin" /> : <><Send className="size-3 mr-1" />7일</>}
-                              </Button>
-                            ) : null}
-                            {item.notified_30day ? (
-                              <Badge variant="outline" className="text-[10px]">30일 ✓</Badge>
-                            ) : item.overdue_days >= 30 ? (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-6 text-[10px] px-2"
-                                disabled={sendingId === `${item.id}-30day`}
-                                onClick={() => handleSendNotification(item.id, '30day')}
-                              >
-                                {sendingId === `${item.id}-30day` ? <Loader2 className="size-3 animate-spin" /> : <><Send className="size-3 mr-1" />30일</>}
-                              </Button>
-                            ) : null}
-                            {!item.notified_7day && !item.notified_30day && item.overdue_days < 7 && (
-                              <span className="text-xs text-muted-foreground">-</span>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Mobile */}
-              <div className="md:hidden space-y-3">
-                {items.map((item) => (
-                  <div key={item.id} className="rounded-lg border p-3 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="font-medium text-sm truncate">{item.book.title}</p>
-                        <p className="text-xs text-muted-foreground font-mono">{item.book.barcode}</p>
-                      </div>
-                      <Badge
-                        variant={item.overdue_days >= 30 ? "destructive" : "secondary"}
-                        className="shrink-0"
-                      >
-                        {item.overdue_days}일 연체
-                      </Badge>
-                    </div>
-                    <div className="text-xs text-muted-foreground space-y-0.5">
-                      <p>대출자: <span className="text-foreground cursor-pointer text-primary" onClick={() => router.push(`/admin/residents/${item.user_id}`)}>{item.user.name}</span> ({item.user.dong_ho}){item.is_guest && <Badge variant="outline" className="ml-1 border-amber-400 text-amber-600 text-[0.6rem] px-1 py-0">게스트</Badge>}</p>
-                      <p>연락처: {item.user.phone_number}</p>
-                      <p>반납 예정: <span className="text-destructive font-medium">{item.due_date}</span></p>
-                    </div>
-                    <div className="flex gap-2 pt-1">
-                      {item.notified_7day ? (
-                        <Badge variant="outline" className="text-[10px]">7일 알림 ✓</Badge>
-                      ) : item.overdue_days >= 7 ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs px-2"
-                          disabled={sendingId === `${item.id}-7day`}
-                          onClick={() => handleSendNotification(item.id, '7day')}
-                        >
-                          {sendingId === `${item.id}-7day` ? <Loader2 className="size-3 animate-spin" /> : <><Send className="size-3 mr-1" />7일 알림</>}
-                        </Button>
-                      ) : null}
-                      {item.notified_30day ? (
-                        <Badge variant="outline" className="text-[10px]">30일 알림 ✓</Badge>
-                      ) : item.overdue_days >= 30 ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs px-2"
-                          disabled={sendingId === `${item.id}-30day`}
-                          onClick={() => handleSendNotification(item.id, '30day')}
-                        >
-                          {sendingId === `${item.id}-30day` ? <Loader2 className="size-3 animate-spin" /> : <><Send className="size-3 mr-1" />30일 알림</>}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
+    <div>
+      <div className="page-head">
+        <div className="flex items-center gap-3">
+          <h1 className="page-title">연체 내역</h1>
+          {items.length > 0 && (
+            <Badge variant="destructive">{items.length}건</Badge>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="size-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : items.length === 0 ? (
+        <div className="empty">
+          <p>연체 도서가 없습니다</p>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {/* 요약: 몇 건, 가장 오래된 연체 */}
+          <div className="tone-danger flex flex-wrap items-center gap-x-8 gap-y-2 rounded-[14px] px-5 py-4">
+            <AlertTriangle className="size-7 shrink-0" strokeWidth={1.75} />
+            <p className="flex items-baseline gap-2 font-bold">
+              연체 도서 목록
+              <span className="num text-3xl">{items.length}</span>건
+            </p>
+            <p className="flex items-baseline gap-2 font-bold">
+              가장 오래된 연체
+              <span className="num text-3xl">{oldest}</span>일
+            </p>
+          </div>
+
+          {/* Desktop */}
+          <div className="sheet hidden px-4 py-1 md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>도서</TableHead>
+                  <TableHead>대출자</TableHead>
+                  <TableHead>연락처</TableHead>
+                  <TableHead>대출일</TableHead>
+                  <TableHead>반납 예정일</TableHead>
+                  <TableHead>연체일수</TableHead>
+                  <TableHead>알림</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((item) => (
+                  <TableRow key={item.id} className={item.overdue_days >= 30 ? "bg-pastel-pink/25" : undefined}>
+                    <TableCell
+                      className="max-w-[260px] cursor-pointer"
+                      onClick={() => router.push(`/admin/books/${item.book_id}`)}
+                    >
+                      <div className="truncate font-semibold hover:underline">{item.book.title}</div>
+                      <div className="font-mono text-xs text-muted-foreground">{item.book.barcode}</div>
+                    </TableCell>
+                    <TableCell
+                      className="cursor-pointer"
+                      onClick={() => router.push(`/admin/residents/${item.user_id}`)}
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-semibold hover:underline">
+                        {item.user.name}
+                        {item.is_guest && (
+                          <Badge variant="warning" className="px-1.5 py-0 text-[0.65rem]">게스트</Badge>
+                        )}
+                      </span>
+                      <div className="text-xs text-muted-foreground">{item.user.dong_ho}</div>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground tabular-nums">
+                      {item.user.phone_number}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground tabular-nums">
+                      {rentedDate(item.rented_at)}
+                    </TableCell>
+                    <TableCell className="text-xs font-semibold text-ink-danger tabular-nums">
+                      {item.due_date}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={item.overdue_days >= 30 ? "destructive" : "warning"}
+                      >
+                        {item.overdue_days}일
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        {notifyButtons(item, false)}
+                        {!item.notified_7day && !item.notified_30day && item.overdue_days < 7 && (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Mobile */}
+          <div className="sheet px-4 md:hidden">
+            {items.map((item) => (
+              <div key={item.id} className="space-y-2 border-b border-hairline py-3.5 last:border-0">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{item.book.title}</p>
+                    <p className="font-mono text-xs text-muted-foreground">{item.book.barcode}</p>
+                  </div>
+                  <Badge
+                    variant={item.overdue_days >= 30 ? "destructive" : "warning"}
+                    className="shrink-0"
+                  >
+                    {item.overdue_days}일 연체
+                  </Badge>
+                </div>
+                <div className="space-y-0.5 text-sm text-muted-foreground">
+                  <p>대출자: <span className="cursor-pointer font-semibold text-foreground underline underline-offset-4" onClick={() => router.push(`/admin/residents/${item.user_id}`)}>{item.user.name}</span> ({item.user.dong_ho}){item.is_guest && <Badge variant="warning" className="ml-1 px-1 py-0 text-[0.6rem]">게스트</Badge>}</p>
+                  <p>연락처: {item.user.phone_number}</p>
+                  <p>반납 예정: <span className="font-semibold text-ink-danger">{item.due_date}</span></p>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1 empty:hidden">
+                  {notifyButtons(item, true)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

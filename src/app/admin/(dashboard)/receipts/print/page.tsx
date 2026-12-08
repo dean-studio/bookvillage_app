@@ -33,15 +33,13 @@ function ReceiptsPrint() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between print:hidden">
-        <h1 className="text-2xl font-bold">
-          영수증 인쇄 미리보기
-          <span className="ml-2 text-base font-normal text-muted-foreground">
-            (한 장에 한 영수증)
-          </span>
-        </h1>
-        <Button onClick={() => window.print()} disabled={loading || items.length === 0}>
-          <Printer className="size-4 mr-1" />
+      <div className="page-head print:hidden">
+        <div>
+          <h1 className="page-title">영수증 인쇄 미리보기</h1>
+          <p className="page-desc">(한 장에 한 영수증)</p>
+        </div>
+        <Button size="lg" onClick={() => window.print()} disabled={loading || items.length === 0}>
+          <Printer className="mr-1 size-5" />
           인쇄
         </Button>
       </div>
@@ -51,15 +49,15 @@ function ReceiptsPrint() {
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
       ) : items.length === 0 ? (
-        <p className="text-center text-muted-foreground py-16 print:hidden">
-          인쇄할 영수증이 없습니다.
-        </p>
+        <div className="empty print:hidden">
+          <p>인쇄할 영수증이 없습니다.</p>
+        </div>
       ) : (
         <div className="receipt-print-root space-y-6 print:space-y-0">
           {items.map((it, idx) => (
             <div
               key={it.id}
-              className="receipt-page mx-auto max-w-[210mm] bg-white p-8 print:p-0 shadow-sm print:shadow-none rounded-2xl print:rounded-none flex flex-col"
+              className="receipt-page mx-auto max-w-[210mm] bg-white p-8 print:p-0 border border-line print:border-0 rounded-2xl print:rounded-none flex flex-col"
             >
               <header className="receipt-header flex items-baseline justify-between border-b-2 border-primary/70 pb-3 mb-5">
                 <div>

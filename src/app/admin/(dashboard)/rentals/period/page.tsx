@@ -4,13 +4,8 @@ import { useState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/ui/pager";
 import { Input } from "@/components/ui/input";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -19,7 +14,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Loader2, CalendarRange, Search, X, ChevronLeft, ChevronRight, BookMarked, Users, BookCheck } from "lucide-react";
+import { Loader2, Search, X, BookMarked, Users, BookCheck } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { getRentalsByPeriod } from "@/app/actions/rentals";
 
 type Row = Awaited<ReturnType<typeof getRentalsByPeriod>>["rows"][number];
@@ -114,122 +110,126 @@ export default function RentalsByPeriodPage() {
     { key: "returned", label: "반납완료", count: returnedCount },
   ];
 
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold flex items-center gap-2">
-        <CalendarRange className="size-6" />
-        기간별 대여 도서
-      </h1>
+  const guestBadge = (
+    <Badge variant="warning" className="px-1.5 py-0 text-[0.65rem]">게스트</Badge>
+  );
+  const statusBadge = (r: Row) =>
+    r.returned_at ? (
+      <Badge variant="success" className="shrink-0">반납완료</Badge>
+    ) : (
+      <Badge variant="info" className="shrink-0">대여중</Badge>
+    );
 
-      {/* 필터 */}
-      <Card>
-        <CardContent className="pt-6 space-y-3">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">대출일 시작</label>
-              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-9 w-40" />
+  return (
+    <div>
+      <div className="page-head">
+        <h1 className="page-title">기간별 대여 도서</h1>
+      </div>
+
+      <div className="space-y-5">
+        {/* 기간 고르기 + 검색 */}
+        <div className="panel space-y-3 p-4">
+          <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2 sm:flex sm:flex-wrap">
+            <div className="min-w-0">
+              <label className="field-label text-xs!">대출일 시작</label>
+              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full sm:w-44" />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">대출일 종료</label>
-              <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="h-9 w-40" />
+            <div className="min-w-0">
+              <label className="field-label text-xs!">대출일 종료</label>
+              <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full sm:w-44" />
             </div>
-            <Button variant="outline" size="sm" onClick={() => load(1)}>조회</Button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" size="sm" className="h-8" onClick={() => setPreset(1)}>최근 1개월</Button>
-            <Button variant="ghost" size="sm" className="h-8" onClick={() => setPreset(3)}>최근 3개월</Button>
-            <Button variant="ghost" size="sm" className="h-8" onClick={() => setPreset(6)}>최근 6개월</Button>
-            <Button variant="ghost" size="sm" className="h-8" onClick={() => setPreset(12)}>최근 1년</Button>
+            <Button className="col-span-2 sm:col-span-1" onClick={() => load(1)}>조회</Button>
+            <div className="col-span-2 flex flex-wrap gap-2 sm:w-full lg:ml-auto lg:w-auto">
+              <button className="chip shrink-0" onClick={() => setPreset(1)}>최근 1개월</button>
+              <button className="chip shrink-0" onClick={() => setPreset(3)}>최근 3개월</button>
+              <button className="chip shrink-0" onClick={() => setPreset(6)}>최근 6개월</button>
+              <button className="chip shrink-0" onClick={() => setPreset(12)}>최근 1년</button>
+            </div>
           </div>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <Search className="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="도서명 / 바코드 / 대여자 이름 / 동호수 검색"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") load(1); }}
-              className="pl-9 h-9"
+              className="h-12 pr-11 pl-11"
             />
             {query && (
-              <button onClick={() => { setQuery(""); load(1, { q: "" }); }} className="absolute right-2 top-1/2 -translate-y-1/2 p-1">
+              <button onClick={() => { setQuery(""); load(1, { q: "" }); }} className="icon-btn absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-full hover:bg-secondary">
                 <X className="size-4 text-muted-foreground" />
               </button>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      {/* 요약 통계 */}
-      <div className="grid grid-cols-3 gap-3">
-        <Card>
-          <CardContent className="py-5 flex flex-col items-center text-center gap-1">
-            <BookMarked className="size-6 text-primary" />
-            <p className="text-2xl md:text-3xl font-bold">{loaded ? activeCount + returnedCount : "-"}</p>
-            <p className="text-xs md:text-sm text-muted-foreground">대여 권수</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="py-5 flex flex-col items-center text-center gap-1">
-            <Users className="size-6 text-emerald-500" />
-            <p className="text-2xl md:text-3xl font-bold">{loaded ? uniqueUsers : "-"}</p>
-            <p className="text-xs md:text-sm text-muted-foreground">이용자 수</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="py-5 flex flex-col items-center text-center gap-1">
-            <BookCheck className="size-6 text-blue-500" />
-            <p className="text-2xl md:text-3xl font-bold">{loaded ? returnedCount : "-"}</p>
-            <p className="text-xs md:text-sm text-muted-foreground">반납 권수</p>
-          </CardContent>
-        </Card>
-      </div>
+        {/* 요약 통계 */}
+        <div className="sheet grid grid-cols-3 divide-x divide-hairline py-4">
+          <div className="px-3 md:px-6">
+            <p className="flex items-center gap-1.5 text-xs font-semibold md:text-sm">
+              <BookMarked className="hidden size-4 sm:block" />
+              대여 권수
+            </p>
+            <p className="num mt-2 text-3xl md:text-4xl">{loaded ? activeCount + returnedCount : "-"}</p>
+          </div>
+          <div className="px-3 md:px-6">
+            <p className="flex items-center gap-1.5 text-xs font-semibold md:text-sm">
+              <Users className="hidden size-4 sm:block" />
+              이용자 수
+            </p>
+            <p className="num mt-2 text-3xl md:text-4xl">{loaded ? uniqueUsers : "-"}</p>
+          </div>
+          <div className="px-3 md:px-6">
+            <p className="flex items-center gap-1.5 text-xs font-semibold md:text-sm">
+              <BookCheck className="hidden size-4 sm:block" />
+              반납 권수
+            </p>
+            <p className="num mt-2 text-3xl md:text-4xl">{loaded ? returnedCount : "-"}</p>
+          </div>
+        </div>
 
-      {/* 상태 탭 */}
-      <div className="flex flex-wrap gap-2">
-        {statusTabs.map((t) => (
-          <Button
-            key={t.key}
-            variant={status === t.key ? "default" : "outline"}
-            size="sm"
-            onClick={() => applyStatus(t.key)}
-          >
-            {t.label}
-            {loaded && <span className="ml-1.5 opacity-80">{t.count}</span>}
-          </Button>
-        ))}
-      </div>
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-line pb-2.5">
+            <h2 className="text-lg font-extrabold tracking-[-0.035em]">
+              대여 내역
+              {loaded && (
+                <span className="ml-1.5 text-sm font-normal tracking-normal text-muted-foreground">
+                  ({totalCount}건)
+                </span>
+              )}
+            </h2>
+            {/* 상태 탭 */}
+            <div className="flex gap-2 overflow-x-auto">
+              {statusTabs.map((t) => (
+                <button
+                  key={t.key}
+                  className={cn("chip shrink-0", status === t.key && "chip-on")}
+                  onClick={() => applyStatus(t.key)}
+                >
+                  {t.label}
+                  {loaded && <span className="tabular-nums opacity-80">{t.count}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            대여 내역
-            {loaded && (
-              <span className="text-sm font-normal text-muted-foreground">
-                ({totalCount}건)
-              </span>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
           {isLoading && !loaded ? (
             <div className="flex justify-center py-8">
               <Loader2 className="size-6 animate-spin text-muted-foreground" />
             </div>
           ) : rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">
-              해당 기간에 대여된 도서가 없습니다.
-            </p>
+            <div className="empty">
+              <p>해당 기간에 대여된 도서가 없습니다.</p>
+            </div>
           ) : (
             <>
               {/* Desktop */}
-              <div className="hidden md:block">
+              <div className="sheet hidden px-4 py-1 md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>도서명</TableHead>
-                      <TableHead>바코드</TableHead>
                       <TableHead>대여자</TableHead>
-                      <TableHead>동/호수</TableHead>
                       <TableHead>대출일</TableHead>
                       <TableHead>반납예정</TableHead>
                       <TableHead>반납일</TableHead>
@@ -240,30 +240,24 @@ export default function RentalsByPeriodPage() {
                     {rows.map((r) => (
                       <TableRow
                         key={r.id}
-                        className="cursor-pointer hover:bg-muted/50"
+                        className="cursor-pointer"
                         onClick={() => router.push(`/admin/books/${r.book_id}`)}
                       >
-                        <TableCell className="font-medium">{r.book_title}</TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">{r.book_barcode}</TableCell>
+                        <TableCell className="max-w-[340px]">
+                          <div className="truncate font-semibold">{r.book_title}</div>
+                          <div className="font-mono text-xs text-muted-foreground">{r.book_barcode}</div>
+                        </TableCell>
                         <TableCell>
                           <span className="inline-flex items-center gap-1.5">
                             {r.borrower_name}
-                            {r.is_guest && (
-                              <Badge variant="outline" className="border-amber-400 text-amber-600 text-[0.65rem] px-1.5 py-0">게스트</Badge>
-                            )}
+                            {r.is_guest && guestBadge}
                           </span>
+                          <div className="text-xs text-muted-foreground">{r.borrower_dong_ho}</div>
                         </TableCell>
-                        <TableCell className="text-muted-foreground">{r.borrower_dong_ho}</TableCell>
-                        <TableCell className="text-muted-foreground text-sm">{fmt(r.rented_at)}</TableCell>
-                        <TableCell className="text-muted-foreground text-sm">{fmt(r.due_date)}</TableCell>
-                        <TableCell className="text-muted-foreground text-sm">{fmt(r.returned_at)}</TableCell>
-                        <TableCell className="text-right">
-                          {r.returned_at ? (
-                            <Badge variant="outline">반납완료</Badge>
-                          ) : (
-                            <Badge className="bg-primary">대여중</Badge>
-                          )}
-                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground tabular-nums">{fmt(r.rented_at)}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground tabular-nums">{fmt(r.due_date)}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground tabular-nums">{fmt(r.returned_at)}</TableCell>
+                        <TableCell className="text-right">{statusBadge(r)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -271,30 +265,24 @@ export default function RentalsByPeriodPage() {
               </div>
 
               {/* Mobile */}
-              <div className="md:hidden space-y-2">
+              <div className="sheet px-4 md:hidden">
                 {rows.map((r) => (
                   <div
                     key={r.id}
-                    className="border rounded-lg p-3 space-y-1.5 cursor-pointer hover:bg-muted/50"
+                    className="cursor-pointer space-y-1.5 border-b border-hairline py-3.5 last:border-0"
                     onClick={() => router.push(`/admin/books/${r.book_id}`)}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">{r.book_title}</p>
-                        <p className="text-xs text-muted-foreground font-mono">{r.book_barcode}</p>
+                        <p className="truncate font-semibold">{r.book_title}</p>
+                        <p className="font-mono text-xs text-muted-foreground">{r.book_barcode}</p>
                       </div>
-                      {r.returned_at ? (
-                        <Badge variant="outline" className="shrink-0">반납완료</Badge>
-                      ) : (
-                        <Badge className="bg-primary shrink-0">대여중</Badge>
-                      )}
+                      {statusBadge(r)}
                     </div>
-                    <div className="text-xs text-muted-foreground space-y-0.5">
-                      <p className="inline-flex items-center gap-1.5">
-                        {r.borrower_name} · {r.borrower_dong_ho}
-                        {r.is_guest && (
-                          <Badge variant="outline" className="border-amber-400 text-amber-600 text-[0.6rem] px-1 py-0">게스트</Badge>
-                        )}
+                    <div className="space-y-0.5 text-sm text-muted-foreground">
+                      <p className="flex items-center gap-1.5">
+                        <span className="truncate">{r.borrower_name} · {r.borrower_dong_ho}</span>
+                        {r.is_guest && guestBadge}
                       </p>
                       <p>대출 {fmt(r.rented_at)} · 예정 {fmt(r.due_date)}{r.returned_at ? ` · 반납 ${fmt(r.returned_at)}` : ""}</p>
                     </div>
@@ -304,32 +292,18 @@ export default function RentalsByPeriodPage() {
 
               {/* 페이지네이션 */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-3 pt-4">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 1 || isLoading}
-                    onClick={() => load(page - 1)}
-                  >
-                    <ChevronLeft className="size-4" />
-                  </Button>
-                  <span className="text-sm text-muted-foreground">
-                    {page} / {totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= totalPages || isLoading}
-                    onClick={() => load(page + 1)}
-                  >
-                    <ChevronRight className="size-4" />
-                  </Button>
-                </div>
+                <Pager
+                  page={page}
+                  totalPages={totalPages}
+                  onPrev={() => load(page - 1)}
+                  onNext={() => load(page + 1)}
+                  busy={isLoading} className="pt-2"
+                />
               )}
             </>
           )}
-        </CardContent>
-      </Card>
+        </section>
+      </div>
     </div>
   );
 }

@@ -13,7 +13,8 @@ export default function ResidentLayout({
     <QueryProvider>
       <div className="flex h-dvh flex-col">
         <AutoLogout />
-        <div className="flex flex-1 flex-col overflow-hidden">{children}</div>
+        {/* resident-body: 하단 메뉴의 가운데 둥근 버튼만큼 본문 끝에 여백 (globals.css) */}
+        <div className="resident-body flex flex-1 flex-col overflow-hidden">{children}</div>
         <BottomNav />
         <NoticePopup />
         <InstallPrompt />

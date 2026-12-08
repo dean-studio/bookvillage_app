@@ -77,7 +77,7 @@ export function ArPassButton({
         <>
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-md border border-green-300 bg-green-50 px-2 py-0.5 font-medium text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-300",
+              "tone-ok inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold whitespace-nowrap",
               size === "lg" ? "text-sm" : "text-xs"
             )}
           >
@@ -86,11 +86,11 @@ export function ArPassButton({
           </span>
           {confirmCancel ? (
             <>
-              <Button size={btnSize} variant="destructive" className={size === "sm" ? "h-7 px-2 text-xs" : ""} disabled={isPending} onClick={cancel}>
-                {isPending && <Loader2 className="size-3 mr-1 animate-spin" />}
+              <Button size={btnSize} variant="destructive" disabled={isPending} onClick={cancel}>
+                {isPending && <Loader2 className="size-3.5 animate-spin" />}
                 통과 취소
               </Button>
-              <Button size={btnSize} variant="ghost" className={size === "sm" ? "h-7 px-2 text-xs" : ""} disabled={isPending} onClick={() => setConfirmCancel(false)}>
+              <Button size={btnSize} variant="ghost" disabled={isPending} onClick={() => setConfirmCancel(false)}>
                 그대로 두기
               </Button>
             </>
@@ -98,21 +98,21 @@ export function ArPassButton({
             <Button
               size={btnSize}
               variant="ghost"
-              className={size === "sm" ? "h-7 px-2 text-xs text-muted-foreground" : "text-muted-foreground"}
+              className="text-muted-foreground"
               onClick={() => setConfirmCancel(true)}
             >
-              <Undo2 className="size-3.5 mr-1" />
+              <Undo2 className="size-3.5" />
               취소
             </Button>
           )}
         </>
       ) : (
-        <Button size={btnSize} variant="outline" className={size === "sm" ? "h-7 px-2 text-xs" : ""} disabled={isPending} onClick={pass}>
-          {isPending ? <Loader2 className="size-3.5 mr-1 animate-spin" /> : <GraduationCap className="size-3.5 mr-1" />}
+        <Button size={btnSize} variant="outline" disabled={isPending} onClick={pass}>
+          {isPending ? <Loader2 className="size-3.5 animate-spin" /> : <GraduationCap className="size-3.5" />}
           {size === "lg" ? "AR 퀴즈 통과 체크" : "AR 통과"}
         </Button>
       )}
-      {msg && <span className={cn("text-xs", msg.type === "error" ? "text-destructive" : "text-muted-foreground")}>{msg.text}</span>}
+      {msg && <span className={cn("text-xs", msg.type === "error" ? "font-semibold text-ink-danger" : "text-muted-foreground")}>{msg.text}</span>}
     </span>
   );
 }
@@ -165,12 +165,12 @@ export function ReturnArPass({ barcode }: { barcode: string }) {
     .join(" · ");
 
   return (
-    <div className="rounded-lg border bg-background p-4 space-y-2">
-      <div className="flex items-center gap-2 text-sm font-medium">
-        <GraduationCap className="size-4 text-primary" />
+    <div className="sheet space-y-2 p-4">
+      <div className="flex items-center gap-2 text-sm font-bold">
+        <GraduationCap className="size-4" />
         AR 퀴즈
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {target.user_name} 학생이 이 책의 AR 퀴즈를 통과했으면 체크하세요.
         {info && ` (${info})`}
       </p>

@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +16,6 @@ import {
   FileText,
   HelpCircle,
   Loader2,
-  ChevronLeft,
   Candy,
   X,
   Sparkles,
@@ -27,6 +25,9 @@ import { getMyRentals } from "@/app/actions/rentals";
 import { getQuizzesByBook, submitQuizAnswer } from "@/app/actions/quizzes";
 import { createBookReport } from "@/app/actions/book-reports";
 import { uploadReportImage } from "@/lib/storage";
+import { BookCover, SubHeader } from "../../_parts/ui";
+
+const COVER = "h-[clamp(5.7rem,13vw,8rem)] w-[clamp(4rem,9vw,5.6rem)]";
 
 type PastRental = {
   id: string;
@@ -184,80 +185,76 @@ export default function MyReturnedPage() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <header className="shrink-0 border-b bg-background px-[3vw] py-[1.5vh] flex items-center gap-3">
-        <button onClick={() => router.back()} className="p-1">
-          <ChevronLeft className="size-[clamp(1.3rem,3vw,1.6rem)]" />
-        </button>
-        <h1 className="text-[clamp(1.3rem,3vw,1.8rem)] font-bold">반납완료 도서</h1>
-        <Badge variant="secondary" className="text-[clamp(0.85rem,1.8vw,1.05rem)]">
+      <SubHeader title="반납완료 도서" onBack={() => router.back()}>
+        <Badge variant="secondary" className="ml-2 h-auto px-2.5 py-0.5 text-[clamp(0.9rem,1.8vw,1.05rem)]">
           {rentals.length}권
         </Badge>
-      </header>
+      </SubHeader>
 
-      <main className="flex-1 overflow-y-auto px-[3vw] py-[1.5vh] space-y-[1vh]">
+      <main className="flex-1 space-y-[1.2vh] overflow-y-auto px-[clamp(1rem,3vw,2rem)] py-[1.5vh]">
         {isLoading && rentals.length === 0 ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="size-8 animate-spin text-muted-foreground" />
           </div>
         ) : rentals.length === 0 ? (
-          <p className="text-[clamp(1.1rem,2.5vw,1.4rem)] text-muted-foreground text-center py-16">
-            반납 이력이 없습니다
-          </p>
+          <div className="empty mt-[2vh] py-[7vh]">
+            <BookOpen className="size-10" strokeWidth={1.5} />
+            <p className="text-[clamp(1.1rem,2.5vw,1.4rem)] font-semibold text-foreground">
+              반납 이력이 없습니다
+            </p>
+          </div>
         ) : (
           <>
             {reportSuccess && (
-              <div className="rounded-lg bg-yellow-100 dark:bg-yellow-900/30 border border-yellow-400/50 px-4 py-3 flex items-center gap-2">
-                <Candy className="size-[clamp(1.1rem,2.5vw,1.4rem)] text-yellow-600 shrink-0" />
-                <p className="text-[clamp(0.95rem,2vw,1.2rem)] text-yellow-700 dark:text-yellow-400 font-medium">
-                  독서록 작성 완료! <span className="font-bold">+10 젤리</span> 획득!
+              <div className="tone-ok flex items-center gap-3 rounded-[14px] border-[1.5px] px-4 py-3">
+                <Candy className="size-[clamp(1.4rem,3vw,1.75rem)] shrink-0" />
+                <p className="text-[clamp(1.05rem,2.2vw,1.25rem)] font-semibold">
+                  독서록 작성 완료! <span className="font-extrabold">+10 젤리</span> 획득!
                 </p>
               </div>
             )}
             {rentals.some((r) => !r.has_report) && !reportSuccess && (
-              <div className="rounded-lg bg-primary/5 border border-primary/20 px-4 py-3 flex items-center gap-2">
-                <Candy className="size-[clamp(1rem,2.2vw,1.3rem)] text-yellow-500 shrink-0" />
-                <p className="text-[clamp(0.85rem,1.8vw,1.05rem)] text-muted-foreground">
-                  독서록을 쓰면 <span className="font-semibold text-yellow-600">+10 젤리</span>를 받을 수 있어요!
+              <div className="flex items-center gap-2.5 rounded-[14px] border border-line bg-brand-soft px-4 py-3 text-black">
+                <Candy className="size-[clamp(1.2rem,2.5vw,1.5rem)] shrink-0" />
+                <p className="text-[clamp(0.95rem,2vw,1.15rem)]">
+                  독서록을 쓰면 <span className="font-extrabold">+10 젤리</span>를 받을 수 있어요!
                 </p>
               </div>
             )}
             {rentals.map((rental) => (
-              <Card key={rental.id}>
-                <CardContent className="p-[clamp(0.75rem,1.5vw,1.25rem)] space-y-[0.8vh]">
-                  <div
-                    className="flex gap-[clamp(0.6rem,1.5vw,1rem)] cursor-pointer"
-                    onClick={() => router.push(`/books/${rental.book.id}`)}
-                  >
-                    {rental.book.cover_image ? (
-                      <img src={rental.book.cover_image} alt={rental.book.title} className="w-[clamp(3.5rem,8vw,5rem)] h-[clamp(5rem,11vw,7rem)] object-cover rounded shrink-0" />
-                    ) : (
-                      <div className="w-[clamp(3.5rem,8vw,5rem)] h-[clamp(5rem,11vw,7rem)] bg-muted rounded shrink-0 flex items-center justify-center">
-                        <BookOpen className="size-[clamp(1.5rem,3.5vw,2rem)] text-muted-foreground" />
-                      </div>
-                    )}
-                    <div className="flex flex-col gap-[0.3vh] min-w-0 flex-1">
-                      <p className="text-[clamp(1.05rem,2.3vw,1.3rem)] font-semibold leading-tight line-clamp-2">{rental.book.title}</p>
-                      <p className="text-[clamp(0.9rem,2vw,1.1rem)] text-muted-foreground truncate">{rental.book.author}</p>
-                      <div className="flex items-center gap-2 mt-auto">
-                        <Badge variant="outline" className="text-[clamp(0.8rem,1.7vw,1rem)] px-2.5 py-0.5">반납 완료</Badge>
-                        <span className="text-[clamp(0.8rem,1.7vw,0.95rem)] text-muted-foreground">{formatShortDate(rental.returned_at)}</span>
-                      </div>
+              <div key={rental.id} className="sheet space-y-[1.2vh] p-[clamp(0.9rem,2vw,1.25rem)]">
+                <div
+                  className="flex cursor-pointer gap-[clamp(0.8rem,2vw,1.2rem)]"
+                  onClick={() => router.push(`/books/${rental.book.id}`)}
+                >
+                  <BookCover src={rental.book.cover_image} alt={rental.book.title} className={COVER} />
+                  <div className="flex min-w-0 flex-1 flex-col gap-[0.4vh]">
+                    <p className="line-clamp-2 text-[clamp(1.1rem,2.4vw,1.4rem)] font-bold leading-snug tracking-[-0.02em]">{rental.book.title}</p>
+                    <p className="truncate text-[clamp(0.95rem,2vw,1.15rem)] text-muted-foreground">{rental.book.author}</p>
+                    <div className="mt-auto flex items-center gap-2">
+                      <Badge variant="success" className="h-auto px-2.5 py-0.5 text-[clamp(0.85rem,1.7vw,1rem)]">반납 완료</Badge>
+                      <span className="text-[clamp(0.9rem,1.8vw,1rem)] text-muted-foreground">{formatShortDate(rental.returned_at)}</span>
                     </div>
                   </div>
-                  <div className="flex gap-3 pt-1">
-                    {rental.has_quiz && (
-                      <Button variant="outline" className="h-[clamp(2.8rem,5.5vh,3.5rem)] flex-1 text-[clamp(0.95rem,2vw,1.2rem)] gap-1.5" onClick={() => openQuiz(rental.book.id)}>
-                        <HelpCircle className="size-[clamp(1rem,2.2vw,1.3rem)]" />
-                        퀴즈 풀기
-                      </Button>
-                    )}
-                    <Button variant="outline" className="h-[clamp(2.8rem,5.5vh,3.5rem)] flex-1 text-[clamp(0.95rem,2vw,1.2rem)] gap-1.5" onClick={() => openReport(rental)} disabled={rental.has_report}>
-                      <FileText className="size-[clamp(1rem,2.2vw,1.3rem)]" />
-                      {rental.has_report ? "작성 완료" : "독서록 쓰기"}
+                </div>
+                <div className="flex gap-2">
+                  {rental.has_quiz && (
+                    <Button variant="outline" className="h-[clamp(3rem,6vh,3.6rem)] flex-1 gap-1.5 text-[clamp(1rem,2.1vw,1.2rem)] font-semibold" onClick={() => openQuiz(rental.book.id)}>
+                      <HelpCircle className="size-[clamp(1.1rem,2.2vw,1.3rem)]" />
+                      퀴즈 풀기
                     </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                  )}
+                  <Button
+                    variant={rental.has_report ? "outline" : "default"}
+                    className="h-[clamp(3rem,6vh,3.6rem)] flex-1 gap-1.5 text-[clamp(1rem,2.1vw,1.2rem)] font-semibold"
+                    onClick={() => openReport(rental)}
+                    disabled={rental.has_report}
+                  >
+                    <FileText className="size-[clamp(1.1rem,2.2vw,1.3rem)]" />
+                    {rental.has_report ? "작성 완료" : "독서록 쓰기"}
+                  </Button>
+                </div>
+              </div>
             ))}
           </>
         )}
@@ -265,47 +262,47 @@ export default function MyReturnedPage() {
 
       {/* 독서록 작성 전용 풀스크린 에디터 */}
       {reportTarget && (
-        <div className="fixed inset-0 z-[150] bg-background flex flex-col">
-          <header className="shrink-0 border-b bg-background px-[3vw] py-[1.5vh] flex items-center gap-3">
-            <button onClick={closeReport} className="p-1" aria-label="닫기">
-              <X className="size-[clamp(1.3rem,3vw,1.6rem)]" />
-            </button>
-            <h1 className="text-[clamp(1.3rem,3vw,1.8rem)] font-bold flex-1">독서록 쓰기</h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 dark:bg-yellow-900/30 px-3 py-1 text-[clamp(0.8rem,1.7vw,1rem)] font-semibold text-yellow-700 dark:text-yellow-400">
-              <Candy className="size-[clamp(0.9rem,2vw,1.2rem)]" />
+        <div className="fixed inset-0 z-[150] flex flex-col bg-background">
+          <SubHeader
+            title="독서록 쓰기"
+            onBack={closeReport}
+            backLabel="닫기"
+            backIcon={<X className="size-[clamp(1.5rem,3vw,1.8rem)]" />}
+          >
+            <span className="tone-brand ml-auto mr-2 inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[clamp(0.9rem,1.8vw,1.05rem)] font-bold">
+              <Candy className="size-[clamp(1rem,2vw,1.2rem)]" />
               +10 젤리
             </span>
-          </header>
+          </SubHeader>
 
-          <div className="flex flex-1 flex-col overflow-hidden px-[3vw] py-[1.5vh] gap-[1.2vh]">
+          <div className="flex flex-1 flex-col gap-[1.4vh] overflow-hidden px-[clamp(1rem,3vw,2rem)] py-[1.5vh]">
             {/* 도서 정보 */}
-            <div className="shrink-0 flex gap-[clamp(0.6rem,1.5vw,1rem)] items-center">
-              {reportTarget.book.cover_image ? (
-                <img src={reportTarget.book.cover_image} alt={reportTarget.book.title} className="w-[clamp(3rem,7vw,4.5rem)] h-[clamp(4.3rem,10vw,6.3rem)] object-cover rounded shrink-0" />
-              ) : (
-                <div className="w-[clamp(3rem,7vw,4.5rem)] h-[clamp(4.3rem,10vw,6.3rem)] bg-muted rounded shrink-0 flex items-center justify-center">
-                  <BookOpen className="size-[clamp(1.3rem,3vw,1.8rem)] text-muted-foreground" />
-                </div>
-              )}
+            <div className="flex shrink-0 items-center gap-[clamp(0.7rem,1.8vw,1.1rem)]">
+              <BookCover
+                src={reportTarget.book.cover_image}
+                alt={reportTarget.book.title}
+                className="h-[clamp(4.3rem,10vw,6.3rem)] w-[clamp(3rem,7vw,4.5rem)]"
+                iconClassName="size-[clamp(1.3rem,3vw,1.8rem)]"
+              />
               <div className="min-w-0 flex-1">
-                <p className="text-[clamp(1.1rem,2.4vw,1.4rem)] font-bold leading-tight line-clamp-2">{reportTarget.book.title}</p>
-                <p className="text-[clamp(0.9rem,2vw,1.1rem)] text-muted-foreground truncate">{reportTarget.book.author}</p>
+                <p className="line-clamp-2 text-[clamp(1.15rem,2.5vw,1.45rem)] font-extrabold leading-tight tracking-[-0.03em]">{reportTarget.book.title}</p>
+                <p className="truncate text-[clamp(0.95rem,2vw,1.15rem)] text-muted-foreground">{reportTarget.book.author}</p>
               </div>
             </div>
 
             {/* 별점 */}
             <div className="shrink-0">
-              <label className="text-[clamp(0.9rem,2vw,1.1rem)] font-medium mb-1.5 block">이 책, 별점을 준다면?</label>
+              <label className="field-label text-[clamp(0.95rem,2vw,1.15rem)]">이 책, 별점을 준다면?</label>
               <div className="flex gap-2">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
                     type="button"
                     onClick={() => setReportRating(star)}
-                    className={`h-[clamp(2.8rem,6vh,3.6rem)] flex-1 rounded-xl border text-[clamp(1.4rem,3.2vw,2rem)] leading-none transition-colors ${
+                    className={`h-[clamp(3rem,6.5vh,3.8rem)] flex-1 rounded-2xl border border-line text-[clamp(1.5rem,3.4vw,2.1rem)] leading-none transition-colors ${
                       reportRating >= star
-                        ? "bg-yellow-400/20 border-yellow-400 text-yellow-500"
-                        : "border-input text-muted-foreground/40"
+                        ? "bg-brand text-brand-foreground"
+                        : "bg-card text-muted-foreground"
                     }`}
                     aria-label={`${star}점`}
                   >
@@ -317,9 +314,9 @@ export default function MyReturnedPage() {
 
             {/* 노트 사진 (키보드가 어려운 아이는 노트에 쓰고 사진으로) */}
             <div className="shrink-0">
-              <label className="text-[clamp(0.9rem,2vw,1.1rem)] font-medium mb-1.5 block">
+              <label className="field-label mb-0 text-[clamp(0.95rem,2vw,1.15rem)]">
                 노트에 썼다면 사진으로 올려요
-                <span className="ml-1.5 text-[clamp(0.75rem,1.6vw,0.95rem)] font-normal text-muted-foreground">
+                <span className="ml-1.5 text-[clamp(0.85rem,1.7vw,1rem)] font-normal text-muted-foreground">
                   최대 {MAX_REPORT_IMAGES}장
                 </span>
               </label>
@@ -331,18 +328,18 @@ export default function MyReturnedPage() {
                 className="hidden"
                 onChange={handleImageSelect}
               />
-              <div className="flex gap-2 overflow-x-auto pt-2 pr-2">
+              <div className="flex gap-2 overflow-x-auto pr-2 pt-2.5">
                 {reportImages.map((url, i) => (
                   <div key={url} className="relative shrink-0">
                     <img
                       src={url}
                       alt={`독서록 사진 ${i + 1}`}
-                      className="size-[clamp(4.5rem,11vh,6.5rem)] rounded-xl border object-cover"
+                      className="size-[clamp(4.5rem,11vh,6.5rem)] rounded-xl border border-line object-cover"
                     />
                     <button
                       type="button"
                       onClick={() => removeImage(url)}
-                      className="absolute -right-1.5 -top-1.5 flex size-7 items-center justify-center rounded-full bg-foreground/80 text-background"
+                      className="absolute -right-1.5 -top-1.5 flex size-8 items-center justify-center rounded-full border border-line bg-primary text-primary-foreground"
                       aria-label={`사진 ${i + 1} 빼기`}
                     >
                       <X className="size-4" />
@@ -352,7 +349,7 @@ export default function MyReturnedPage() {
                 {Array.from({ length: uploadingCount }).map((_, i) => (
                   <div
                     key={`uploading-${i}`}
-                    className="flex size-[clamp(4.5rem,11vh,6.5rem)] shrink-0 items-center justify-center rounded-xl border bg-muted"
+                    className="flex size-[clamp(4.5rem,11vh,6.5rem)] shrink-0 items-center justify-center rounded-xl border border-panel-border bg-secondary"
                   >
                     <Loader2 className="size-6 animate-spin text-muted-foreground" />
                   </div>
@@ -361,10 +358,10 @@ export default function MyReturnedPage() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex size-[clamp(4.5rem,11vh,6.5rem)] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 text-primary"
+                    className="flex size-[clamp(4.5rem,11vh,6.5rem)] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-line bg-card active:bg-accent"
                   >
-                    <Camera className="size-[clamp(1.4rem,3vw,1.8rem)]" />
-                    <span className="text-[clamp(0.75rem,1.6vw,0.95rem)] font-medium">사진 올리기</span>
+                    <Camera className="size-[clamp(1.5rem,3vw,1.9rem)]" strokeWidth={1.75} />
+                    <span className="text-[clamp(0.8rem,1.6vw,0.95rem)] font-semibold">사진 올리기</span>
                   </button>
                 )}
               </div>
@@ -372,8 +369,8 @@ export default function MyReturnedPage() {
 
             {/* 작성 가이드 힌트 */}
             <div className="shrink-0">
-              <p className="flex items-center gap-1 text-[clamp(0.8rem,1.7vw,1rem)] text-muted-foreground mb-1.5">
-                <Sparkles className="size-[clamp(0.9rem,1.9vw,1.15rem)] text-yellow-500" />
+              <p className="mb-1.5 flex items-center gap-1 text-[clamp(0.9rem,1.8vw,1.05rem)] text-muted-foreground">
+                <Sparkles className="size-[clamp(1rem,2vw,1.2rem)] text-foreground" />
                 무엇을 쓸지 막막하다면, 눌러서 시작해보세요
               </p>
               <div className="flex flex-wrap gap-2">
@@ -382,7 +379,7 @@ export default function MyReturnedPage() {
                     key={hint}
                     type="button"
                     onClick={() => insertHint(hint)}
-                    className="rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-[clamp(0.8rem,1.7vw,1rem)] text-primary hover:bg-primary/10 transition-colors"
+                    className="chip text-[clamp(0.9rem,1.8vw,1.05rem)] active:bg-accent"
                   >
                     {hint}
                   </button>
@@ -391,7 +388,7 @@ export default function MyReturnedPage() {
             </div>
 
             {/* 감상문 (남는 공간 전부 차지) */}
-            <div className="flex flex-1 flex-col min-h-0">
+            <div className="flex min-h-0 flex-1 flex-col">
               <textarea
                 placeholder={
                   hasImages
@@ -401,31 +398,31 @@ export default function MyReturnedPage() {
                 value={reportText}
                 onChange={(e) => setReportText(e.target.value)}
                 maxLength={2000}
-                className="flex-1 min-h-0 w-full rounded-xl border border-input bg-background px-4 py-3 text-[clamp(1rem,2.1vw,1.25rem)] leading-relaxed ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
+                className="min-h-0 w-full flex-1 resize-none rounded-lg border border-input bg-card px-4 py-3 text-[clamp(1.05rem,2.2vw,1.3rem)] leading-relaxed outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-brand"
               />
-              <div className="flex items-center justify-between mt-1">
-                <span className={`text-[clamp(0.75rem,1.6vw,0.95rem)] ${hasImages || reportText.trim().length >= 10 ? "text-muted-foreground" : "text-primary"}`}>
+              <div className="mt-1 flex items-center justify-between">
+                <span className={`text-[clamp(0.85rem,1.7vw,1rem)] ${hasImages || reportText.trim().length >= 10 ? "text-muted-foreground" : "font-semibold text-foreground"}`}>
                   {hasImages
                     ? `사진 ${reportImages.length}장 · 글 ${reportText.length}자`
                     : reportText.trim().length < 10
                       ? `최소 10자 (현재 ${reportText.trim().length}자) 또는 사진`
                       : `${reportText.length}자`}
                 </span>
-                <span className="text-[clamp(0.75rem,1.6vw,0.95rem)] text-muted-foreground">{reportText.length}/2000</span>
+                <span className="text-[clamp(0.85rem,1.7vw,1rem)] tabular-nums text-muted-foreground">{reportText.length}/2000</span>
               </div>
             </div>
 
             {reportError && (
-              <div className="shrink-0 rounded-lg bg-destructive/10 px-3 py-2">
-                <p className="text-[clamp(0.85rem,1.8vw,1rem)] text-destructive">{reportError}</p>
+              <div className="tone-danger shrink-0 rounded-lg px-3 py-2">
+                <p className="text-[clamp(0.95rem,1.9vw,1.1rem)] font-semibold">{reportError}</p>
               </div>
             )}
           </div>
 
           {/* 하단 고정 등록 버튼 */}
-          <div className="shrink-0 border-t bg-background px-[3vw] py-[1.2vh]">
+          <div className="shrink-0 border-t border-line bg-background px-[clamp(1rem,3vw,2rem)] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <Button
-              className="w-full h-[clamp(3rem,6vh,3.8rem)] text-[clamp(1.05rem,2.3vw,1.35rem)] gap-2"
+              className="h-[clamp(3.5rem,7vh,4.25rem)] w-full gap-2 text-[clamp(1.15rem,2.5vw,1.45rem)] font-bold"
               disabled={!reportValid || isReportLoading}
               onClick={handleReportSubmit}
             >
@@ -442,39 +439,53 @@ export default function MyReturnedPage() {
           <DialogHeader>
             <DialogTitle className="text-[clamp(1.2rem,3vw,1.6rem)]">독서 퀴즈</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 mt-2">
+          <div className="mt-2 space-y-4">
             {isQuizLoading && quizzes.length === 0 ? (
               <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin" /></div>
             ) : quizzes.length === 0 ? (
-              <p className="text-[clamp(1rem,2.2vw,1.3rem)] text-muted-foreground text-center py-8">등록된 퀴즈가 없습니다</p>
+              <p className="py-8 text-center text-[clamp(1rem,2.2vw,1.3rem)] text-muted-foreground">등록된 퀴즈가 없습니다</p>
             ) : currentQuiz ? (
               <>
-                {quizzes.length > 1 && <p className="text-[clamp(0.8rem,1.8vw,1rem)] text-muted-foreground">{currentQuizIdx + 1} / {quizzes.length}</p>}
-                <p className="text-[clamp(1rem,2.2vw,1.3rem)] font-medium">{currentQuiz.question}</p>
+                {quizzes.length > 1 && <p className="num text-[clamp(1rem,2vw,1.2rem)] text-muted-foreground">{currentQuizIdx + 1} / {quizzes.length}</p>}
+                <p className="text-[clamp(1.1rem,2.4vw,1.4rem)] font-bold leading-snug">{currentQuiz.question}</p>
                 {currentQuiz.is_solved ? (
-                  <p className="text-[clamp(1rem,2.2vw,1.3rem)] text-muted-foreground text-center py-4">이미 풀었던 퀴즈입니다</p>
+                  <p className="panel px-4 py-4 text-center text-[clamp(1rem,2.2vw,1.3rem)] text-muted-foreground">이미 풀었던 퀴즈입니다</p>
                 ) : (
                   <div className="space-y-2">
-                    {currentQuiz.options.map((option, i) => (
-                      <Button
-                        key={i}
-                        variant={quizAnswer === null ? "outline" : quizResult ? (i === quizResult.correct_answer ? "default" : quizAnswer === i ? "destructive" : "outline") : quizAnswer === i ? "secondary" : "outline"}
-                        className="w-full h-[clamp(3rem,6vh,4rem)] text-[clamp(1rem,2.2vw,1.3rem)] justify-start px-4"
-                        onClick={() => handleQuizSubmit(currentQuiz.id, i)}
-                        disabled={quizAnswer !== null}
-                      >
-                        {i + 1}. {option}
-                      </Button>
-                    ))}
+                    {currentQuiz.options.map((option, i) => {
+                      // 정답 = 세이지, 고른 오답 = 분홍, 고르는 중 = 연한 강조색
+                      const state = quizAnswer === null ? "idle" : quizResult ? (i === quizResult.correct_answer ? "correct" : quizAnswer === i ? "wrong" : "idle") : quizAnswer === i ? "picked" : "idle";
+                      return (
+                        <Button
+                          key={i}
+                          variant="outline"
+                          className={`h-auto min-h-[clamp(3.25rem,6.5vh,4rem)] w-full justify-start whitespace-normal rounded-2xl px-4 py-2 text-left text-[clamp(1.05rem,2.2vw,1.3rem)] disabled:opacity-100 ${
+                            state === "correct"
+                              ? "bg-pastel-sage font-bold text-black"
+                              : state === "wrong"
+                                ? "bg-pastel-pink font-bold text-black"
+                                : state === "picked"
+                                  ? "bg-accent text-accent-foreground"
+                                  : quizAnswer !== null
+                                    ? "text-muted-foreground"
+                                    : ""
+                          }`}
+                          onClick={() => handleQuizSubmit(currentQuiz.id, i)}
+                          disabled={quizAnswer !== null}
+                        >
+                          {i + 1}. {option}
+                        </Button>
+                      );
+                    })}
                   </div>
                 )}
                 {quizResult && (
-                  <p className={`text-[clamp(1rem,2.2vw,1.3rem)] font-semibold text-center ${quizResult.is_correct ? "text-green-600" : "text-destructive"}`}>
+                  <p className={`rounded-[14px] py-3 text-center text-[clamp(1.1rem,2.4vw,1.4rem)] font-extrabold ${quizResult.is_correct ? "tone-ok" : "tone-danger"}`}>
                     {quizResult.is_correct ? "정답입니다!" : "오답입니다."}
                   </p>
                 )}
                 {quizzes.length > 1 && (quizResult || currentQuiz.is_solved) && currentQuizIdx < quizzes.length - 1 && (
-                  <Button variant="outline" className="w-full h-[clamp(2.8rem,5vh,3.5rem)] text-[clamp(1rem,2.2vw,1.3rem)]" onClick={() => { setCurrentQuizIdx((i) => i + 1); setQuizAnswer(null); setQuizResult(null); }}>
+                  <Button className="h-[clamp(3rem,6vh,3.6rem)] w-full text-[clamp(1.05rem,2.2vw,1.3rem)] font-semibold" onClick={() => { setCurrentQuizIdx((i) => i + 1); setQuizAnswer(null); setQuizResult(null); }}>
                     다음 문제
                   </Button>
                 )}

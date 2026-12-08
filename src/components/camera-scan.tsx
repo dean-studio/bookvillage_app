@@ -100,7 +100,7 @@ export function CameraScan({
   const outcome = shown?.outcome ?? null;
 
   return (
-    <div className="rounded-xl border overflow-hidden bg-black">
+    <div className="rounded-[14px] border border-line overflow-hidden bg-black">
       {cameraError ? (
         <div className="bg-background p-6 text-center space-y-3">
           <CameraOff className="size-10 mx-auto text-muted-foreground" />
@@ -114,19 +114,19 @@ export function CameraScan({
 
           {shown && (
             <div className="absolute inset-0 bg-black/70 flex items-end sm:items-center justify-center p-3">
-              <div className="w-full max-w-md rounded-2xl bg-background p-4 space-y-3 shadow-xl">
+              <div className="w-full max-w-md rounded-2xl border border-line bg-card p-4 space-y-3">
                 {!outcome ? (
                   <div className="flex items-center justify-center gap-2 py-6">
-                    <Loader2 className="size-6 animate-spin text-primary" />
+                    <Loader2 className="size-6 animate-spin text-foreground" />
                     <span className="font-mono">{shown.barcode}</span>
                   </div>
                 ) : (
                   <>
                     <div className="flex items-start gap-2">
                       {outcome.tone === "ok" ? (
-                        <CheckCircle2 className="size-6 text-green-600 shrink-0" />
+                        <CheckCircle2 className="size-6 text-ink-ok shrink-0" />
                       ) : outcome.tone === "info" ? (
-                        <Info className="size-6 text-sky-600 shrink-0" />
+                        <Info className="size-6 text-ink-info shrink-0" />
                       ) : (
                         <AlertTriangle className="size-6 text-destructive shrink-0" />
                       )}

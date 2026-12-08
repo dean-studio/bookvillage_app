@@ -3,14 +3,9 @@
 import { useState, useEffect, useTransition } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/ui/pager";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { FileText, Loader2, Search, Star, ChevronLeft, ChevronRight } from "lucide-react";
+import { FileText, Loader2, Search, Star } from "lucide-react";
 import { getAllBookReports } from "@/app/actions/book-reports";
 import { ReportImages } from "@/components/report-images";
 
@@ -60,101 +55,88 @@ export default function AdminReportsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="size-5" />
-            독서록
-            <Badge variant="secondary" className="ml-1">{totalCount}건</Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* 검색 */}
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-              <Input
-                placeholder="도서명, 저자, 작성자 이름, 동호수 검색"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="pl-10"
-              />
-            </div>
-            <Button onClick={handleSearch} disabled={isLoading} className="px-6">
-              {isLoading ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Search className="size-4 mr-2" />}
-              검색
-            </Button>
-          </div>
+    <div>
+      <div className="page-head">
+        <div className="flex items-center gap-3">
+          <h1 className="page-title">독서록</h1>
+          <Badge variant="secondary">{totalCount}건</Badge>
+        </div>
+      </div>
 
-          {isLoading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="size-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : rows.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">
+      <div className="max-w-5xl space-y-6">
+        {/* 검색 */}
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="도서명, 저자, 작성자 이름, 동호수 검색"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+              className="pl-10"
+            />
+          </div>
+          <Button onClick={handleSearch} disabled={isLoading} className="shrink-0">
+            {isLoading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+            검색
+          </Button>
+        </div>
+
+        {isLoading ? (
+          <div className="flex justify-center py-12">
+            <Loader2 className="size-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="empty">
+            <FileText className="size-8" strokeWidth={1.5} />
+            <p className="font-semibold text-foreground">
               {query ? "검색 결과가 없습니다." : "작성된 독서록이 없습니다."}
             </p>
-          ) : (
-            <>
-              <div className="space-y-3">
-                {rows.map((r) => (
-                  <div key={r.id} className="border rounded-lg p-4 space-y-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-semibold truncate">{r.book_title}</p>
-                        {r.book_author && (
-                          <p className="text-sm text-muted-foreground truncate">{r.book_author}</p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-0.5 shrink-0">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star
-                            key={i}
-                            className={`size-4 ${i < r.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"}`}
-                          />
-                        ))}
-                      </div>
+          </div>
+        ) : (
+          <>
+            <div className="sheet px-4 sm:px-5">
+              {rows.map((r) => (
+                <article key={r.id} className="space-y-2 border-b border-hairline py-4 last:border-b-0">
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                    <div className="min-w-0">
+                      <p className="truncate text-[1.05rem] font-bold tracking-[-0.02em]">{r.book_title}</p>
+                      {r.book_author && (
+                        <p className="truncate text-sm text-muted-foreground">{r.book_author}</p>
+                      )}
                     </div>
-                    <ReportImages urls={r.image_urls} />
-                    {r.review && <p className="text-sm leading-relaxed whitespace-pre-wrap">{r.review}</p>}
-                    <div className="flex items-center justify-between text-xs text-muted-foreground pt-1 border-t">
-                      <span>{r.user_name} · {r.user_dong_ho}</span>
-                      <span>{formatDate(r.created_at)}</span>
+                    <div className="flex shrink-0 items-center gap-0.5" aria-label={`별점 ${r.rating}점`}>
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`size-4 ${i < r.rating ? "fill-brand" : "text-panel-border"}`}
+                        />
+                      ))}
                     </div>
                   </div>
-                ))}
-              </div>
+                  <ReportImages urls={r.image_urls} />
+                  {r.review && <p className="text-sm leading-relaxed whitespace-pre-wrap">{r.review}</p>}
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span className="font-semibold text-foreground">{r.user_name} <span className="font-normal text-muted-foreground">· {r.user_dong_ho}</span></span>
+                    <span className="shrink-0 tabular-nums">{formatDate(r.created_at)}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
 
-              {/* 페이지네이션 */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 pt-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => goPage(page - 1)}
-                    disabled={page <= 1 || isLoading}
-                  >
-                    <ChevronLeft className="size-4" />
-                  </Button>
-                  <span className="text-sm text-muted-foreground px-2">
-                    {page} / {totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => goPage(page + 1)}
-                    disabled={page >= totalPages || isLoading}
-                  >
-                    <ChevronRight className="size-4" />
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+            {/* 페이지네이션 */}
+            {totalPages > 1 && (
+              <Pager
+                page={page}
+                totalPages={totalPages}
+                onPrev={() => goPage(page - 1)}
+                onNext={() => goPage(page + 1)}
+                busy={isLoading}
+              />
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

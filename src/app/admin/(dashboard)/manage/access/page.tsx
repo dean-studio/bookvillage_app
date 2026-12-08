@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Loader2, QrCode, Smartphone, UserPlus, ScanBarcode, Users, X, Plus, Check, Tablet, MonitorSmartphone } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { QrCode, Smartphone, UserPlus, Users, X, Plus, Tablet, MonitorSmartphone, AlertTriangle } from "lucide-react";
 import { getLibrarySettings, updateLibrarySetting } from "@/app/actions/settings";
 import { parseGroups } from "@/lib/member-card";
 import { isKioskDevice, setKioskDevice } from "@/lib/kiosk";
+import { ChoiceTile, LoadingBlock, ManageHead, SaveNote } from "../_parts";
 
 type Option = { value: string; label: string; desc: string; icon: typeof QrCode };
 
@@ -41,37 +42,23 @@ function OptionCards({
   onSelect: (v: string) => void;
 }) {
   return (
-    <div className={`grid grid-cols-1 gap-3 ${options.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-      {options.map((o) => {
-        const selected = value === o.value;
-        return (
-          <button
-            key={o.value}
-            onClick={() => onSelect(o.value)}
-            disabled={disabled}
-            className={`relative flex items-start gap-3 rounded-xl border-2 p-4 text-left transition-all ${
-              selected ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
-            } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
-          >
-            <o.icon className={`size-7 shrink-0 ${selected ? "text-primary" : "text-muted-foreground"}`} />
-            <div className="min-w-0">
-              <p className={`font-bold ${selected ? "text-primary" : ""}`}>{o.label}</p>
-              <p className="text-sm text-muted-foreground">{o.desc}</p>
-            </div>
-            {selected && (
-              <div className="absolute top-2 right-2 rounded-full bg-primary p-0.5">
-                <Check className="size-3.5 text-primary-foreground" />
-              </div>
-            )}
-          </button>
-        );
-      })}
+    <div className={`grid grid-cols-1 gap-3 ${options.length === 3 ? "lg:grid-cols-3" : "sm:grid-cols-2"}`}>
+      {options.map((o) => (
+        <ChoiceTile
+          key={o.value}
+          selected={value === o.value}
+          disabled={disabled}
+          onClick={() => onSelect(o.value)}
+          icon={o.icon}
+          label={o.label}
+          desc={o.desc}
+        />
+      ))}
     </div>
   );
 }
 
 export default function AccessSettingsPage() {
-  const router = useRouter();
   const [loaded, setLoaded] = useState(false);
   const [loginMethod, setLoginMethod] = useState("pin");
   const [signupMode, setSignupMode] = useState("self");
@@ -163,35 +150,24 @@ export default function AccessSettingsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" onClick={() => router.push("/admin/manage")}>
-          <ArrowLeft className="size-4 mr-1" />
-          관리
-        </Button>
-        <h1 className="text-2xl font-bold">로그인·대출 방식</h1>
-        {saving && <Loader2 className="size-5 animate-spin text-muted-foreground" />}
-      </div>
-
-      {msg && (
-        <p className={`text-sm ${msg.type === "success" ? "text-green-600" : "text-destructive"}`}>{msg.text}</p>
-      )}
+    <div>
+      <ManageHead title="로그인·대출 방식" busy={!!saving}>
+        {msg && <SaveNote type={msg.type} text={msg.text} />}
+      </ManageHead>
 
       {!loaded ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="size-6 animate-spin text-muted-foreground" />
-        </div>
+        <LoadingBlock />
       ) : (
-        <>
+        <div className="max-w-5xl space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">로그인 방식</CardTitle>
+              <CardTitle>로그인 방식</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <OptionCards options={LOGIN_OPTIONS} value={loginMethod} disabled={!!saving} onSelect={handleLoginMethod} />
               {loginMethod === "qr" && (
-                <p className="text-sm text-muted-foreground">
-                  QR 카드는 <b>회원 목록 → 회원 추가</b>에서 발급하고 <b>카드 인쇄</b>로 출력하세요. 휴대폰은 로그인 화면의 <b>카메라로 카드 찍기</b>로 로그인하고, 리더기를 쓸 때는 QR을 읽는 2D 리더기가 필요합니다.
+                <p className="panel p-3 text-sm text-muted-foreground">
+                  QR 카드는 <b className="text-foreground">회원 목록 → 회원 추가</b>에서 발급하고 <b className="text-foreground">카드 인쇄</b>로 출력하세요. 휴대폰은 로그인 화면의 <b className="text-foreground">카메라로 카드 찍기</b>로 로그인하고, 리더기를 쓸 때는 QR을 읽는 2D 리더기가 필요합니다.
                 </p>
               )}
             </CardContent>
@@ -199,40 +175,42 @@ export default function AccessSettingsPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">회원 가입</CardTitle>
+              <CardTitle>회원 가입</CardTitle>
+              {loginMethod === "qr" && (
+                <CardDescription>QR 카드 방식에서는 관리자만 회원을 생성할 수 있습니다.</CardDescription>
+              )}
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent>
               <OptionCards
                 options={SIGNUP_OPTIONS}
                 value={signupMode}
                 disabled={!!saving || loginMethod === "qr"}
                 onSelect={handleSignupMode}
               />
-              {loginMethod === "qr" && (
-                <p className="text-sm text-muted-foreground">QR 카드 방식에서는 관리자만 회원을 생성할 수 있습니다.</p>
-              )}
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <ScanBarcode className="size-4" />
-                홈 화면 리더기 대출
-              </CardTitle>
+              <CardTitle>홈 화면 리더기 대출</CardTitle>
+              <CardDescription>
+                리더기 대기 화면: 회원카드 찍기 → 책 바코드 찍기 → 자동 대출. 일정 시간 입력이 없으면 자동으로 로그아웃됩니다.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                리더기 대기 화면: 회원카드 찍기 → 책 바코드 찍기 → 자동 대출. 일정 시간 입력이 없으면 자동으로 로그아웃됩니다.
-              </p>
               <OptionCards options={KIOSK_OPTIONS} value={kioskMode} disabled={!!saving} onSelect={handleKioskMode} />
               {kioskMode === "device" && (
-                <div className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="font-medium">
-                      이 기기: {thisDeviceKiosk ? <span className="text-primary">리더기 대기 화면으로 지정됨</span> : "지정 안 됨"}
+                <div className="panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2 font-semibold">
+                      이 기기:{" "}
+                      {thisDeviceKiosk ? (
+                        <Badge variant="success">리더기 대기 화면으로 지정됨</Badge>
+                      ) : (
+                        <Badge variant="muted">지정 안 됨</Badge>
+                      )}
                     </p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       도서관에 둘 태블릿에서 이 화면을 열고 지정하세요. 지정은 그 기기 브라우저에만 저장됩니다.
                     </p>
                   </div>
@@ -242,51 +220,61 @@ export default function AccessSettingsPage() {
                 </div>
               )}
               {kioskMode !== "off" && loginMethod !== "qr" && (
-                <p className="text-sm text-amber-600">홈 화면 리더기 대출은 QR 회원카드로 로그인합니다. 카드 회원을 먼저 등록하세요.</p>
+                <p className="tone-warn flex items-start gap-2 rounded-[14px] p-3 text-sm font-semibold">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                  홈 화면 리더기 대출은 QR 회원카드로 로그인합니다. 카드 회원을 먼저 등록하세요.
+                </p>
               )}
-              <div className="flex items-end gap-2">
-                <div className="space-y-1.5 w-40">
-                  <label className="text-sm font-medium">자동 종료 (초)</label>
+              <div className="flex flex-col gap-3 border-t border-hairline pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <label htmlFor="kiosk-logout-sec" className="font-semibold">
+                  자동 종료 (초)
+                </label>
+                <div className="flex items-center gap-2">
                   <Input
+                    id="kiosk-logout-sec"
                     type="number"
                     min={10}
                     max={300}
                     value={logoutSec}
                     onChange={(e) => setLogoutSec(e.target.value.replace(/[^0-9]/g, ""))}
+                    className="w-28 text-right tabular-nums"
                   />
+                  <Button variant="outline" onClick={saveLogoutSec} disabled={!!saving}>
+                    저장
+                  </Button>
                 </div>
-                <Button variant="outline" onClick={saveLogoutSec} disabled={!!saving}>
-                  저장
-                </Button>
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Users className="size-4" />
+              <CardTitle className="flex items-center gap-2">
                 반(그룹) 목록
+                <Badge variant="secondary">{groups.length}</Badge>
               </CardTitle>
+              <CardDescription>회원 추가 시 선택할 반 이름입니다. 예: 햇님반, 달님반</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">회원 추가 시 선택할 반 이름입니다. 예: 햇님반, 달님반</p>
+            <CardContent className="space-y-4">
               <div className="flex flex-wrap gap-2">
                 {groups.length === 0 && <span className="text-sm text-muted-foreground">등록된 반이 없습니다.</span>}
                 {groups.map((g) => (
-                  <span key={g} className="inline-flex items-center gap-1 rounded-full border bg-muted/40 pl-3 pr-1 py-1">
+                  <span
+                    key={g}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-card py-1 pr-1.5 pl-4 font-semibold"
+                  >
                     {g}
                     <button
                       onClick={() => saveGroups(groups.filter((x) => x !== g))}
-                      className="p-0.5 rounded-full hover:bg-background"
+                      className="icon-btn flex size-8 items-center justify-center rounded-full hover:bg-pastel-pink"
                       aria-label={`${g} 삭제`}
                     >
-                      <X className="size-4 text-muted-foreground" />
+                      <X className="size-4" />
                     </button>
                   </span>
                 ))}
               </div>
-              <div className="flex gap-2 max-w-sm">
+              <div className="flex max-w-sm gap-2">
                 <Input
                   placeholder="반 이름"
                   value={newGroup}
@@ -296,14 +284,14 @@ export default function AccessSettingsPage() {
                     if (e.key === "Enter" && !e.nativeEvent.isComposing) addGroup();
                   }}
                 />
-                <Button onClick={addGroup} disabled={!newGroup.trim() || !!saving}>
-                  <Plus className="size-4 mr-1" />
+                <Button onClick={addGroup} disabled={!newGroup.trim() || !!saving} className="shrink-0">
+                  <Plus className="size-4" />
                   추가
                 </Button>
               </div>
             </CardContent>
           </Card>
-        </>
+        </div>
       )}
     </div>
   );

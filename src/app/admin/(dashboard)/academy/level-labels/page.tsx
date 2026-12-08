@@ -8,8 +8,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import JsBarcode from "jsbarcode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, Loader2, Printer, Search, Tags, Trash2 } from "lucide-react";
+import { AlertCircle, AlertTriangle, Loader2, Printer, Search, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { getShelves } from "@/app/actions/shelves";
 import { getBooksForLevelLabels, type LevelLabelBook } from "@/app/actions/academy";
 import { AR_LEVEL_BANDS, arLevelBand } from "@/lib/ar";
@@ -139,141 +139,144 @@ function LevelLabelsView() {
   const skipCount = Math.min(Math.max(parseInt(skip, 10) || 0, 0), 55);
   const hasLabels = !!books && books.length > 0;
 
+  const selectCls =
+    "h-10 min-w-48 rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-brand";
+
   return (
     <div className="level-labels-root space-y-6">
       <style>{LABEL_CSS}</style>
 
-      <div className="flex items-center justify-between gap-2 print:hidden">
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Tags className="size-6" />
-          레벨 라벨 인쇄
-        </h1>
+      <div className="page-head !mb-0 print:hidden">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="page-title">레벨 라벨 인쇄</h1>
+          </div>
+          <p className="page-desc">책등용 AR 레벨 라벨</p>
+        </div>
         {hasLabels && (
           <Button onClick={() => window.print()}>
-            <Printer className="size-4 mr-1" />
+            <Printer className="size-4" />
             인쇄
           </Button>
         )}
       </div>
 
-      <Card className="print:hidden">
-        <CardHeader>
-          <CardTitle className="text-base">책등용 AR 레벨 라벨</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            AR 레벨이 입력된 책만 나옵니다. 인쇄하면 라벨 1개가 23.5×36mm 크기로, A4 한 장에 56개(8개 × 7줄)씩 나옵니다.
-            레벨대마다 색 띠가 달라 책장에서 레벨을 한눈에 볼 수 있습니다.
-          </p>
+      <div className="panel space-y-4 p-4 print:hidden">
+        <p className="text-sm text-muted-foreground">
+          AR 레벨이 입력된 책만 나옵니다. 인쇄하면 라벨 1개가 23.5×36mm 크기로, A4 한 장에 56개(8개 × 7줄)씩 나옵니다.
+          레벨대마다 색 띠가 달라 책장에서 레벨을 한눈에 볼 수 있습니다.
+        </p>
 
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">책장</label>
-              <select className="h-10 min-w-48 rounded-md border bg-background px-2 text-sm" value={shelf} onChange={(e) => setShelf(e.target.value)}>
-                <option value="">전체 책장</option>
-                {shelves.map((s) => (
-                  <option key={s.name} value={s.name}>
-                    {s.name} ({s.count}권)
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">레벨 범위</label>
-              <div className="flex items-center gap-1.5">
-                <Input className="h-10 w-20" inputMode="decimal" placeholder="0.0" value={minLevel} onChange={(e) => setMinLevel(e.target.value)} />
-                <span className="text-muted-foreground">~</span>
-                <Input className="h-10 w-20" inputMode="decimal" placeholder="13.9" value={maxLevel} onChange={(e) => setMaxLevel(e.target.value)} />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">라벨 아래 칸</label>
-              <div className="flex gap-1">
-                {(
-                  [
-                    ["title", "제목"],
-                    ["barcode", "바코드"],
-                    ["none", "없음"],
-                  ] as const
-                ).map(([v, label]) => (
-                  <Button key={v} size="sm" className="h-10" variant={bottom === v ? "default" : "outline"} onClick={() => setBottom(v)}>
-                    {label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">앞에서 비울 칸</label>
-              <Input className="h-10 w-20" inputMode="numeric" value={skip} onChange={(e) => setSkip(e.target.value.replace(/[^0-9]/g, ""))} />
-            </div>
-            <Button className="h-10" onClick={load} disabled={isLoading}>
-              {isLoading ? <Loader2 className="size-4 mr-1 animate-spin" /> : <Search className="size-4 mr-1" />}
-              불러오기
-            </Button>
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <div>
+            <label className="field-label">책장</label>
+            <select className={selectCls} value={shelf} onChange={(e) => setShelf(e.target.value)}>
+              <option value="">전체 책장</option>
+              {shelves.map((s) => (
+                <option key={s.name} value={s.name}>
+                  {s.name} ({s.count}권)
+                </option>
+              ))}
+            </select>
           </div>
+          <div>
+            <label className="field-label">레벨 범위</label>
+            <div className="flex items-center gap-1.5">
+              <Input className="w-20 tabular-nums" inputMode="decimal" placeholder="0.0" value={minLevel} onChange={(e) => setMinLevel(e.target.value)} />
+              <span className="text-muted-foreground">~</span>
+              <Input className="w-20 tabular-nums" inputMode="decimal" placeholder="13.9" value={maxLevel} onChange={(e) => setMaxLevel(e.target.value)} />
+            </div>
+          </div>
+          <div>
+            <label className="field-label">라벨 아래 칸</label>
+            <div className="flex gap-1.5">
+              {(
+                [
+                  ["title", "제목"],
+                  ["barcode", "바코드"],
+                  ["none", "없음"],
+                ] as const
+              ).map(([v, label]) => (
+                <button key={v} type="button" aria-pressed={bottom === v} className={cn("chip", bottom === v && "chip-on")} onClick={() => setBottom(v)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="field-label">앞에서 비울 칸</label>
+            <Input className="w-20 tabular-nums" inputMode="numeric" value={skip} onChange={(e) => setSkip(e.target.value.replace(/[^0-9]/g, ""))} />
+          </div>
+          <Button variant={hasLabels ? "outline" : "default"} onClick={load} disabled={isLoading}>
+            {isLoading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+            불러오기
+          </Button>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-muted-foreground mr-1">레벨대 고르기</span>
-            {AR_LEVEL_BANDS.map((b) => (
-              <button
-                key={b.key}
-                onClick={() => pickBand(b.min, b.max)}
-                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs hover:bg-muted"
-              >
-                <span className="inline-block size-3 rounded-sm border" style={{ background: b.color }} />
-                {b.label}
-              </button>
-            ))}
-            <button
-              onClick={() => {
-                setMinLevel("");
-                setMaxLevel("");
-              }}
-              className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted"
-            >
-              전체 레벨
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-panel-border pt-3">
+          <span className="mr-1 text-xs font-semibold text-muted-foreground">레벨대 고르기</span>
+          {AR_LEVEL_BANDS.map((b) => (
+            <button key={b.key} onClick={() => pickBand(b.min, b.max)} className="chip hover:bg-accent">
+              <span className="inline-block size-3 rounded-sm border border-line" style={{ background: b.color }} />
+              {b.label}
             </button>
-          </div>
+          ))}
+          <button
+            onClick={() => {
+              setMinLevel("");
+              setMaxLevel("");
+            }}
+            className="chip text-muted-foreground hover:bg-accent"
+          >
+            전체 레벨
+          </button>
+        </div>
 
-          {bottom === "barcode" && (
-            <p className="text-sm text-amber-700 dark:text-amber-400">
-              책등 라벨의 바코드는 번호 확인용입니다. 대출용 바코드는 &lsquo;바코드 생성&rsquo; 메뉴를 쓰세요.
-            </p>
-          )}
+        {bottom === "barcode" && (
+          <p className="tone-warn flex items-start gap-2 rounded-[14px] p-3 text-sm font-semibold">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            책등 라벨의 바코드는 번호 확인용입니다. 대출용 바코드는 &lsquo;바코드 생성&rsquo; 메뉴를 쓰세요.
+          </p>
+        )}
 
-          {error && (
-            <p className="flex items-center gap-1.5 text-sm text-destructive">
-              <AlertCircle className="size-4" />
-              {error}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+        {error && (
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-ink-danger">
+            <AlertCircle className="size-4" />
+            {error}
+          </p>
+        )}
+      </div>
 
       {books && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between print:hidden">
+          <div className="flex items-center justify-between gap-3 print:hidden">
             <div>
-              <p className="text-sm text-muted-foreground">
-                {books.length}권{truncated && " (2,000권까지만 불러왔습니다. 책장이나 레벨 범위를 좁혀 주세요)"}
+              <p className="font-semibold">
+                <span className="num text-2xl">{books.length}</span>권
+                <span className="text-sm font-normal text-muted-foreground">{truncated && " (2,000권까지만 불러왔습니다. 책장이나 레벨 범위를 좁혀 주세요)"}</span>
               </p>
-              {books.length > 0 && <p className="text-xs text-muted-foreground">테두리선을 따라 잘라 책등 아래쪽에 붙이세요. 레벨 낮은 순 → 제목 순입니다.</p>}
+              {books.length > 0 && <p className="text-sm text-muted-foreground">테두리선을 따라 잘라 책등 아래쪽에 붙이세요. 레벨 낮은 순 → 제목 순입니다.</p>}
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setBooks(null)}>
-              <Trash2 className="size-4 mr-1" />
+            <Button variant="ghost" size="sm" className="shrink-0" onClick={() => setBooks(null)}>
+              <Trash2 className="size-4" />
               비우기
             </Button>
           </div>
           {books.length === 0 ? (
-            <p className="py-8 text-center text-muted-foreground print:hidden">조건에 맞는 AR 레벨 책이 없습니다.</p>
+            <div className="empty print:hidden">
+              <p className="font-semibold text-foreground">조건에 맞는 AR 레벨 책이 없습니다.</p>
+            </div>
           ) : (
-            <div className="level-label-grid">
-              {Array.from({ length: skipCount }).map((_, i) => (
-                <div key={`blank-${i}`} className="level-label ll-blank" />
-              ))}
-              {books.map((b) => (
-                <LevelLabel key={b.id} book={b} bottom={bottom} />
-              ))}
+            // 화면에서만 보이는 미리보기 둘레. 인쇄할 때는 여백·바탕·테두리·스크롤이 모두 사라져 라벨 격자만 남는다
+            <div className="overflow-x-auto rounded-[14px] border border-panel-border bg-secondary p-4 print:overflow-visible print:rounded-none print:border-0 print:bg-transparent print:p-0">
+              <div className="level-label-grid">
+                {Array.from({ length: skipCount }).map((_, i) => (
+                  <div key={`blank-${i}`} className="level-label ll-blank" />
+                ))}
+                {books.map((b) => (
+                  <LevelLabel key={b.id} book={b} bottom={bottom} />
+                ))}
+              </div>
             </div>
           )}
         </div>

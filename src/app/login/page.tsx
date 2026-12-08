@@ -412,7 +412,7 @@ export default function LoginPage() {
   const isPinConfirmStep = step === "s-pin-confirm";
   const isConfirmStep = step === "s-confirm";
 
-  const numpadBtnClass = "h-[8.5vh] min-h-16 transition-transform duration-75 active:scale-90 active:brightness-90";
+  const numpadBtnClass = "h-[8.5vh] min-h-16 rounded-2xl transition-transform duration-75 active:scale-90 active:brightness-90";
 
   if (settingsLoaded && homeSite && loginMethod !== "qr") {
     return <FamilyLogin logoUrl={logoUrl} apartmentName={apartmentName} />;
@@ -423,13 +423,13 @@ export default function LoginPage() {
   }
 
   return (
-    <div className={`flex h-dvh flex-col transition-colors duration-300 ${isPinConfirmStep ? "bg-sky-50 dark:bg-sky-950/40" : ""}`}>
+    <div className={`flex h-dvh flex-col transition-colors duration-300 ${isPinConfirmStep ? "bg-pastel-blue/25" : ""}`}>
       {kakaoChannelId && settingsLoaded && (
         <a
           href={`https://pf.kakao.com/${kakaoChannelId}/chat`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 bg-[#FEE500] py-2 text-[clamp(0.8rem,1.8vw,0.95rem)] font-medium text-[#191919] hover:brightness-95 active:brightness-90 transition-all flex-shrink-0"
+          className="flex items-center justify-center gap-2 bg-[#FEE500] py-2 text-[clamp(0.8rem,1.8vw,0.95rem)] font-semibold text-[#191919] border-b border-line hover:brightness-95 active:brightness-90 transition-all flex-shrink-0"
         >
           <img src="/kakao_ch.png" alt="" className="size-[clamp(1rem,2.2vw,1.2rem)]" />
           카카오톡 문의
@@ -460,9 +460,9 @@ export default function LoginPage() {
               <p className="text-[clamp(1.2rem,3vw,1.8rem)] text-muted-foreground text-center">
                 {signupIdx + 1} / {signupSteps.length}
               </p>
-              <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
+              <div className="w-full h-3.5 rounded-full border border-line bg-card overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all duration-300 ${isPinConfirmStep ? "bg-sky-500" : "bg-primary"}`}
+                  className={`h-full rounded-full transition-all duration-300 ${isPinConfirmStep ? "bg-pastel-blue" : "bg-brand"}`}
                   style={{ width: `${((signupIdx + 1) / signupSteps.length) * 100}%` }}
                 />
               </div>
@@ -470,17 +470,17 @@ export default function LoginPage() {
           )}
 
           {isPinConfirmStep && (
-            <div className="flex items-center gap-2 rounded-full bg-sky-500 px-[clamp(1rem,3vw,1.4rem)] py-[clamp(0.4rem,1vh,0.6rem)] -mb-[1vh]">
-              <Check className="size-[clamp(1.1rem,2.5vw,1.4rem)] text-white" strokeWidth={3} />
-              <span className="text-[clamp(0.95rem,2.3vw,1.2rem)] font-bold text-white">비밀번호 확인</span>
+            <div className="flex items-center gap-2 rounded-full tone-info px-[clamp(1rem,3vw,1.4rem)] py-[clamp(0.4rem,1vh,0.6rem)] -mb-[1vh]">
+              <Check className="size-[clamp(1.1rem,2.5vw,1.4rem)] text-black" strokeWidth={3} />
+              <span className="text-[clamp(0.95rem,2.3vw,1.2rem)] font-bold text-black">비밀번호 확인</span>
             </div>
           )}
 
-          <p className={`text-[clamp(1.6rem,4vw,2.4rem)] font-bold text-center ${isPinConfirmStep ? "text-sky-600 dark:text-sky-400" : ""}`}>{getTitle()}</p>
+          <p className={`text-[clamp(1.6rem,4vw,2.4rem)] font-extrabold tracking-[-0.045em] text-center`}>{getTitle()}</p>
 
           {error && !isConfirmStep && (
-            <div className="w-full max-w-sm rounded-lg bg-destructive/10 px-4 py-3 text-center">
-              <p className="text-[clamp(1rem,2.5vw,1.4rem)] text-destructive">{error}</p>
+            <div className="w-full max-w-sm rounded-lg tone-danger px-4 py-3 text-center">
+              <p className="text-[clamp(1rem,2.5vw,1.4rem)] text-black">{error}</p>
             </div>
           )}
 
@@ -559,13 +559,13 @@ export default function LoginPage() {
                 <div
                   key={i}
                   className={`w-[clamp(1.5rem,4vw,2.5rem)] h-[clamp(1.5rem,4vw,2.5rem)] rounded-full border-2 transition-colors ${
-                    isPinConfirmStep ? "border-sky-500" : "border-foreground"
+                    isPinConfirmStep ? "border-line" : "border-line"
                   }`}
                   style={{
                     backgroundColor:
                       i < pin.length
                         ? isPinConfirmStep
-                          ? "var(--color-sky-500, #0ea5e9)"
+                          ? "var(--pastel-blue)"
                           : "var(--foreground)"
                         : "transparent",
                   }}
@@ -577,7 +577,7 @@ export default function LoginPage() {
           {/* 가입 확인 */}
           {isConfirmStep && (
             <div className="w-full max-w-sm space-y-[3vh]">
-              <div className="rounded-xl border bg-card p-[clamp(1.2rem,3vw,1.8rem)] space-y-[clamp(1rem,2vh,1.5rem)]">
+              <div className="rounded-[14px] border border-line bg-card p-[clamp(1.2rem,3vw,1.8rem)] space-y-[clamp(1rem,2vh,1.5rem)]">
                 {[
                   { label: "이름", value: name },
                   { label: "휴대폰", value: formatPhone(phone) },
@@ -592,8 +592,8 @@ export default function LoginPage() {
               </div>
 
               {error && (
-                <div className="rounded-lg bg-destructive/10 px-4 py-3 text-center">
-                  <p className="text-[clamp(1rem,2.5vw,1.4rem)] text-destructive">{error}</p>
+                <div className="rounded-lg tone-danger px-4 py-3 text-center">
+                  <p className="text-[clamp(1rem,2.5vw,1.4rem)] text-black">{error}</p>
                 </div>
               )}
 
@@ -630,8 +630,8 @@ export default function LoginPage() {
             <div className="w-full max-w-sm space-y-[2.5vh]">
               {/* 환영 헤더 */}
               <div className="flex flex-col items-center gap-[1vh]">
-                <div className="flex items-center justify-center rounded-full bg-primary/10" style={{ width: "clamp(4rem,14vw,5.5rem)", height: "clamp(4rem,14vw,5.5rem)" }}>
-                  <ShieldCheck className="size-[clamp(2rem,7vw,3rem)] text-primary" strokeWidth={2} />
+                <div className="flex items-center justify-center rounded-full border border-line bg-brand-soft" style={{ width: "clamp(4rem,14vw,5.5rem)", height: "clamp(4rem,14vw,5.5rem)" }}>
+                  <ShieldCheck className="size-[clamp(2rem,7vw,3rem)] text-black" strokeWidth={1.75} />
                 </div>
                 <p className="text-[clamp(1rem,2.5vw,1.35rem)] text-muted-foreground text-center leading-snug">
                   가입 전, 개인정보 이용 안내를<br />확인해 주세요
@@ -639,15 +639,15 @@ export default function LoginPage() {
               </div>
 
               {/* 개인정보 이용 목적 요약 */}
-              <div className="rounded-xl border bg-card p-[clamp(1.1rem,3vw,1.6rem)] space-y-[clamp(0.9rem,2vh,1.3rem)]">
+              <div className="rounded-[14px] border border-line bg-card p-[clamp(1.1rem,3vw,1.6rem)] space-y-[clamp(0.9rem,2vh,1.3rem)]">
                 {[
                   { icon: BellRing, title: "대여·연체 안내", desc: "반납일과 연체 알림을 보내드려요" },
                   { icon: Gift, title: "이벤트 참여", desc: "포인트 적립·경품 이벤트에 활용해요" },
                   { icon: Lock, title: "안전한 보관", desc: "동·호수·연락처는 도서관 운영에만 사용해요" },
                 ].map((it) => (
                   <div key={it.title} className="flex items-start gap-[clamp(0.7rem,2vw,1rem)]">
-                    <div className="flex-shrink-0 flex items-center justify-center rounded-lg bg-primary/10" style={{ width: "clamp(2.4rem,6.5vw,3rem)", height: "clamp(2.4rem,6.5vw,3rem)" }}>
-                      <it.icon className="size-[clamp(1.3rem,3.5vw,1.7rem)] text-primary" />
+                    <div className="flex-shrink-0 flex items-center justify-center rounded-lg border border-line bg-brand-soft" style={{ width: "clamp(2.4rem,6.5vw,3rem)", height: "clamp(2.4rem,6.5vw,3rem)" }}>
+                      <it.icon className="size-[clamp(1.3rem,3.5vw,1.7rem)] text-black" strokeWidth={1.75} />
                     </div>
                     <div className="min-w-0">
                       <p className="text-[clamp(1.05rem,2.6vw,1.35rem)] font-semibold leading-tight">{it.title}</p>
@@ -660,12 +660,12 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => setAgreedTerms((v) => !v)}
-                className="flex items-center gap-3 w-full text-left rounded-xl border-2 p-[clamp(1.1rem,2.5vw,1.5rem)] active:bg-muted/50 transition-colors"
+                className="flex items-center gap-3 w-full text-left rounded-[14px] border-[1.5px] bg-card p-[clamp(1.1rem,2.5vw,1.5rem)] active:bg-accent transition-colors"
                 style={{ borderColor: agreedTerms ? "var(--primary)" : undefined }}
               >
                 <span
                   className={`flex-shrink-0 flex items-center justify-center rounded-md border-2 transition-colors ${
-                    agreedTerms ? "bg-primary border-primary text-primary-foreground" : "border-muted-foreground/40"
+                    agreedTerms ? "bg-primary border-primary text-primary-foreground" : "border-line bg-card"
                   }`}
                   style={{ width: "clamp(1.6rem,4.5vw,2.1rem)", height: "clamp(1.6rem,4.5vw,2.1rem)" }}
                 >
@@ -684,8 +684,8 @@ export default function LoginPage() {
               </button>
 
               {error && (
-                <div className="rounded-lg bg-destructive/10 px-4 py-3 text-center">
-                  <p className="text-[clamp(1rem,2.5vw,1.4rem)] text-destructive">{error}</p>
+                <div className="rounded-lg tone-danger px-4 py-3 text-center">
+                  <p className="text-[clamp(1rem,2.5vw,1.4rem)] text-black">{error}</p>
                 </div>
               )}
 

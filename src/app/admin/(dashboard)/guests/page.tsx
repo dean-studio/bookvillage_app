@@ -6,7 +6,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Loader2, Search, UserRound, UserPlus, Copy, Merge, Trash2, ChevronRight, AlertCircle, ArrowRight } from "lucide-react";
+import { Loader2, Search, UserPlus, Copy, Merge, Trash2, ChevronRight, AlertCircle, ArrowRight } from "lucide-react";
 import {
   getGuestList,
   getGuestRentals,
@@ -108,110 +107,106 @@ export default function GuestsPage() {
   }, [guests, search, dupOnly]);
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center gap-2">
-            <UserRound className="size-5" />
-            비회원 목록
-            <Badge variant="secondary">{guests.length}명</Badge>
-            <Link href="/admin/guest-checkout" className={cn(buttonVariants({ size: "sm" }), "ml-auto")}>
-              <UserPlus className="size-4 mr-1" />
-              비회원 대출
-            </Link>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {dupGroups.length > 0 && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950/40">
-              <p className="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-200">
-                <Copy className="size-4" />
-                같은 사람으로 보이는 비회원이 {dupGroups.length}묶음 있어요
-              </p>
-              <p className="mt-1 text-sm text-amber-900/80 dark:text-amber-200/80">
-                동호수와 이름이 같아요. 연락처를 바꾸면서 새로 생긴 경우가 많아요. 합치면 대출 기록이 한 사람으로 모여요.
-              </p>
-              <ul className="mt-3 space-y-2">
-                {dupGroups.map((group) => (
-                  <li key={group[0].dup_key} className="flex flex-wrap items-center gap-2 rounded-md bg-background/80 p-2">
-                    <span className="font-medium">{group[0].name}</span>
-                    <span className="text-sm text-muted-foreground">{group[0].dong_ho}</span>
-                    <span className="text-sm text-muted-foreground">
-                      {group.map((g) => `${maskPhone(g.phone_number)}(${g.rental_count}회)`).join(" / ")}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="ml-auto"
-                      onClick={() => setMerge({ a: group[0].id, b: group[1].id })}
-                    >
-                      <Merge className="size-4 mr-1" />
-                      합치기
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+    <div>
+      <div className="page-head">
+        <div className="flex items-center gap-3">
+          <h1 className="page-title">비회원 목록</h1>
+          <Badge variant="secondary">{guests.length}명</Badge>
+        </div>
+        <Link href="/admin/guest-checkout" className={cn(buttonVariants())}>
+          <UserPlus className="mr-1 size-4" />
+          비회원 대출
+        </Link>
+      </div>
 
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-              <Input
-                placeholder="이름, 동호수, 전화번호 검색"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-10 h-11 text-base"
-              />
-            </div>
-            {dupGroups.length > 0 && (
-              <Button variant={dupOnly ? "default" : "outline"} className="h-11" onClick={() => setDupOnly((v) => !v)}>
-                중복 의심만
-              </Button>
-            )}
+      <div className="space-y-4">
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="이름, 동호수, 전화번호 검색"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-12 pl-11 text-base"
+            />
           </div>
+          {dupGroups.length > 0 && (
+            <button type="button" className={cn("chip h-12 shrink-0", dupOnly && "chip-on")} aria-pressed={dupOnly} onClick={() => setDupOnly((v) => !v)}>
+              중복 의심만
+            </button>
+          )}
+        </div>
 
-          {!loaded && isLoading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="size-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : filtered.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">
-              {search || dupOnly ? "검색 결과가 없습니다." : "등록된 비회원이 없습니다."}
+        {dupGroups.length > 0 && (
+          <div className="tone-warn rounded-[14px] p-4">
+            <p className="flex items-center gap-2 font-bold">
+              <Copy className="size-4 shrink-0" />
+              같은 사람으로 보이는 비회원이 {dupGroups.length}묶음 있어요
             </p>
-          ) : (
-            <ul className="divide-y rounded-lg border">
-              {filtered.map((g) => (
-                <li key={g.id}>
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-3 p-3 text-left hover:bg-muted/50"
-                    onClick={() => setDetailId(g.id)}
+            <p className="mt-1 text-sm">
+              동호수와 이름이 같아요. 연락처를 바꾸면서 새로 생긴 경우가 많아요. 합치면 대출 기록이 한 사람으로 모여요.
+            </p>
+            <ul className="mt-3 divide-y divide-hairline rounded-[10px] border border-line bg-card px-3 text-card-foreground">
+              {dupGroups.map((group) => (
+                <li key={group[0].dup_key} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
+                  <span className="font-semibold">{group[0].name}</span>
+                  <span className="text-sm text-muted-foreground">{group[0].dong_ho}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {group.map((g) => `${maskPhone(g.phone_number)}(${g.rental_count}회)`).join(" / ")}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="ml-auto"
+                    onClick={() => setMerge({ a: group[0].id, b: group[1].id })}
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="flex flex-wrap items-center gap-1.5 text-base font-medium">
-                        {g.name}
-                        <span className="font-normal text-muted-foreground">{g.dong_ho}</span>
-                        {g.overdue_count > 0 && <Badge variant="destructive">연체 {g.overdue_count}</Badge>}
-                        {g.dup_key && (
-                          <Badge variant="outline" className="border-amber-400 text-amber-700 dark:text-amber-300">
-                            중복 의심
-                          </Badge>
-                        )}
-                      </p>
-                      <p className="mt-0.5 flex flex-wrap gap-x-2">
-                        <span className="font-mono text-sm text-muted-foreground">{maskPhone(g.phone_number)}</span>
-                        <GuestSummary g={g} />
-                      </p>
-                    </div>
-                    <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
-                  </button>
+                    <Merge className="mr-1 size-4" />
+                    합치기
+                  </Button>
                 </li>
               ))}
             </ul>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+
+        {!loaded && isLoading ? (
+          <div className="flex justify-center py-12">
+            <Loader2 className="size-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="empty">
+            <p>{search || dupOnly ? "검색 결과가 없습니다." : "등록된 비회원이 없습니다."}</p>
+          </div>
+        ) : (
+          <ul className="sheet divide-y divide-hairline overflow-hidden">
+            {filtered.map((g) => (
+              <li key={g.id}>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-3 px-4! py-3 text-left hover:bg-secondary active:bg-accent"
+                  onClick={() => setDetailId(g.id)}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-1.5 text-base font-semibold">
+                      {g.name}
+                      <span className="font-normal text-muted-foreground">{g.dong_ho}</span>
+                    </p>
+                    <p className="mt-0.5 flex flex-wrap gap-x-2">
+                      <span className="font-mono text-sm text-muted-foreground">{maskPhone(g.phone_number)}</span>
+                      <GuestSummary g={g} />
+                    </p>
+                  </div>
+                  <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
+                    {g.overdue_count > 0 && <Badge variant="destructive">연체 {g.overdue_count}</Badge>}
+                    {g.dup_key && <Badge variant="warning">중복 의심</Badge>}
+                  </span>
+                  <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <GuestDetailDialog
         guest={detail}
@@ -322,11 +317,11 @@ function GuestDetailDialog({
 
         <div className="space-y-3">
           <label className="block space-y-1">
-            <span className="text-sm font-medium">이름</span>
+            <span className="field-label mb-0">이름</span>
             <Input value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }} className="h-11 text-base" maxLength={20} />
           </label>
           <label className="block space-y-1">
-            <span className="text-sm font-medium">동/호수</span>
+            <span className="field-label mb-0">동/호수</span>
             <Input
               value={dongHo}
               onChange={(e) => { setDongHo(e.target.value); setSaved(false); }}
@@ -337,7 +332,7 @@ function GuestDetailDialog({
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-sm font-medium">전화번호</span>
+            <span className="field-label mb-0">전화번호</span>
             <Input
               value={phone}
               onChange={(e) => { setPhone(formatPhone(e.target.value)); setSaved(false); }}
@@ -348,7 +343,7 @@ function GuestDetailDialog({
           </label>
 
           {error && (
-            <p className="flex items-start gap-2 rounded-md bg-destructive/10 p-2 text-sm text-destructive">
+            <p className="tone-danger flex items-start gap-2 rounded-[10px] p-2.5 text-sm font-semibold">
               <AlertCircle className="mt-0.5 size-4 shrink-0" />
               {error}
             </p>
@@ -360,7 +355,7 @@ function GuestDetailDialog({
         </div>
 
         <div className="space-y-2">
-          <p className="font-semibold">대출 기록</p>
+          <p className="font-bold">대출 기록</p>
           {rentals === null ? (
             <div className="flex justify-center py-4">
               <Loader2 className="size-5 animate-spin text-muted-foreground" />
@@ -368,19 +363,19 @@ function GuestDetailDialog({
           ) : rentals.length === 0 ? (
             <p className="text-sm text-muted-foreground">대출 기록이 없어요.</p>
           ) : (
-            <ul className="max-h-64 divide-y overflow-y-auto rounded-lg border text-sm">
+            <ul className="max-h-64 divide-y divide-hairline overflow-y-auto rounded-[10px] border border-line text-sm">
               {rentals.map((r) => {
                 const overdue = !r.returned_at && r.due_date < today;
                 return (
-                  <li key={r.id} className="flex items-center gap-2 p-2">
+                  <li key={r.id} className="flex items-center gap-2 px-3 py-2">
                     <span className="min-w-0 flex-1 truncate">{r.book.title}</span>
                     <span className="shrink-0 text-muted-foreground">{shortDate(r.rented_at)}</span>
                     {r.returned_at ? (
-                      <Badge variant="secondary" className="shrink-0">반납</Badge>
+                      <Badge variant="success" className="shrink-0">반납</Badge>
                     ) : overdue ? (
                       <Badge variant="destructive" className="shrink-0">연체</Badge>
                     ) : (
-                      <Badge className="shrink-0">대여중</Badge>
+                      <Badge variant="info" className="shrink-0">대여중</Badge>
                     )}
                   </li>
                 );
@@ -403,7 +398,7 @@ function GuestDetailDialog({
           ) : (
             <>
               {guest.rental_count === 0 ? (
-                <Button variant="ghost" className="text-destructive" onClick={() => setConfirmDelete(true)}>
+                <Button variant="ghost" className="text-ink-danger" onClick={() => setConfirmDelete(true)}>
                   <Trash2 className="size-4 mr-1" />
                   삭제
                 </Button>
@@ -429,11 +424,11 @@ function PersonCard({ g, selected, onSelect }: { g: GuestRow; selected: boolean;
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full rounded-lg border-2 p-3 text-left transition-colors ${
-        selected ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"
+      className={`block! h-auto w-full rounded-[14px] border p-3! text-left transition-colors ${
+        selected ? "border-[1.5px] border-line bg-accent text-accent-foreground" : "border-panel-border bg-card hover:bg-secondary"
       }`}
     >
-      <p className="flex items-center gap-2 font-medium">
+      <p className="flex items-center gap-2 font-bold">
         {g.name}
         {selected && <Badge>남길 정보</Badge>}
       </p>
@@ -518,7 +513,7 @@ function MergeDialog({
         {!other ? (
           <div className="space-y-3">
             <PersonCard g={a} selected={false} onSelect={() => {}} />
-            <p className="text-sm font-medium">누구와 합칠까요?</p>
+            <p className="text-sm font-bold">누구와 합칠까요?</p>
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -529,18 +524,18 @@ function MergeDialog({
             {choices.length === 0 ? (
               <p className="text-sm text-muted-foreground">{q ? "찾는 사람이 없어요." : "검색해서 합칠 사람을 고르세요."}</p>
             ) : (
-              <ul className="divide-y rounded-lg border">
+              <ul className="divide-y divide-hairline overflow-hidden rounded-[10px] border border-line">
                 {choices.map((g) => (
                   <li key={g.id}>
                     <button
                       type="button"
-                      className="flex w-full items-center gap-2 p-3 text-left hover:bg-muted/50"
+                      className="flex w-full items-center gap-2 p-3 text-left hover:bg-secondary"
                       onClick={() => {
                         setOtherId(g.id);
                         setKeepId((g.last_rented_at ?? "") > (a.last_rented_at ?? "") ? g.id : a.id);
                       }}
                     >
-                      <span className="font-medium">{g.name}</span>
+                      <span className="font-semibold">{g.name}</span>
                       <span className="text-sm text-muted-foreground">{g.dong_ho}</span>
                       <span className="ml-auto font-mono text-sm text-muted-foreground">{maskPhone(g.phone_number)}</span>
                     </button>
@@ -556,20 +551,20 @@ function MergeDialog({
               <PersonCard g={other} selected={keep?.id === other.id} onSelect={() => setKeepId(other.id)} />
             </div>
             {keep && remove && (
-              <p className="flex flex-wrap items-center gap-1 rounded-md bg-muted p-3 text-sm">
+              <p className="panel flex flex-wrap items-center gap-1 p-3 text-sm">
                 {formatPhone(remove.phone_number)}의 대출 기록 {remove.rental_count}건
                 <ArrowRight className="size-4" />
                 {formatPhone(keep.phone_number)}(으)로 옮기고, {formatPhone(remove.phone_number)}는 지워요.
               </p>
             )}
-            <button type="button" className="text-sm text-muted-foreground underline" onClick={() => setOtherId(null)} disabled={isPending}>
+            <button type="button" className="icon-btn min-h-9 text-sm text-muted-foreground underline underline-offset-4" onClick={() => setOtherId(null)} disabled={isPending}>
               다른 사람 고르기
             </button>
           </div>
         )}
 
         {error && (
-          <p className="flex items-start gap-2 rounded-md bg-destructive/10 p-2 text-sm text-destructive">
+          <p className="tone-danger flex items-start gap-2 rounded-[10px] p-2.5 text-sm font-semibold">
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
             {error}
           </p>

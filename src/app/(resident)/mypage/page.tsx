@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import {
-  BookOpen,
   CheckCircle2,
   AlertTriangle,
   LogOut,
@@ -71,28 +70,25 @@ export default function MyPage() {
 
   if (isLoading && !data) {
     return (
-      <div className="flex flex-1 flex-col overflow-hidden animate-pulse">
+      <div className="flex flex-1 animate-pulse flex-col overflow-hidden">
         {/* Header skeleton */}
-        <header className="shrink-0 border-b bg-background px-[3vw] py-[2vh]">
+        <header className="shrink-0 border-b border-line bg-background px-[clamp(1rem,3vw,2rem)] py-[1.8vh]">
           <div className="flex items-center justify-between">
             <div className="space-y-2">
-              <div className="h-[clamp(1.5rem,3.5vw,2.2rem)] w-24 bg-muted rounded" />
-              <div className="h-[clamp(1rem,2.2vw,1.3rem)] w-20 bg-muted rounded" />
+              <div className="h-[clamp(1.6rem,3.5vw,2.2rem)] w-24 rounded bg-secondary" />
+              <div className="h-[clamp(1rem,2.2vw,1.3rem)] w-20 rounded bg-secondary" />
             </div>
             <div className="flex items-center gap-3">
-              <div className="size-[clamp(1.3rem,3vw,1.6rem)] bg-muted rounded-full" />
-              <div className="h-[clamp(1.8rem,3.5vw,2.2rem)] w-20 bg-muted rounded-full" />
+              <div className="size-10 rounded-full bg-secondary" />
+              <div className="h-10 w-20 rounded-full bg-secondary" />
             </div>
           </div>
         </header>
         {/* Menu skeleton */}
-        <div className="flex-1">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="flex items-center gap-[clamp(0.8rem,2vw,1.2rem)] px-[3vw] py-[clamp(1.2rem,2.5vh,1.8rem)] border-b">
-              <div className="size-[clamp(1.3rem,3vw,1.6rem)] bg-muted rounded" />
-              <div className="flex-1 h-[clamp(1.1rem,2.5vw,1.4rem)] bg-muted rounded w-28" />
-              <div className="h-[clamp(1rem,2vw,1.2rem)] w-10 bg-muted rounded-full" />
-            </div>
+        <div className="flex-1 space-y-[1.5vh] px-[clamp(1rem,3vw,2rem)] py-[1.5vh]">
+          <div className="h-[clamp(6rem,14vh,8rem)] rounded-[14px] bg-secondary" />
+          {[...Array(2)].map((_, i) => (
+            <div key={i} className="h-[clamp(11rem,26vh,14rem)] rounded-[14px] bg-secondary" />
           ))}
         </div>
       </div>
@@ -107,7 +103,6 @@ export default function MyPage() {
       badge: activeCount > 0 ? `${activeCount}권` : undefined,
       badgeVariant: overdueCount > 0 ? "destructive" as const : "default" as const,
       sub: overdueCount > 0 ? `연체 ${overdueCount}권` : undefined,
-      subColor: "text-destructive",
     },
     {
       href: "/mypage/returned",
@@ -121,8 +116,7 @@ export default function MyPage() {
       icon: FileText,
       label: "독서록 쓰기",
       badge: unreportedCount > 0 ? `${unreportedCount}권` : undefined,
-      badgeVariant: "default" as const,
-      badgeClass: unreportedCount > 0 ? "bg-yellow-500 text-white" : "",
+      badgeVariant: "brand" as const,
     },
     {
       href: "/mypage/reports",
@@ -150,39 +144,48 @@ export default function MyPage() {
       icon: Candy,
       label: "내 젤리",
       badge: `${jellyBalance.toLocaleString()}`,
-      badgeVariant: "outline" as const,
-      badgeClass: "border-yellow-500 text-yellow-600 font-bold",
+      badgeVariant: "brand" as const,
     },
   ];
+
+  // 화면 배치: 대여중 도서는 큰 카드로, 나머지는 두 묶음(책 / 소식)으로
+  const rentalItem = menuItems[0];
+  const menuGroups = [menuItems.slice(1, 4), menuItems.slice(4)];
+  const rowClass =
+    "flex w-full items-center gap-[clamp(0.8rem,2vw,1.2rem)] border-b border-hairline px-[clamp(1rem,2.5vw,1.5rem)] py-[clamp(1rem,2.1vh,1.5rem)] text-left transition-colors last:border-b-0 hover:bg-secondary active:bg-accent";
+  const rowLabel = "flex-1 text-[clamp(1.1rem,2.5vw,1.4rem)] font-semibold";
+  const rowIcon = "size-[clamp(1.4rem,3vw,1.7rem)] shrink-0";
+  const rowChevron = "size-[clamp(1.1rem,2.5vw,1.4rem)] shrink-0 text-muted-foreground";
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* Header */}
-      <header className="shrink-0 border-b bg-background px-[3vw] py-[2vh]">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-[clamp(1.5rem,3.5vw,2.2rem)] font-bold">{userName}</h1>
-            <p className="text-[clamp(1rem,2.2vw,1.3rem)] text-muted-foreground mt-0.5">
+      <header className="shrink-0 border-b border-line bg-background px-[clamp(1rem,3vw,2rem)] py-[1.8vh]">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-[clamp(1.6rem,3.8vw,2.3rem)] font-extrabold leading-tight tracking-[-0.045em]">{userName}</h1>
+            <p className="mt-0.5 text-[clamp(1rem,2.2vw,1.3rem)] text-muted-foreground">
               {dongHo}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2">
             {/* 알림 */}
             <button
               onClick={() => router.push("/mypage/notifications")}
-              className="relative p-1"
+              aria-label="알림"
+              className="relative flex size-11 items-center justify-center rounded-full border border-line bg-card active:bg-accent"
             >
-              <Bell className="size-[clamp(1.3rem,3vw,1.6rem)] text-muted-foreground" />
+              <Bell className="size-[clamp(1.3rem,3vw,1.6rem)]" />
               {unreadNotif > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-destructive text-destructive-foreground text-[clamp(0.65rem,1.3vw,0.8rem)] font-bold rounded-full min-w-[clamp(1.1rem,2.2vw,1.4rem)] h-[clamp(1.1rem,2.2vw,1.4rem)] flex items-center justify-center px-1">
+                <span className="absolute -right-1 -top-1 flex h-[clamp(1.25rem,2.4vw,1.5rem)] min-w-[clamp(1.25rem,2.4vw,1.5rem)] items-center justify-center rounded-full border border-line bg-pastel-pink px-1 text-[clamp(0.7rem,1.4vw,0.85rem)] font-bold text-black">
                   {unreadNotif}
                 </span>
               )}
             </button>
             {/* 젤리 잔액 */}
-            <div className="flex items-center gap-1.5 bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-400/50 rounded-full px-[clamp(0.7rem,1.5vw,1rem)] py-[clamp(0.3rem,0.8vh,0.5rem)]">
-              <Candy className="size-[clamp(1rem,2.2vw,1.3rem)] text-yellow-500" />
-              <span className="text-[clamp(1rem,2.2vw,1.3rem)] font-bold text-yellow-600">
+            <div className="flex h-11 items-center gap-1.5 rounded-full border border-line bg-brand-soft px-[clamp(0.8rem,1.6vw,1.1rem)] text-black">
+              <Candy className="size-[clamp(1.1rem,2.3vw,1.4rem)]" />
+              <span className="num text-[clamp(1.2rem,2.6vw,1.5rem)]">
                 {jellyBalance.toLocaleString()}
               </span>
             </div>
@@ -190,12 +193,12 @@ export default function MyPage() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 space-y-[clamp(0.75rem,1.6vh,1.25rem)] overflow-y-auto px-[clamp(1rem,3vw,2rem)] py-[1.5vh]">
         {/* 연체 경고 */}
         {overdueCount > 0 && (
-          <div className="mx-[3vw] mt-[1.5vh] rounded-lg bg-destructive/10 border border-destructive/30 px-4 py-3 flex items-center gap-2">
-            <AlertTriangle className="size-[clamp(1.1rem,2.5vw,1.4rem)] text-destructive shrink-0" />
-            <p className="text-[clamp(0.95rem,2vw,1.2rem)] text-destructive font-medium">
+          <div className="tone-danger flex items-center gap-3 rounded-[14px] border-[1.5px] px-4 py-3">
+            <AlertTriangle className="size-[clamp(1.4rem,3vw,1.75rem)] shrink-0" />
+            <p className="text-[clamp(1.05rem,2.3vw,1.3rem)] font-bold">
               연체 도서 {overdueCount}권이 있습니다
             </p>
           </div>
@@ -203,95 +206,116 @@ export default function MyPage() {
 
         {/* AR 독서 (학원 + AR 사용 + 본인 기록이 있을 때만) */}
         {academyAr && arReading && (
-          <div className="mx-[3vw] mt-[1.5vh] rounded-lg border border-sky-300/60 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/30 px-4 py-3 space-y-2">
+          <div className="sheet space-y-3 px-4 py-3">
             <div className="flex items-center gap-2">
-              <GraduationCap className="size-[clamp(1.1rem,2.5vw,1.4rem)] text-sky-600 shrink-0" />
-              <p className="text-[clamp(1rem,2.2vw,1.3rem)] font-semibold">AR 독서</p>
+              <GraduationCap className="size-[clamp(1.2rem,2.5vw,1.5rem)] shrink-0" />
+              <p className="text-[clamp(1.05rem,2.2vw,1.3rem)] font-bold">AR 독서</p>
               {(arReading.zpd_low !== null || arReading.zpd_high !== null) && (
-                <span className="ml-auto text-[clamp(0.85rem,1.8vw,1.05rem)] text-muted-foreground">
+                <span className="ml-auto rounded-full border border-line bg-pastel-blue px-2.5 py-0.5 text-[clamp(0.85rem,1.8vw,1.05rem)] font-semibold text-black">
                   내 레벨 {arReading.zpd_low === null ? "?" : arReading.zpd_low.toFixed(1)} ~ {arReading.zpd_high === null ? "?" : arReading.zpd_high.toFixed(1)}
                 </span>
               )}
             </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="grid grid-cols-3 gap-2 border-t border-hairline pt-3 text-center">
               <div>
-                <p className="text-[clamp(1.2rem,2.8vw,1.6rem)] font-bold">{arReading.passedCount}권</p>
-                <p className="text-[clamp(0.8rem,1.7vw,1rem)] text-muted-foreground">퀴즈 통과</p>
+                <p className="num text-[clamp(1.5rem,3.4vw,2rem)]">{arReading.passedCount}권</p>
+                <p className="mt-1 text-[clamp(0.85rem,1.7vw,1rem)] text-muted-foreground">퀴즈 통과</p>
               </div>
               <div>
-                <p className="text-[clamp(1.2rem,2.8vw,1.6rem)] font-bold text-sky-700 dark:text-sky-300">{arReading.totalPoints.toFixed(1)}</p>
-                <p className="text-[clamp(0.8rem,1.7vw,1rem)] text-muted-foreground">포인트</p>
+                <p className="num text-[clamp(1.5rem,3.4vw,2rem)] text-ink-info">{arReading.totalPoints.toFixed(1)}</p>
+                <p className="mt-1 text-[clamp(0.85rem,1.7vw,1rem)] text-muted-foreground">포인트</p>
               </div>
               <div>
-                <p className="text-[clamp(1.2rem,2.8vw,1.6rem)] font-bold">{arReading.totalWords.toLocaleString()}</p>
-                <p className="text-[clamp(0.8rem,1.7vw,1rem)] text-muted-foreground">읽은 단어</p>
+                <p className="num text-[clamp(1.5rem,3.4vw,2rem)]">{arReading.totalWords.toLocaleString()}</p>
+                <p className="mt-1 text-[clamp(0.85rem,1.7vw,1rem)] text-muted-foreground">읽은 단어</p>
               </div>
             </div>
           </div>
         )}
 
         {/* 메뉴 리스트 */}
-        <nav className="mt-[1vh]">
-          {menuItems.map((item) => (
-            <button
-              key={item.label}
-              onClick={() => router.push(item.href)}
-              className="w-full flex items-center gap-[clamp(0.8rem,2vw,1.2rem)] px-[3vw] py-[clamp(1.2rem,2.5vh,1.8rem)] border-b hover:bg-muted/50 active:bg-muted transition-colors text-left"
-            >
-              <item.icon className="size-[clamp(1.3rem,3vw,1.6rem)] text-muted-foreground shrink-0" />
-              <span className="text-[clamp(1.1rem,2.5vw,1.4rem)] font-medium flex-1">
-                {item.label}
-                {item.sub && (
-                  <span className={`text-[clamp(0.85rem,1.8vw,1rem)] ml-2 ${item.subColor}`}>
-                    {item.sub}
-                  </span>
-                )}
-              </span>
-              {item.badge && (
-                <Badge
-                  variant={item.badgeVariant}
-                  className={`text-[clamp(0.85rem,1.8vw,1.05rem)] px-2.5 py-0.5 ${"badgeClass" in item ? item.badgeClass : ""}`}
-                >
-                  {item.badge}
-                </Badge>
+        <nav className="space-y-[clamp(0.75rem,1.6vh,1.25rem)]">
+          {/* 대여중 도서: 가장 자주 보는 것이라 크게 */}
+          <button
+            onClick={() => router.push(rentalItem.href)}
+            className="flex w-full items-center gap-[clamp(0.9rem,2.2vw,1.4rem)] rounded-[14px] border-[1.5px] border-line bg-brand-soft px-[clamp(1.1rem,3vw,1.75rem)] py-[clamp(1.1rem,2.6vh,1.75rem)] text-left text-black transition-transform active:scale-[0.99]"
+          >
+            <span className="flex size-[clamp(3rem,8vw,4rem)] shrink-0 items-center justify-center rounded-full border border-line bg-card text-foreground">
+              <rentalItem.icon className="size-[clamp(1.5rem,4vw,2rem)]" strokeWidth={1.75} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[clamp(1.2rem,2.8vw,1.6rem)] font-extrabold tracking-[-0.03em]">{rentalItem.label}</span>
+              {rentalItem.sub && (
+                <span className="mt-1 inline-flex rounded-full border border-line bg-pastel-pink px-2.5 py-0.5 text-[clamp(0.9rem,1.9vw,1.05rem)] font-bold">
+                  {rentalItem.sub}
+                </span>
               )}
-              <ChevronRight className="size-[clamp(1.1rem,2.5vw,1.4rem)] text-muted-foreground shrink-0" />
-            </button>
+            </span>
+            <span className="flex shrink-0 items-baseline text-[clamp(1.05rem,2.3vw,1.3rem)] font-bold">
+              <span className="num mr-0.5 text-[clamp(2.5rem,7vw,3.5rem)]">{activeCount}</span>권
+            </span>
+            <ChevronRight className="size-[clamp(1.2rem,2.5vw,1.5rem)] shrink-0" />
+          </button>
+
+          {menuGroups.map((group, gi) => (
+            <div key={gi} className="sheet overflow-hidden">
+              {group.map((item) => (
+                <button
+                  key={item.label}
+                  onClick={() => router.push(item.href)}
+                  className={rowClass}
+                >
+                  <item.icon className={rowIcon} strokeWidth={1.75} />
+                  <span className={rowLabel}>{item.label}</span>
+                  {item.badge && (
+                    <Badge
+                      variant={item.badgeVariant}
+                      className="h-auto px-2.5 py-0.5 text-[clamp(0.9rem,1.8vw,1.05rem)]"
+                    >
+                      {item.badge}
+                    </Badge>
+                  )}
+                  <ChevronRight className={rowChevron} />
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
 
-        {/* 카카오톡 문의 */}
-        {kakaoChannelId && (
-          <a
-            href={`https://pf.kakao.com/${kakaoChannelId}/chat`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full flex items-center gap-[clamp(0.8rem,2vw,1.2rem)] px-[3vw] py-[clamp(1.2rem,2.5vh,1.8rem)] border-b hover:bg-muted/50 active:bg-muted transition-colors"
-          >
-            <img src="/kakao_ch.png" alt="" className="size-[clamp(1.3rem,3vw,1.6rem)]" />
-            <span className="text-[clamp(1.1rem,2.5vw,1.4rem)] font-medium flex-1">카카오톡 문의</span>
-            <ChevronRight className="size-[clamp(1.1rem,2.5vw,1.4rem)] text-muted-foreground shrink-0" />
-          </a>
-        )}
+        <div className="sheet overflow-hidden">
+          {/* 카카오톡 문의 */}
+          {kakaoChannelId && (
+            <a
+              href={`https://pf.kakao.com/${kakaoChannelId}/chat`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={rowClass}
+            >
+              <img src="/kakao_ch.png" alt="" className={rowIcon} />
+              <span className={rowLabel}>카카오톡 문의</span>
+              <ChevronRight className={rowChevron} />
+            </a>
+          )}
 
-        {/* 개인정보 처리방침 */}
-        <button
-          onClick={() => setTermsOpen(true)}
-          className="w-full flex items-center gap-[clamp(0.8rem,2vw,1.2rem)] px-[3vw] py-[clamp(1.2rem,2.5vh,1.8rem)] border-b hover:bg-muted/50 active:bg-muted transition-colors"
-        >
-          <ShieldCheck className="size-[clamp(1.3rem,3vw,1.6rem)] text-muted-foreground" />
-          <span className="text-[clamp(1.1rem,2.5vw,1.4rem)] font-medium flex-1 text-left">개인정보 처리방침</span>
-          <ChevronRight className="size-[clamp(1.1rem,2.5vw,1.4rem)] text-muted-foreground shrink-0" />
-        </button>
+          {/* 개인정보 처리방침 */}
+          <button
+            onClick={() => setTermsOpen(true)}
+            className={rowClass}
+          >
+            <ShieldCheck className={rowIcon} strokeWidth={1.75} />
+            <span className={rowLabel}>개인정보 처리방침</span>
+            <ChevronRight className={rowChevron} />
+          </button>
+        </div>
 
         {/* 로그아웃 */}
-        <div className="px-[3vw] pt-[3vh]">
+        <div className="pb-[1vh] pt-[0.5vh]">
           <button
             onClick={async () => { await signOut(); }}
-            className="w-full flex items-center gap-[clamp(0.8rem,2vw,1.2rem)] px-[clamp(0.5rem,1vw,0.8rem)] py-[clamp(1rem,2vh,1.5rem)] text-muted-foreground hover:text-foreground transition-colors"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-muted-foreground transition-colors hover:text-foreground active:bg-secondary"
           >
             <LogOut className="size-[clamp(1.2rem,2.5vw,1.5rem)]" />
-            <span className="text-[clamp(1rem,2.2vw,1.3rem)]">로그아웃</span>
+            <span className="text-[clamp(1rem,2.2vw,1.3rem)] font-medium">로그아웃</span>
           </button>
         </div>
       </main>

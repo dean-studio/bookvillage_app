@@ -179,9 +179,9 @@ export function InstallPrompt() {
       {/* 위쪽 띠 */}
       {!guide && (
         <div className="install-slide-down fixed inset-x-0 top-0 z-[150] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pointer-events-none">
-          <div className="pointer-events-auto mx-auto flex max-w-lg items-center gap-3 rounded-2xl border bg-background/95 p-3 pr-2 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)] backdrop-blur">
+          <div className="pointer-events-auto mx-auto flex max-w-lg items-center gap-3 rounded-2xl border border-line bg-card p-3 pr-2 shadow-[0_8px_20px_-10px_rgba(0,0,0,0.3)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={siteIconPath("icon-192.png")} alt="" className="size-12 shrink-0 rounded-xl border bg-white object-contain" />
+            <img src={siteIconPath("icon-192.png")} alt="" className="size-12 shrink-0 rounded-xl border border-line bg-white object-contain" />
             <div className="min-w-0 flex-1">
               <p className="text-[clamp(0.95rem,2.4vw,1.1rem)] font-bold leading-tight">홈 화면에 {APP_NAME} 추가</p>
               <p className="mt-0.5 text-[clamp(0.78rem,2vw,0.9rem)] leading-snug text-muted-foreground break-keep">
@@ -194,7 +194,7 @@ export function InstallPrompt() {
             >
               {inApp && env !== "inapp-ios" ? "열기" : env === "android" && canPrompt ? "설치" : "추가"}
             </button>
-            <button onClick={snooze} aria-label="닫기" className="shrink-0 rounded-full p-1.5 text-muted-foreground active:bg-muted">
+            <button onClick={snooze} aria-label="닫기" className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground active:bg-accent">
               <X className="size-5" />
             </button>
           </div>
@@ -205,27 +205,27 @@ export function InstallPrompt() {
       {guide && (
         <div className="fixed inset-0 z-[210] flex items-end justify-center">
           <div className="install-fade absolute inset-0 bg-black/45" onClick={() => setGuide(false)} />
-          <div className="install-slide-up relative w-full max-w-lg rounded-t-3xl bg-background px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl">
+          <div className="install-slide-up relative w-full max-w-lg rounded-t-3xl border border-b-0 border-line bg-card px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
             <div className="mb-4 flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={siteIconPath("icon-192.png")} alt="" className="size-12 rounded-xl border bg-white object-contain" />
+              <img src={siteIconPath("icon-192.png")} alt="" className="size-12 rounded-xl border border-line bg-white object-contain" />
               <div className="min-w-0 flex-1">
-                <p className="text-[clamp(1.05rem,2.8vw,1.25rem)] font-bold">홈 화면에 추가하기</p>
+                <p className="text-[clamp(1.05rem,2.8vw,1.25rem)] font-extrabold tracking-[-0.04em]">홈 화면에 추가하기</p>
                 <p className="text-[clamp(0.8rem,2vw,0.95rem)] text-muted-foreground">딱 두 번만 누르면 돼요</p>
               </div>
-              <button onClick={() => setGuide(false)} aria-label="닫기" className="rounded-full p-2 -mr-2 active:bg-muted">
+              <button onClick={() => setGuide(false)} aria-label="닫기" className="flex size-11 items-center justify-center rounded-full -mr-2 active:bg-accent">
                 <X className="size-6" />
               </button>
             </div>
 
             <ol className="space-y-2.5">
               {guideSteps(env).map((step, i) => (
-                <li key={i} className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                <li key={i} className="flex items-center gap-3 rounded-[14px] border border-panel-border bg-panel px-4 py-3">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary font-display text-sm font-normal text-primary-foreground">
                     {i + 1}
                   </span>
                   <p className="min-w-0 flex-1 text-[clamp(0.92rem,2.4vw,1.05rem)] leading-snug break-keep">{step.text}</p>
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border bg-background text-[#007AFF]">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-[#007AFF]">
                     {step.icon}
                   </span>
                 </li>
@@ -235,14 +235,14 @@ export function InstallPrompt() {
             <div className="mt-4 flex gap-2">
               <button
                 onClick={never}
-                className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl border text-[clamp(0.9rem,2.2vw,1.05rem)] font-medium active:bg-muted"
+                className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full border border-line bg-card text-[clamp(0.9rem,2.2vw,1.05rem)] font-semibold active:bg-accent"
               >
                 <Check className="size-4" />
                 이미 추가했어요
               </button>
               <button
                 onClick={() => setGuide(false)}
-                className="h-12 flex-1 rounded-xl bg-primary text-[clamp(0.9rem,2.2vw,1.05rem)] font-bold text-primary-foreground active:opacity-90"
+                className="h-12 flex-1 rounded-full bg-primary text-[clamp(0.9rem,2.2vw,1.05rem)] font-bold text-primary-foreground active:opacity-90"
               >
                 알겠어요
               </button>

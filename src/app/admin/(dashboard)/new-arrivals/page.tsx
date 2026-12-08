@@ -3,7 +3,7 @@
 import { useState, useEffect, useTransition, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Newspaper,
   Plus,
   Loader2,
   Pencil,
@@ -200,189 +199,171 @@ export default function AdminNewArrivalsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Newspaper className="size-6" />
-          월별 신간도서
-        </h1>
-        <div className="flex gap-2">
+    <div>
+      <div className="page-head">
+        <h1 className="page-title">월별 신간도서</h1>
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             disabled={items.length === 0}
             onClick={() => window.open(`/admin/new-arrivals/print?month=${month}`, "_blank", "noopener")}
           >
-            <Printer className="size-4 mr-1" />
+            <Printer className="size-4" />
             인쇄
           </Button>
           <Button onClick={() => openCreate()}>
-            <Plus className="size-4 mr-1" />
+            <Plus className="size-4" />
             도서 추가
           </Button>
         </div>
       </div>
 
       {/* 월 선택 */}
-      <Card>
-        <CardContent className="pt-6 space-y-3">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">등록 월</label>
-              <Input
-                type="month"
-                value={month}
-                onChange={(e) => e.target.value && selectMonth(e.target.value)}
-                className="h-9 w-44"
-              />
-            </div>
+      <div className="panel mb-8 flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
+        <div className="shrink-0">
+          <label className="field-label">등록 월</label>
+          <Input
+            type="month"
+            value={month}
+            onChange={(e) => e.target.value && selectMonth(e.target.value)}
+            className="h-10 w-44"
+          />
+        </div>
+        {months.length > 0 && (
+          <div className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:overflow-visible">
+            {months.map((m) => (
+              <button
+                key={m.year_month}
+                type="button"
+                className={`chip shrink-0 ${m.year_month === month ? "chip-on" : ""}`}
+                onClick={() => selectMonth(m.year_month)}
+              >
+                {monthLabel(m.year_month)}
+                <span className="tabular-nums opacity-70">{m.count}</span>
+              </button>
+            ))}
           </div>
-          {months.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {months.map((m) => (
-                <Button
-                  key={m.year_month}
-                  variant={m.year_month === month ? "default" : "outline"}
-                  size="sm"
-                  className="h-8"
-                  onClick={() => selectMonth(m.year_month)}
-                >
-                  {monthLabel(m.year_month)}
-                  <span className="ml-1.5 opacity-80">{m.count}</span>
-                </Button>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        )}
+      </div>
 
       {/* 목록 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            {monthLabel(month)} 신간{" "}
-            {items.length > 0 && (
-              <span className="text-sm font-normal text-muted-foreground">({items.length}권)</span>
-            )}
-            {isReordering && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
-          </CardTitle>
-          <p className="text-xs text-muted-foreground">
-            분류별로 등록됩니다. 카드에 마우스를 올리면 수정·삭제·순서 이동 버튼이 나타나며, 순서는 각 분류 안에서 인쇄물에 그대로 반영됩니다.
-          </p>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="size-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
-            <div className="space-y-8">
-              {NEW_ARRIVAL_CATEGORIES.map((cat) => {
-                const group = itemsOf(cat.value);
-                return (
-                  <section key={cat.value}>
-                    {/* 분류 헤더 */}
-                    <div className="flex items-center gap-2 mb-3 pb-2 border-b">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-                        <span className="inline-block size-2 rounded-full bg-primary" />
-                        {cat.label}
-                        <span className="text-xs font-normal text-muted-foreground">{cat.hint}</span>
-                      </span>
-                      <span className="text-sm text-muted-foreground">{group.length}권</span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 ml-auto text-primary"
-                        onClick={() => openCreate(cat.value)}
-                      >
-                        <Plus className="size-4 mr-1" />
-                        추가
-                      </Button>
-                    </div>
+      <div className="mb-6">
+        <h2 className="flex items-center gap-2 text-xl font-extrabold tracking-[-0.04em]">
+          {monthLabel(month)} 신간{" "}
+          {items.length > 0 && <Badge variant="secondary">{items.length}권</Badge>}
+          {isReordering && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
+        </h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          분류별로 등록됩니다. 카드에 마우스를 올리면 수정·삭제·순서 이동 버튼이 나타나며, 순서는 각 분류 안에서 인쇄물에 그대로 반영됩니다.
+        </p>
+      </div>
 
-                    {group.length === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => openCreate(cat.value)}
-                        className="w-full py-6 rounded-lg border border-dashed border-muted-foreground/30 text-sm text-muted-foreground hover:border-primary/50 hover:bg-primary/5 transition-colors"
-                      >
-                        {cat.label} 신간을 추가해보세요
-                      </button>
-                    ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-6">
-                        {group.map((it, idx) => (
-                          <div key={it.id} className="group flex flex-col">
-                            {/* 표지 */}
-                            <div className="relative aspect-[3/4] w-full">
-                              {/* 순서 배지 */}
-                              <span className="absolute -top-2 -left-2 z-20 flex size-7 items-center justify-center rounded-full bg-primary text-white text-xs font-bold shadow-md ring-2 ring-background">
-                                {idx + 1}
-                              </span>
-                              <div className="absolute inset-0 overflow-hidden rounded-xl bg-muted shadow-sm ring-1 ring-black/5 transition-all duration-200 group-hover:shadow-lg group-hover:-translate-y-0.5 flex items-center justify-center">
-                                {it.cover_image ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img src={it.cover_image} alt="" className="w-full h-full object-cover" />
-                                ) : (
-                                  <ImageIcon className="size-8 text-muted-foreground/40" />
-                                )}
-                              </div>
+      {loading ? (
+        <div className="flex justify-center py-10">
+          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
+        <div className="space-y-10">
+          {NEW_ARRIVAL_CATEGORIES.map((cat) => {
+            const group = itemsOf(cat.value);
+            return (
+              <section key={cat.value}>
+                {/* 분류 헤더 */}
+                <div className="mb-4 flex items-center gap-2 border-b border-line pb-2">
+                  <span className="inline-flex items-center gap-2 text-lg font-extrabold tracking-[-0.035em]">
+                    <span className="pd" />
+                    {cat.label}
+                    <span className="text-xs font-normal tracking-normal text-muted-foreground">{cat.hint}</span>
+                  </span>
+                  <span className="text-sm font-semibold tabular-nums text-muted-foreground">{group.length}권</span>
+                  <Button variant="outline" size="sm" className="ml-auto" onClick={() => openCreate(cat.value)}>
+                    <Plus className="size-4" />
+                    추가
+                  </Button>
+                </div>
 
-                              {/* hover 액션: 수정 / 삭제 */}
-                              <div className="absolute top-1.5 right-1.5 z-20 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button
-                                  onClick={() => openEdit(it)}
-                                  className="icon-btn flex size-8 items-center justify-center rounded-full bg-background/90 backdrop-blur shadow-md ring-1 ring-black/5 hover:bg-background hover:text-primary transition-colors"
-                                  title="수정"
-                                >
-                                  <Pencil className="size-4" />
-                                </button>
-                                <button
-                                  onClick={() => setDeleteTarget(it)}
-                                  className="icon-btn flex size-8 items-center justify-center rounded-full bg-background/90 backdrop-blur shadow-md ring-1 ring-black/5 hover:bg-destructive hover:text-white transition-colors"
-                                  title="삭제"
-                                >
-                                  <Trash2 className="size-4" />
-                                </button>
-                              </div>
-
-                              {/* hover 순서 이동: 표지 하단 오버레이 */}
-                              <div className="absolute inset-x-1.5 bottom-1.5 z-20 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button
-                                  onClick={() => move(cat.value, idx, -1)}
-                                  disabled={idx === 0 || isReordering}
-                                  className="icon-btn flex-1 flex items-center justify-center h-8 rounded-lg bg-background/90 backdrop-blur shadow-md ring-1 ring-black/5 hover:bg-background disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                                  title="앞으로"
-                                >
-                                  <ChevronLeft className="size-4" />
-                                </button>
-                                <button
-                                  onClick={() => move(cat.value, idx, 1)}
-                                  disabled={idx === group.length - 1 || isReordering}
-                                  className="icon-btn flex-1 flex items-center justify-center h-8 rounded-lg bg-background/90 backdrop-blur shadow-md ring-1 ring-black/5 hover:bg-background disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                                  title="뒤로"
-                                >
-                                  <ChevronRight className="size-4" />
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* 제목 / 저자 */}
-                            <p className="mt-2.5 px-0.5 text-sm font-semibold text-foreground line-clamp-2 leading-snug break-keep">
-                              {it.title}
-                            </p>
-                            {it.author && (
-                              <p className="px-0.5 text-xs text-muted-foreground line-clamp-1 mt-0.5">{it.author}</p>
+                {group.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => openCreate(cat.value)}
+                    className="w-full rounded-[14px] border border-dashed border-panel-border bg-panel py-6 text-sm text-muted-foreground transition-colors hover:border-line hover:bg-accent hover:text-accent-foreground"
+                  >
+                    {cat.label} 신간을 추가해보세요
+                  </button>
+                ) : (
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+                    {group.map((it, idx) => (
+                      <div key={it.id} className="group flex flex-col">
+                        {/* 표지 */}
+                        <div className="relative aspect-[3/4] w-full">
+                          {/* 순서 배지 */}
+                          <span className="num absolute -left-2 -top-2 z-20 flex size-8 items-center justify-center rounded-full border border-line bg-brand text-base text-brand-foreground">
+                            {idx + 1}
+                          </span>
+                          <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-md border border-line bg-secondary">
+                            {it.cover_image ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={it.cover_image} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              <ImageIcon className="size-8 text-muted-foreground" strokeWidth={1.5} />
                             )}
                           </div>
-                        ))}
+
+                          {/* 수정 / 삭제 (휴대폰은 항상 보임, 마우스가 있으면 올렸을 때) */}
+                          <div className="absolute right-1.5 top-1.5 z-20 flex flex-col gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                            <button
+                              onClick={() => openEdit(it)}
+                              className="icon-btn flex size-9 items-center justify-center rounded-full border border-line bg-card transition-colors hover:bg-accent"
+                              title="수정"
+                            >
+                              <Pencil className="size-4" />
+                            </button>
+                            <button
+                              onClick={() => setDeleteTarget(it)}
+                              className="icon-btn flex size-9 items-center justify-center rounded-full border border-line bg-card transition-colors hover:bg-pastel-pink"
+                              title="삭제"
+                            >
+                              <Trash2 className="size-4" />
+                            </button>
+                          </div>
+
+                          {/* 순서 이동: 표지 하단 */}
+                          <div className="absolute inset-x-1.5 bottom-1.5 z-20 flex gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                            <button
+                              onClick={() => move(cat.value, idx, -1)}
+                              disabled={idx === 0 || isReordering}
+                              className="icon-btn flex h-9 flex-1 items-center justify-center rounded-full border border-line bg-card transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-40"
+                              title="앞으로"
+                            >
+                              <ChevronLeft className="size-4" />
+                            </button>
+                            <button
+                              onClick={() => move(cat.value, idx, 1)}
+                              disabled={idx === group.length - 1 || isReordering}
+                              className="icon-btn flex h-9 flex-1 items-center justify-center rounded-full border border-line bg-card transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-40"
+                              title="뒤로"
+                            >
+                              <ChevronRight className="size-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* 제목 / 저자 */}
+                        <p className="mt-2.5 line-clamp-2 break-keep px-0.5 text-sm font-semibold leading-snug">
+                          {it.title}
+                        </p>
+                        {it.author && (
+                          <p className="mt-0.5 line-clamp-1 px-0.5 text-xs text-muted-foreground">{it.author}</p>
+                        )}
                       </div>
-                    )}
-                  </section>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                    ))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
 
       {/* 등록/수정 다이얼로그 */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -394,33 +375,31 @@ export default function AdminNewArrivalsPage() {
           </DialogHeader>
           <div className="space-y-4">
             {/* 연령 분류 */}
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">연령 분류</label>
+            <div>
+              <label className="field-label">연령 분류</label>
               <div className="grid grid-cols-4 gap-2">
                 {NEW_ARRIVAL_CATEGORIES.map((c) => (
                   <button
                     key={c.value}
                     type="button"
                     onClick={() => setCategory(c.value)}
-                    className={`flex flex-col items-center justify-center rounded-lg border py-2 transition-colors ${
-                      category === c.value
-                        ? "border-primary bg-primary/10 text-primary font-semibold"
-                        : "border-input text-muted-foreground hover:bg-muted"
+                    className={`icon-btn flex min-h-14 flex-col items-center justify-center rounded-[14px] border border-line py-2 transition-colors ${
+                      category === c.value ? "border-[1.5px] bg-accent font-bold text-accent-foreground" : "bg-card hover:bg-secondary"
                     }`}
                   >
                     <span className="text-sm">{c.label}</span>
-                    <span className="text-[10px] opacity-70">{c.hint}</span>
+                    <span className="text-[10px] text-muted-foreground">{c.hint}</span>
                   </button>
                 ))}
               </div>
             </div>
 
             {!editing && (
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">교보문고 링크</label>
+              <div>
+                <label className="field-label">교보문고 링크</label>
                 <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                  <div className="relative min-w-0 flex-1">
+                    <Link2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       value={link}
                       onChange={(e) => setLink(e.target.value)}
@@ -431,14 +410,14 @@ export default function AdminNewArrivalsPage() {
                         }
                       }}
                       placeholder="https://product.kyobobook.co.kr/detail/..."
-                      className="h-11 pl-9"
+                      className="h-11 pl-10"
                     />
                   </div>
-                  <Button onClick={handleFetch} disabled={isFetching} className="h-11 shrink-0">
+                  <Button variant="outline" onClick={handleFetch} disabled={isFetching} className="h-11 shrink-0">
                     {isFetching ? <Loader2 className="size-4 animate-spin" /> : "가져오기"}
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="mt-1.5 text-xs text-muted-foreground">
                   링크를 넣고 &quot;가져오기&quot;를 누르면 제목·표지를 자동으로 채웁니다. 안 되면 아래에 직접 입력하세요.
                 </p>
               </div>
@@ -446,18 +425,18 @@ export default function AdminNewArrivalsPage() {
 
             <div className="flex gap-3">
               <div className="w-24 shrink-0">
-                <div className="aspect-[3/4] w-full bg-muted rounded overflow-hidden flex items-center justify-center">
+                <div className="flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-md border border-line bg-secondary">
                   {cover ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cover} alt="" className="w-full h-full object-contain" />
+                    <img src={cover} alt="" className="h-full w-full object-contain" />
                   ) : (
-                    <ImageIcon className="size-6 text-muted-foreground/40" />
+                    <ImageIcon className="size-6 text-muted-foreground" />
                   )}
                 </div>
               </div>
-              <div className="flex-1 space-y-3">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">도서명 *</label>
+              <div className="min-w-0 flex-1 space-y-3">
+                <div>
+                  <label className="field-label">도서명 *</label>
                   <Input
                     ref={titleRef}
                     value={title}
@@ -466,8 +445,8 @@ export default function AdminNewArrivalsPage() {
                     className="h-11"
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">저자 (선택)</label>
+                <div>
+                  <label className="field-label">저자 (선택)</label>
                   <Input
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
@@ -478,19 +457,19 @@ export default function AdminNewArrivalsPage() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">표지 이미지 URL (선택)</label>
+            <div>
+              <label className="field-label">표지 이미지 URL (선택)</label>
               <div className="relative">
                 <Input
                   value={cover}
                   onChange={(e) => setCover(e.target.value)}
                   placeholder="https://..."
-                  className="h-11 pr-9 text-xs"
+                  className="h-11 pr-10 text-xs"
                 />
                 {cover && (
                   <button
                     type="button"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1"
+                    className="icon-btn absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center"
                     onClick={() => setCover("")}
                   >
                     <X className="size-4 text-muted-foreground" />
@@ -499,22 +478,22 @@ export default function AdminNewArrivalsPage() {
               </div>
             </div>
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p className="text-sm text-ink-danger">{error}</p>}
             <div className="flex gap-3">
               <Button
                 variant="outline"
-                className="flex-1 h-11"
+                className="h-11 flex-1"
                 onClick={() => setDialogOpen(false)}
                 disabled={isSaving}
               >
                 취소
               </Button>
               <Button
-                className="flex-1 h-11 font-semibold"
+                className="h-11 flex-1 font-semibold"
                 onClick={handleSave}
                 disabled={isSaving || !title.trim()}
               >
-                {isSaving ? <Loader2 className="size-4 mr-1 animate-spin" /> : null}
+                {isSaving ? <Loader2 className="size-4 animate-spin" /> : null}
                 {editing ? "수정" : "등록"}
               </Button>
             </div>
@@ -530,11 +509,11 @@ export default function AdminNewArrivalsPage() {
           </DialogHeader>
           <p className="text-muted-foreground">&quot;{deleteTarget?.title}&quot;을(를) 삭제하시겠습니까?</p>
           <div className="flex gap-3">
-            <Button variant="outline" className="flex-1 h-11" onClick={() => setDeleteTarget(null)} disabled={isDeleting}>
+            <Button variant="outline" className="h-11 flex-1" onClick={() => setDeleteTarget(null)} disabled={isDeleting}>
               취소
             </Button>
-            <Button variant="destructive" className="flex-1 h-11" onClick={handleDelete} disabled={isDeleting}>
-              {isDeleting ? <Loader2 className="size-4 mr-1 animate-spin" /> : <Trash2 className="size-4 mr-1" />}
+            <Button variant="destructive" className="h-11 flex-1" onClick={handleDelete} disabled={isDeleting}>
+              {isDeleting ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
               삭제
             </Button>
           </div>

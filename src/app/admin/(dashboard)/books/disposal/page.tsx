@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Archive, Loader2, ScanBarcode, Undo2, AlertTriangle, Camera, Volume2, VolumeX, Search, X } from "lucide-react";
 import { CameraScan } from "@/components/camera-scan";
 import { ScanNoticeBanner } from "@/components/scan-notice";
@@ -26,9 +25,9 @@ function formatDate(iso: string): string {
 function Cover({ src }: { src: string | null }) {
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className="w-9 h-12 object-cover rounded shrink-0 bg-muted" />
+    <img src={src} alt="" className="h-12 w-9 shrink-0 rounded-[5px] border border-line bg-secondary object-cover" />
   ) : (
-    <div className="w-9 h-12 rounded shrink-0 bg-muted" />
+    <div className="h-12 w-9 shrink-0 rounded-[5px] border border-line bg-panel" />
   );
 }
 
@@ -114,19 +113,26 @@ export default function DisposalPage() {
   }, [list, search]);
 
   return (
-    <div className="space-y-6 pb-24">
-      <h1 className="text-2xl font-bold flex items-center gap-2">
-        <Archive className="size-6" />
-        폐기 도서
-      </h1>
+    <div className="pb-24">
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">폐기 도서</h1>
+        </div>
+        {toDispose.length > 0 && (
+          <p className="flex items-baseline gap-1">
+            <span className="text-sm font-semibold text-muted-foreground">담은 책</span>
+            <span className="num text-4xl">{toDispose.length}</span>
+            <span className="text-sm font-semibold">권</span>
+          </p>
+        )}
+      </div>
 
-      <Card className="border-primary/50">
-        <CardHeader>
-          <CardTitle className="text-base">폐기할 책 바코드를 찍어 목록에 담으세요</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+        {/* 스캔 구역 */}
+        <section className="min-w-0 space-y-4">
+          <h2 className="section-title">폐기할 책 바코드를 찍어 목록에 담으세요</h2>
           <form
-            className="flex gap-2 max-w-xl"
+            className="flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               const code = barcode;
@@ -140,16 +146,16 @@ export default function DisposalPage() {
               value={barcode}
               onChange={(e) => setBarcode(e.target.value)}
               placeholder="바코드 스캔 / 입력 후 Enter"
-              className="h-14 text-xl font-mono"
+              className="h-14 min-w-0 flex-1 font-mono text-xl"
               autoComplete="off"
             />
-            <Button type="submit" className="h-14 px-6" disabled={!barcode.trim()}>
+            <Button type="submit" className="h-14 shrink-0 px-5" disabled={!barcode.trim()}>
               {scan.busy ? <Loader2 className="size-5 animate-spin" /> : <ScanBarcode className="size-5" />}
             </Button>
             <Button
               type="button"
               variant="outline"
-              className="h-14 px-4"
+              className="h-14 shrink-0 !px-4"
               onClick={() => setSoundOn((v) => !v)}
               title={soundOn ? "소리 끄기" : "소리 켜기"}
             >
@@ -162,115 +168,167 @@ export default function DisposalPage() {
           {cameraOn ? (
             <CameraScan onScan={scan.enqueue} onClose={() => setCameraOn(false)} />
           ) : (
-            <Button variant="outline" className="h-12 w-full sm:w-auto" onClick={() => setCameraOn(true)}>
-              <Camera className="size-5 mr-2" />휴대폰 카메라로 찍기
+            <Button variant="outline" size="lg" className="w-full sm:w-auto" onClick={() => setCameraOn(true)}>
+              <Camera className="size-5" />
+              휴대폰 카메라로 찍기
             </Button>
           )}
-          <p className="text-sm text-muted-foreground">
-            리더기나 카메라로 연속해서 찍으면 아래 목록에 쌓여요. 다 찍었으면 <b className="text-foreground">[폐기하기]</b>를 누르세요.
-            폐기한 책은 책장과 도서 목록에서 빠지고, 잘못 폐기했으면 폐기 목록에서 취소하면 원래 책장으로 돌아가요.
-          </p>
 
           {/* 대기 목록 */}
           {scan.items.length > 0 && (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="font-semibold">폐기할 목록 <Badge variant="secondary">{toDispose.length}권</Badge></p>
+                <p className="flex items-center gap-2 font-bold">
+                  폐기할 목록 <Badge variant="destructive">{toDispose.length}권</Badge>
+                </p>
                 {errorCount > 0 && (
                   <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={scan.clearErrors}>
                     오류 {errorCount}건 지우기
                   </Button>
                 )}
-                <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground" onClick={scan.clear} disabled={committing}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="ml-auto text-muted-foreground"
+                  onClick={scan.clear}
+                  disabled={committing}
+                >
                   목록 비우기
                 </Button>
               </div>
-              <div className="rounded-lg border divide-y max-h-[50vh] overflow-y-auto">
+              <div className="sheet max-h-[50vh] overflow-y-auto">
                 {scan.items.map((it) =>
                   it.state === "loading" ? (
-                    <div key={it.key} className="flex items-center gap-3 p-3">
-                      <Loader2 className="size-5 animate-spin text-muted-foreground shrink-0" />
+                    <div key={it.key} className="flex items-center gap-3 border-b border-hairline p-3 last:border-b-0">
+                      <Loader2 className="size-5 shrink-0 animate-spin text-muted-foreground" />
                       <span className="font-mono text-sm text-muted-foreground">{it.barcode}</span>
                     </div>
                   ) : it.state === "error" ? (
-                    <div key={it.key} className="flex items-center gap-3 p-3 bg-destructive/5">
-                      <AlertTriangle className="size-5 text-destructive shrink-0" />
-                      <p className="min-w-0 flex-1 text-sm text-destructive">{it.error}</p>
-                      <Button size="icon-sm" variant="ghost" onClick={() => scan.remove(it.key)} aria-label="빼기"><X className="size-4" /></Button>
+                    <div
+                      key={it.key}
+                      className="flex items-center gap-3 border-b border-hairline bg-pastel-pink/25 p-3 last:border-b-0"
+                    >
+                      <AlertTriangle className="size-5 shrink-0 text-ink-danger" />
+                      <p className="min-w-0 flex-1 text-sm font-semibold">{it.error}</p>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="icon-btn size-10 shrink-0"
+                        onClick={() => scan.remove(it.key)}
+                        aria-label="빼기"
+                      >
+                        <X className="size-4" />
+                      </Button>
                     </div>
                   ) : (
-                    <div key={it.key} className={`flex items-center gap-3 p-3 ${it.data.status === "already" ? "opacity-50" : ""}`}>
+                    <div
+                      key={it.key}
+                      className={`flex items-center gap-3 border-b border-hairline p-3 last:border-b-0 ${
+                        it.data.status === "already" ? "opacity-50" : ""
+                      }`}
+                    >
                       <Cover src={it.data.book.cover_image} />
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium line-clamp-1">{it.data.book.title}</p>
+                        <p className="line-clamp-1 font-semibold">{it.data.book.title}</p>
                         <p className="text-sm text-muted-foreground">
-                          <span className="font-mono">{it.data.book.barcode}</span> · {it.data.status === "already" ? "이미 폐기된 책이에요" : it.data.book.shelf}
+                          <span className="font-mono">{it.data.book.barcode}</span> ·{" "}
+                          {it.data.status === "already" ? "이미 폐기된 책이에요" : it.data.book.shelf}
                         </p>
                       </div>
-                      <Button size="icon-sm" variant="ghost" onClick={() => scan.remove(it.key)} aria-label="목록에서 빼기"><X className="size-4" /></Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="icon-btn size-10 shrink-0"
+                        onClick={() => scan.remove(it.key)}
+                        aria-label="목록에서 빼기"
+                      >
+                        <X className="size-4" />
+                      </Button>
                     </div>
                   )
                 )}
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+          <p className="panel p-4 text-sm leading-relaxed text-muted-foreground">
+            리더기나 카메라로 연속해서 찍으면 아래 목록에 쌓여요. 다 찍었으면{" "}
+            <b className="text-foreground">[폐기하기]</b>를 누르세요. 폐기한 책은 책장과 도서 목록에서 빠지고, 잘못
+            폐기했으면 폐기 목록에서 취소하면 원래 책장으로 돌아가요.
+          </p>
+        </section>
+
+        {/* 폐기 목록 */}
+        <section className="min-w-0 space-y-4">
+          <h2 className="section-title flex flex-wrap items-center gap-2">
             폐기 목록
             {list && <Badge variant="secondary">{list.length}권</Badge>}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="relative max-w-xl">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          </h2>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="제목, 바코드, 책장 검색"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 h-11 text-base"
+              className="h-11 pl-11 text-base"
             />
           </div>
 
           {!list ? (
-            <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+            <div className="flex justify-center py-10">
+              <Loader2 className="size-5 animate-spin text-muted-foreground" />
+            </div>
           ) : filtered.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">{search ? "검색 결과가 없습니다." : "폐기한 책이 없어요."}</p>
+            <div className="empty">
+              <Archive className="size-8" strokeWidth={1.5} />
+              <p className="font-semibold text-foreground">{search ? "검색 결과가 없습니다." : "폐기한 책이 없어요."}</p>
+            </div>
           ) : (
-            <div className="rounded-lg border divide-y">
+            <div className="sheet">
               {filtered.map((b) => (
-                <div key={b.book_id} className="flex items-center gap-3 p-3">
+                <div
+                  key={b.book_id}
+                  className="flex flex-wrap items-center gap-3 border-b border-hairline p-3 last:border-b-0"
+                >
                   <Cover src={b.cover_image} />
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium line-clamp-1">{b.title}</p>
+                    <p className="line-clamp-1 font-semibold">{b.title}</p>
                     <p className="text-sm text-muted-foreground">
                       <span className="font-mono">{b.barcode}</span> · 원래 책장 {b.shelf} · {formatDate(b.disposed_at)}
                       {b.disposed_by ? ` · ${b.disposed_by}` : ""}
                     </p>
                   </div>
-                  <Button size="sm" variant="outline" onClick={() => handleCancel(b.book_id)} disabled={cancelingId === b.book_id}>
-                    {cancelingId === b.book_id ? <Loader2 className="size-4 animate-spin" /> : <Undo2 className="size-4 mr-1" />}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0"
+                    onClick={() => handleCancel(b.book_id)}
+                    disabled={cancelingId === b.book_id}
+                  >
+                    {cancelingId === b.book_id ? <Loader2 className="size-4 animate-spin" /> : <Undo2 className="size-4" />}
                     폐기 취소
                   </Button>
                 </div>
               ))}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </section>
+      </div>
 
       {/* 하단 고정: 폐기하기 */}
       {toDispose.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:left-60">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:left-60">
           <div className="mx-auto flex max-w-3xl items-center gap-3">
             <p className="flex-1 text-sm sm:text-base">
               <b className="text-lg">{toDispose.length}권</b>을 폐기할까요?
               {scan.busy && <span className="ml-2 text-muted-foreground">확인 중…</span>}
             </p>
-            <Button variant="destructive" className="h-12 px-6 text-base font-bold" onClick={handleCommit} disabled={committing || scan.busy}>
+            <Button
+              variant="destructive"
+              className="h-12 px-6 text-base font-bold"
+              onClick={handleCommit}
+              disabled={committing || scan.busy}
+            >
               {committing ? <Loader2 className="size-5 animate-spin" /> : `${toDispose.length}권 폐기하기`}
             </Button>
           </div>

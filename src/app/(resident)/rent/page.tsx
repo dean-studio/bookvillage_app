@@ -3,7 +3,6 @@
 import { useState, useRef, useTransition, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Camera,
@@ -16,9 +15,7 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
-  Maximize2,
-  ZoomIn,
-  ZoomOut,
+  ChevronRight,
   Settings,
   ArrowLeft,
   Candy,
@@ -35,31 +32,12 @@ import { useQuery } from "@tanstack/react-query";
 import { KioskPanel } from "./kiosk-panel";
 import { allowsKioskReturn, allowsSelfReturn } from "@/lib/site-mode";
 import { isKioskHere } from "@/lib/kiosk";
+import { BookCover, SubHeader } from "../_parts/ui";
+import { ShelfMap, type MapDrag, type Shelf } from "../_parts/shelf-map";
 
 const LOGIN_REQUIRED = "로그인이 필요합니다.";
 
 type PopularSearch = { query: string; count: number };
-
-type Shelf = {
-  id: string;
-  name: string;
-  position_x: number;
-  position_y: number;
-  width: number;
-  height: number;
-  color: string;
-  type: "shelf" | "label";
-  font_size: number;
-  font_bold: boolean;
-};
-
-function getShelfDisplayName(name: string, type: string): string {
-  if (type === "label" && name.startsWith("icon:")) {
-    const parts = name.split(":");
-    return parts.slice(2).join(":") || "";
-  }
-  return name;
-}
 
 interface BookResult {
   id: string;
@@ -90,7 +68,7 @@ export default function RentPage() {
   const [mapOpen, setMapOpen] = useState(false);
   const [mapScale, setMapScale] = useState(1);
   const [mapPos, setMapPos] = useState({ x: 0, y: 0 });
-  const mapDragRef = useRef<{ startX: number; startY: number; startPosX: number; startPosY: number } | null>(null);
+  const mapDragRef = useRef<MapDrag | null>(null);
   const [checkoutStep, setCheckoutStep] = useState<"idle" | "guide" | "processing" | "done" | "error">("idle");
   const [checkoutResult, setCheckoutResult] = useState<{ book_title: string; due_date: string } | null>(null);
   const [checkoutError, setCheckoutError] = useState("");
@@ -387,111 +365,115 @@ export default function RentPage() {
     }
   }
 
+  const closeSearch = () => { setSearchOpen(false); setSearchResults([]); setSearchQuery(""); setSearchError(""); };
+
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* 헤더 */}
-      <header className="shrink-0 border-b bg-background px-[clamp(1rem,3vw,2rem)] py-[1.5vh]">
-        <div className="flex items-center gap-[clamp(0.5rem,1.5vw,0.8rem)]">
+      <header className="shrink-0 border-b border-line bg-background px-[clamp(1rem,3vw,2rem)] py-[1.5vh]">
+        <div className="flex items-center gap-[clamp(0.6rem,1.5vw,0.9rem)]">
           {publicSettings?.logo_url ? (
             <img
               src={publicSettings.logo_url}
               alt="로고"
-              className="size-[clamp(2rem,5vw,3rem)] rounded-lg object-contain shrink-0"
+              className="size-[clamp(2.25rem,5vw,3rem)] shrink-0 rounded-lg object-contain"
             />
           ) : (
-            <div className="size-[clamp(2rem,5vw,3rem)] rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-              <BookOpen className="size-[clamp(1.2rem,3vw,1.8rem)] text-primary" />
+            <div className="flex size-[clamp(2.25rem,5vw,3rem)] shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-black">
+              <BookOpen className="size-[clamp(1.2rem,3vw,1.8rem)]" />
             </div>
           )}
           <div className="min-w-0">
             {publicSettings?.apartment_name && (
-              <p className="text-[clamp(0.75rem,1.6vw,0.9rem)] text-muted-foreground font-medium leading-tight truncate">
+              <p className="truncate text-[clamp(0.8rem,1.6vw,0.95rem)] font-medium leading-tight text-muted-foreground">
                 {publicSettings.apartment_name}
               </p>
             )}
-            <h1 className="text-[clamp(1.3rem,3.5vw,2rem)] font-bold leading-tight">대여하기</h1>
+            <h1 className="text-[clamp(1.4rem,3.5vw,2rem)] font-extrabold leading-tight tracking-[-0.045em]">대여하기</h1>
           </div>
         </div>
       </header>
 
       {/* 바코드 스캔 풀스크린 페이지 */}
       {scanning && (
-        <div className="fixed inset-0 z-[150] bg-black flex flex-col h-dvh">
+        <div className="fixed inset-0 z-[150] flex h-dvh flex-col bg-black">
           {cameraBlocked ? (
             /* 카메라 권한 거부 가이드 */
-            <div className="flex flex-1 flex-col items-center justify-center px-8 gap-6 bg-background">
-              <div className="flex items-center justify-between w-full absolute top-0 left-0 px-4 py-3">
-                <button onClick={() => { stopScanning(); setCameraBlocked(false); }} className="p-2 rounded-full hover:bg-muted">
-                  <ArrowLeft className="size-6" />
-                </button>
-                <span className="text-[clamp(1rem,2.5vw,1.3rem)] font-semibold">카메라 접근</span>
-                <div className="size-10" />
-              </div>
-
-              <CameraOff className="size-[clamp(4rem,10vw,6rem)] text-muted-foreground" />
-              <h2 className="text-[clamp(1.3rem,3vw,1.8rem)] font-bold text-center">
-                카메라 접근이 차단되었습니다
-              </h2>
-              <p className="text-[clamp(1rem,2.2vw,1.3rem)] text-muted-foreground text-center leading-relaxed">
-                바코드를 스캔하려면 카메라 권한이 필요합니다.
-              </p>
-
-              <div className="w-full max-w-sm bg-muted/50 rounded-2xl p-[clamp(1rem,2.5vw,1.5rem)] space-y-3">
-                <p className="text-[clamp(1rem,2.2vw,1.2rem)] font-semibold flex items-center gap-2">
-                  <Settings className="size-5" />
-                  카메라 권한 허용 방법
+            <div className="flex flex-1 flex-col bg-background">
+              <SubHeader
+                title="카메라 접근"
+                onBack={() => { stopScanning(); setCameraBlocked(false); }}
+                backIcon={<ArrowLeft className="size-6" />}
+              />
+              <div className="flex flex-1 flex-col items-center justify-center gap-[clamp(1rem,2.5vh,1.5rem)] overflow-y-auto px-6 py-6">
+                <div className="flex size-[clamp(5.5rem,16vw,8rem)] items-center justify-center rounded-[2rem] border-[1.5px] border-line bg-pastel-pink text-black">
+                  <CameraOff className="size-[clamp(2.75rem,8vw,4rem)]" strokeWidth={1.75} />
+                </div>
+                <h2 className="text-center text-[clamp(1.4rem,3.2vw,2rem)] font-extrabold tracking-[-0.04em]">
+                  카메라 접근이 차단되었습니다
+                </h2>
+                <p className="text-center text-[clamp(1rem,2.2vw,1.3rem)] leading-relaxed text-muted-foreground">
+                  바코드를 스캔하려면 카메라 권한이 필요합니다.
                 </p>
-                <ol className="text-[clamp(0.9rem,2vw,1.1rem)] text-muted-foreground space-y-2 list-decimal pl-5">
-                  <li>브라우저 <strong>주소창 왼쪽</strong>의 자물쇠/설정 아이콘을 터치</li>
-                  <li><strong>카메라</strong> 항목을 찾아 <strong>허용</strong>으로 변경</li>
-                  <li>페이지를 <strong>새로고침</strong> 후 다시 시도</li>
-                </ol>
-              </div>
 
-              <div className="w-full max-w-sm space-y-3 mt-4">
-                <Button
-                  className="w-full h-[clamp(3.5rem,7vh,4.5rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] font-bold"
-                  onClick={() => { setCameraBlocked(false); startScanning(); }}
-                >
-                  다시 시도
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full h-[clamp(3rem,6vh,4rem)] text-[clamp(1rem,2.2vw,1.3rem)]"
-                  onClick={() => { stopScanning(); setCameraBlocked(false); }}
-                >
-                  바코드 직접 입력하기
-                </Button>
+                <div className="panel w-full max-w-sm space-y-3 p-[clamp(1rem,2.5vw,1.5rem)]">
+                  <p className="flex items-center gap-2 text-[clamp(1rem,2.2vw,1.2rem)] font-bold">
+                    <Settings className="size-5" />
+                    카메라 권한 허용 방법
+                  </p>
+                  <ol className="list-decimal space-y-2 pl-5 text-[clamp(0.95rem,2vw,1.1rem)]">
+                    <li>브라우저 <strong>주소창 왼쪽</strong>의 자물쇠/설정 아이콘을 터치</li>
+                    <li><strong>카메라</strong> 항목을 찾아 <strong>허용</strong>으로 변경</li>
+                    <li>페이지를 <strong>새로고침</strong> 후 다시 시도</li>
+                  </ol>
+                </div>
+
+                <div className="mt-2 w-full max-w-sm space-y-3">
+                  <Button
+                    className="h-[clamp(3.5rem,7vh,4.5rem)] w-full text-[clamp(1.1rem,2.5vw,1.4rem)] font-bold"
+                    onClick={() => { setCameraBlocked(false); startScanning(); }}
+                  >
+                    다시 시도
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="h-[clamp(3.25rem,6.5vh,4rem)] w-full text-[clamp(1rem,2.2vw,1.3rem)] font-semibold"
+                    onClick={() => { stopScanning(); setCameraBlocked(false); }}
+                  >
+                    바코드 직접 입력하기
+                  </Button>
+                </div>
               </div>
             </div>
           ) : (
             /* 카메라 스캔 화면 */
             <>
               {/* 상단 바 */}
-              <div className="flex items-center justify-between px-4 py-3 shrink-0 bg-black/80 z-10">
-                <button onClick={() => { stopScanning(); }} className="p-2 rounded-full hover:bg-white/10">
+              <div className="z-10 flex shrink-0 items-center justify-between bg-black px-2 py-2">
+                <button onClick={() => { stopScanning(); }} className="flex size-11 items-center justify-center rounded-full hover:bg-white/10" aria-label="뒤로 가기">
                   <ArrowLeft className="size-6 text-white" />
                 </button>
-                <span className="text-[clamp(1rem,2.5vw,1.3rem)] font-semibold text-white">바코드 스캔</span>
-                <div className="size-10" />
+                <span className="text-[clamp(1.1rem,2.5vw,1.3rem)] font-bold text-white">바코드 스캔</span>
+                <div className="size-11" />
               </div>
 
               {/* 카메라 영역 - 화면 전체 */}
-              <div className="flex-1 relative">
+              <div className="relative flex-1">
                 <div
                   id="rent-barcode-reader"
-                  className="absolute inset-0 w-full h-full"
+                  className="absolute inset-0 h-full w-full"
                 />
                 {/* 가이드 오버레이 */}
-                <div className="absolute inset-0 flex flex-col items-center justify-end pb-8 pointer-events-none">
-                  <p className="text-white text-[clamp(1rem,2.2vw,1.3rem)] bg-black/50 px-4 py-2 rounded-full">
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-end px-4 pb-6">
+                  <p className="rounded-full bg-black/70 px-5 py-2.5 text-center text-[clamp(1.05rem,2.3vw,1.35rem)] font-semibold text-white">
                     책 뒷면의 바코드를 카메라에 비춰주세요
                   </p>
                 </div>
                 {/* 미등록 도서 토스트 */}
                 {scanToast && (
-                  <div className="absolute top-6 left-4 right-4 flex justify-center pointer-events-none z-20">
-                    <div className="bg-white/95 text-foreground rounded-lg px-4 py-2.5 shadow-lg text-[clamp(0.9rem,2vw,1.15rem)] font-medium text-center">
+                  <div className="pointer-events-none absolute left-4 right-4 top-5 z-20 flex justify-center">
+                    <div className="tone-danger flex items-center gap-2 rounded-[14px] border-[1.5px] px-5 py-3 text-center text-[clamp(1.05rem,2.3vw,1.3rem)] font-bold">
+                      <AlertCircle className="size-6 shrink-0" />
                       {scanToast}
                     </div>
                   </div>
@@ -499,16 +481,17 @@ export default function RentPage() {
               </div>
 
               {/* 하단 수동 입력 */}
-              <div className="shrink-0 bg-black/80 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="shrink-0 bg-black px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <div className="flex gap-2">
                   <Input
                     placeholder="바코드 번호 직접 입력"
                     value={barcode}
                     onChange={(e) => setBarcode(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") { stopScanning(); handleLookup(); } }}
-                    className="h-[clamp(3rem,6vh,4rem)] text-[clamp(1rem,2.2vw,1.4rem)] bg-white/10 border-white/20 text-white placeholder:text-white/50"
+                    className="h-[clamp(3rem,6vh,4rem)] border-white/40 bg-white/10 !text-[clamp(1rem,2.2vw,1.4rem)] text-white placeholder:text-white/60"
                   />
                   <Button
+                    variant="brand"
                     onClick={() => { stopScanning(); handleLookup(); }}
                     disabled={!barcode.trim() || isLoading}
                     className="h-[clamp(3rem,6vh,4rem)] px-[clamp(1rem,3vw,1.5rem)]"
@@ -526,30 +509,30 @@ export default function RentPage() {
         </div>
       )}
 
-      <main className={`flex-1 overflow-y-auto px-[clamp(1rem,3vw,2rem)] py-[2vh] ${book ? "space-y-[clamp(1rem,2vh,1.5rem)]" : "flex flex-col"}`}>
+      <main className={`flex-1 overflow-y-auto px-[clamp(1rem,3vw,2rem)] py-[1.5vh] ${book ? "space-y-[clamp(1rem,2vh,1.5rem)]" : "flex flex-col"}`}>
         {/* 메인 - 스캔 버튼 또는 도서 결과 */}
         {!book ? (
-          <div className="flex-1 flex flex-col">
+          <div className="flex flex-1 flex-col">
             {/* 인기 검색어 롤링 - 항상 공간 확보 */}
-            <div className="flex items-center gap-[clamp(0.5rem,1.2vw,0.8rem)] rounded-lg bg-muted/50 px-[clamp(0.8rem,2vw,1.2rem)] py-[clamp(0.5rem,1vh,0.8rem)] mb-[1vh]">
-              <TrendingUp className="size-[clamp(1rem,2.2vw,1.3rem)] text-primary shrink-0" />
-              <span className="text-[clamp(0.85rem,1.8vw,1.05rem)] text-muted-foreground shrink-0">인기검색</span>
-              <div className="relative h-[clamp(1.5rem,3vw,1.8rem)] overflow-hidden flex-1">
+            <div className="panel mb-[1.5vh] flex items-center gap-[clamp(0.5rem,1.2vw,0.8rem)] px-[clamp(0.9rem,2vw,1.2rem)] py-[clamp(0.5rem,1vh,0.8rem)]">
+              <TrendingUp className="size-[clamp(1rem,2.2vw,1.3rem)] shrink-0" />
+              <span className="shrink-0 text-[clamp(0.9rem,1.8vw,1.05rem)] font-semibold text-muted-foreground">인기검색</span>
+              <div className="relative h-[clamp(1.5rem,3vw,1.8rem)] flex-1 overflow-hidden">
                 {popularSearches.length === 0 ? (
-                  <span className="absolute left-0 top-0 leading-[clamp(1.5rem,3vw,1.8rem)] text-[clamp(1rem,2.2vw,1.3rem)] text-muted-foreground/50">
+                  <span className="absolute left-0 top-0 text-[clamp(1rem,2.2vw,1.3rem)] leading-[clamp(1.5rem,3vw,1.8rem)] text-muted-foreground">
                     불러오는 중...
                   </span>
                 ) : (
                   popularSearches.map((item, i) => (
                     <span
                       key={item.query}
-                      className="absolute left-0 top-0 leading-[clamp(1.5rem,3vw,1.8rem)] text-[clamp(1rem,2.2vw,1.3rem)] font-semibold transition-all duration-500 ease-in-out whitespace-nowrap"
+                      className="absolute left-0 top-0 whitespace-nowrap text-[clamp(1rem,2.2vw,1.3rem)] font-bold leading-[clamp(1.5rem,3vw,1.8rem)] transition-all duration-500 ease-in-out"
                       style={{
                         opacity: i === rollingIdx ? 1 : 0,
                         transform: i === rollingIdx ? "translateY(0)" : i < rollingIdx ? "translateY(-100%)" : "translateY(100%)",
                       }}
                     >
-                      <span className="text-primary mr-1.5">{i + 1}.</span>
+                      <span className="num mr-1.5">{i + 1}.</span>
                       {item.query}
                     </span>
                   ))
@@ -558,7 +541,7 @@ export default function RentPage() {
             </div>
 
             {!publicSettings ? (
-              <div className="flex-1 flex items-center justify-center">
+              <div className="flex flex-1 items-center justify-center">
                 <Loader2 className="size-8 animate-spin text-muted-foreground" />
               </div>
             ) : kioskMode ? (
@@ -570,11 +553,13 @@ export default function RentPage() {
               />
             ) : readerMode ? (
               /* 리더기 모드: input */
-              <div className="flex-1 flex flex-col items-center justify-center gap-[2vh]">
-                <div className="w-full max-w-md rounded-2xl border-2 border-sky-500 bg-background p-[clamp(1.2rem,4vw,2rem)] space-y-[2vh]">
-                  <div className="flex flex-col items-center gap-[1vh]">
-                    <ScanBarcode className="size-[clamp(3rem,10vw,4.5rem)] text-sky-600 dark:text-sky-400" />
-                    <p className="text-[clamp(1.1rem,3vw,1.5rem)] font-bold text-center">
+              <div className="flex flex-1 flex-col items-center justify-center gap-[2vh]">
+                <div className="sheet w-full max-w-md space-y-[2vh] rounded-2xl p-[clamp(1.2rem,4vw,2rem)]">
+                  <div className="flex flex-col items-center gap-[1.2vh]">
+                    <div className="flex size-[clamp(5rem,16vw,7rem)] items-center justify-center rounded-[1.75rem] border-[1.5px] border-line bg-brand-soft text-black">
+                      <ScanBarcode className="size-[clamp(2.75rem,9vw,4rem)]" strokeWidth={1.75} />
+                    </div>
+                    <p className="text-center text-[clamp(1.2rem,3vw,1.6rem)] font-extrabold tracking-[-0.03em]">
                       리더기로 바코드를 스캔하세요
                     </p>
                   </div>
@@ -591,13 +576,13 @@ export default function RentPage() {
                   <div className="flex gap-2">
                     <Button
                       variant="outline"
-                      className="flex-1 h-[clamp(3.2rem,7vh,4rem)] text-[clamp(1.1rem,2.5vw,1.4rem)]"
+                      className="h-[clamp(3.5rem,7vh,4rem)] flex-1 text-[clamp(1.1rem,2.5vw,1.4rem)] font-semibold"
                       onClick={() => { setReaderMode(false); setBarcode(""); }}
                     >
                       취소
                     </Button>
                     <Button
-                      className="flex-1 h-[clamp(3.2rem,7vh,4rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] font-semibold"
+                      className="h-[clamp(3.5rem,7vh,4rem)] flex-1 text-[clamp(1.1rem,2.5vw,1.4rem)] font-bold"
                       onClick={() => handleLookup()}
                       disabled={!barcode.trim() || isLoading}
                     >
@@ -607,18 +592,20 @@ export default function RentPage() {
                 </div>
               </div>
             ) : (
-              /* 스캔 방식 선택: 큰 버튼 2개 (모바일 세로 스택) */
-              <div className="flex-1 flex flex-col items-stretch justify-center gap-[clamp(1rem,2.5vh,1.5rem)] w-full max-w-md mx-auto">
+              /* 스캔 방식 선택: 큰 타일(카메라) 하나 + 아래 작은 타일(드문 길) */
+              <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-stretch justify-center gap-[clamp(0.75rem,1.8vh,1.25rem)]">
                 {/* 카메라 스캔 */}
                 <button
                   onClick={startScanning}
-                  className="flex-1 flex flex-col items-center justify-center gap-[1.5vh] rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 active:scale-[0.98] transition-all cursor-pointer p-6"
+                  className="flex min-h-[clamp(13rem,34vh,24rem)] flex-[4] cursor-pointer flex-col items-center justify-center gap-[1.6vh] rounded-[2rem] border-[1.5px] border-line bg-brand-soft p-6 text-black transition-transform active:scale-[0.98]"
                 >
-                  <Camera className="size-[clamp(3.5rem,14vw,6rem)] text-primary" />
-                  <span className="text-[clamp(1.5rem,5vw,2.2rem)] font-bold text-primary">
+                  <span className="flex size-[clamp(6.5rem,24vw,10.5rem)] items-center justify-center rounded-full border-[1.5px] border-line bg-card">
+                    <Camera className="size-[clamp(3.25rem,12vw,5.25rem)]" strokeWidth={1.75} />
+                  </span>
+                  <span className="text-[clamp(1.9rem,6vw,2.75rem)] font-extrabold leading-tight tracking-[-0.045em]">
                     카메라 스캔
                   </span>
-                  <span className="text-[clamp(0.95rem,2.5vw,1.2rem)] text-muted-foreground text-center">
+                  <span className="text-center text-[clamp(1.05rem,2.6vw,1.3rem)] font-medium">
                     휴대폰 카메라로 바코드 스캔
                   </span>
                 </button>
@@ -626,29 +613,39 @@ export default function RentPage() {
                 {RESVER_READER_ENABLED && (
                   <button
                     onClick={() => setReaderMode(true)}
-                    className="flex-1 flex flex-col items-center justify-center gap-[1.5vh] rounded-2xl border-2 border-dashed border-sky-500/50 bg-sky-500/10 hover:bg-sky-500/20 active:scale-[0.98] transition-all cursor-pointer p-6"
+                    className="sheet flex min-h-[clamp(5.5rem,13vh,8rem)] flex-1 cursor-pointer items-center gap-[clamp(1rem,3vw,1.5rem)] rounded-2xl px-[clamp(1.1rem,3.5vw,1.75rem)] py-4 text-left transition-transform active:scale-[0.98] active:bg-accent"
                   >
-                    <ScanBarcode className="size-[clamp(3.5rem,14vw,6rem)] text-sky-600 dark:text-sky-400" />
-                    <span className="text-[clamp(1.5rem,5vw,2.2rem)] font-bold text-sky-600 dark:text-sky-400">
-                      리더기 스캔
+                    <span className="flex size-[clamp(3.5rem,11vw,4.75rem)] shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-black">
+                      <ScanBarcode className="size-[clamp(1.75rem,5.5vw,2.5rem)]" strokeWidth={1.75} />
                     </span>
-                    <span className="text-[clamp(0.95rem,2.5vw,1.2rem)] text-muted-foreground text-center">
-                      바코드 리더기로 스캔
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[clamp(1.35rem,4.2vw,1.9rem)] font-extrabold leading-tight tracking-[-0.04em]">
+                        리더기 스캔
+                      </span>
+                      <span className="block text-[clamp(1rem,2.5vw,1.2rem)] text-muted-foreground">
+                        바코드 리더기로 스캔
+                      </span>
                     </span>
+                    <ChevronRight className="size-6 shrink-0" />
                   </button>
                 )}
                 {/* 제목으로 검색해서 대여 */}
                 <button
                   onClick={() => { setSearchOpen(true); setSearchError(""); setSearchResults([]); setSearchQuery(""); }}
-                  className="flex-1 flex flex-col items-center justify-center gap-[1.5vh] rounded-2xl border-2 border-dashed border-sky-500/50 bg-sky-500/10 hover:bg-sky-500/20 active:scale-[0.98] transition-all cursor-pointer p-6"
+                  className="sheet flex min-h-[clamp(5.5rem,13vh,8rem)] flex-1 cursor-pointer items-center gap-[clamp(1rem,3vw,1.5rem)] rounded-2xl px-[clamp(1.1rem,3.5vw,1.75rem)] py-4 text-left transition-transform active:scale-[0.98] active:bg-accent"
                 >
-                  <Search className="size-[clamp(3.5rem,14vw,6rem)] text-sky-600 dark:text-sky-400" />
-                  <span className="text-[clamp(1.5rem,5vw,2.2rem)] font-bold text-sky-600 dark:text-sky-400">
-                    제목으로 검색
+                  <span className="flex size-[clamp(3.5rem,11vw,4.75rem)] shrink-0 items-center justify-center rounded-full border border-line bg-pastel-blue text-black">
+                    <Search className="size-[clamp(1.75rem,5.5vw,2.5rem)]" strokeWidth={1.75} />
                   </span>
-                  <span className="text-[clamp(0.95rem,2.5vw,1.2rem)] text-muted-foreground text-center">
-                    도서명으로 찾아서 대여
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[clamp(1.35rem,4.2vw,1.9rem)] font-extrabold leading-tight tracking-[-0.04em]">
+                      제목으로 검색
+                    </span>
+                    <span className="block text-[clamp(1rem,2.5vw,1.2rem)] text-muted-foreground">
+                      도서명으로 찾아서 대여
+                    </span>
                   </span>
+                  <ChevronRight className="size-6 shrink-0" />
                 </button>
               </div>
             )}
@@ -657,8 +654,8 @@ export default function RentPage() {
 
         {/* 에러 메시지 */}
         {error && !book && (
-          <div className="flex items-center gap-2 text-[clamp(0.9rem,2vw,1.2rem)] text-destructive bg-destructive/10 rounded-lg p-[clamp(0.8rem,2vw,1.2rem)]">
-            <AlertCircle className="size-[clamp(1rem,2.2vw,1.3rem)] shrink-0" />
+          <div className="tone-danger mt-[1.5vh] flex items-center gap-3 rounded-[14px] border-[1.5px] p-[clamp(0.9rem,2vw,1.2rem)] text-[clamp(1.05rem,2.3vw,1.3rem)] font-bold">
+            <AlertCircle className="size-[clamp(1.5rem,3vw,2rem)] shrink-0" />
             {error}
           </div>
         )}
@@ -666,15 +663,15 @@ export default function RentPage() {
 
       {/* 제목 검색 풀스크린 */}
       {searchOpen && (
-        <div className="fixed inset-0 z-[150] bg-background flex flex-col h-dvh">
-          <header className="shrink-0 border-b px-4 py-3 flex items-center justify-between">
-            <span className="text-[clamp(1.1rem,3vw,1.5rem)] font-semibold">제목으로 검색</span>
-            <button onClick={() => { setSearchOpen(false); setSearchResults([]); setSearchQuery(""); setSearchError(""); }} className="p-2 -mr-2 active:opacity-60">
+        <div className="fixed inset-0 z-[150] flex h-dvh flex-col bg-background">
+          <header className="flex shrink-0 items-center justify-between border-b border-line py-[1vh] pl-4 pr-2">
+            <span className="text-[clamp(1.3rem,3vw,1.8rem)] font-extrabold tracking-[-0.04em]">제목으로 검색</span>
+            <button onClick={closeSearch} className="flex size-11 items-center justify-center rounded-full hover:bg-secondary active:bg-accent" aria-label="닫기">
               <X className="size-7" />
             </button>
           </header>
 
-          <div className="shrink-0 p-[clamp(1rem,3vw,1.5rem)] border-b space-y-3">
+          <div className="flex shrink-0 gap-2 border-b border-hairline p-[clamp(1rem,3vw,1.5rem)]">
             <Input
               ref={searchInputRef}
               autoFocus
@@ -682,25 +679,25 @@ export default function RentPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") handleTitleSearch(); }}
               placeholder="도서 제목을 입력하세요"
-              className="h-[clamp(3.2rem,8vh,4.5rem)] !text-[clamp(1.2rem,3.5vw,1.8rem)]"
+              className="h-[clamp(3.5rem,8vh,4.5rem)] min-w-0 flex-1 !text-[clamp(1.2rem,3.5vw,1.8rem)]"
             />
             <Button
-              className="w-full h-[clamp(3.2rem,7vh,4rem)] text-[clamp(1.1rem,2.8vw,1.5rem)] font-semibold"
+              className="h-[clamp(3.5rem,8vh,4.5rem)] shrink-0 px-[clamp(1rem,3vw,1.75rem)] text-[clamp(1.1rem,2.8vw,1.5rem)] font-bold"
               onClick={() => handleTitleSearch()}
               disabled={!searchQuery.trim() || isSearching}
             >
-              {isSearching ? <Loader2 className="size-5 mr-2 animate-spin" /> : <Search className="size-5 mr-2" />}
+              {isSearching ? <Loader2 className="size-5 animate-spin" /> : <Search className="size-5" />}
               검색
             </Button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-[clamp(1rem,3vw,1.5rem)] space-y-2">
+          <div className="flex-1 overflow-y-auto px-[clamp(1rem,3vw,1.5rem)] py-[1.5vh]">
             {/* 최근 검색어 chip (검색 결과가 없을 때) */}
             {searchResults.length === 0 && !searchError && recentSearches.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[clamp(0.95rem,2.2vw,1.2rem)] font-semibold text-muted-foreground">최근 검색어</span>
-                  <button onClick={clearRecentSearches} className="text-[clamp(0.85rem,2vw,1.05rem)] text-muted-foreground underline active:opacity-60">
+                  <span className="text-[clamp(1rem,2.2vw,1.2rem)] font-bold">최근 검색어</span>
+                  <button onClick={clearRecentSearches} className="min-h-11 px-1 text-[clamp(0.9rem,2vw,1.05rem)] text-muted-foreground underline underline-offset-4 active:opacity-60">
                     전체 삭제
                   </button>
                 </div>
@@ -708,20 +705,20 @@ export default function RentPage() {
                   {recentSearches.map((term) => (
                     <span
                       key={term}
-                      className="inline-flex items-center gap-1.5 rounded-full border bg-muted/40 pl-4 pr-2 py-2 active:bg-muted transition-colors"
+                      className="chip min-h-11 gap-1 py-0 pl-4 pr-1 active:bg-accent"
                     >
                       <button
                         onClick={() => handleTitleSearch(term)}
-                        className="text-[clamp(0.95rem,2.4vw,1.25rem)] font-medium"
+                        className="min-h-11 text-[clamp(1rem,2.4vw,1.25rem)] font-semibold"
                       >
                         {term}
                       </button>
                       <button
                         onClick={() => removeRecentSearch(term)}
-                        className="p-0.5 rounded-full hover:bg-background active:opacity-60"
+                        className="flex size-9 items-center justify-center rounded-full hover:bg-secondary active:opacity-60"
                         aria-label="삭제"
                       >
-                        <X className="size-[clamp(0.9rem,2vw,1.1rem)] text-muted-foreground" />
+                        <X className="size-[clamp(1rem,2vw,1.15rem)] text-muted-foreground" />
                       </button>
                     </span>
                   ))}
@@ -729,7 +726,10 @@ export default function RentPage() {
               </div>
             )}
             {searchError && (
-              <p className="text-center text-[clamp(1rem,2.5vw,1.3rem)] text-muted-foreground py-8">{searchError}</p>
+              <div className="empty py-[6vh]">
+                <Search className="size-9" strokeWidth={1.5} />
+                <p className="text-[clamp(1.05rem,2.5vw,1.3rem)] font-semibold text-foreground">{searchError}</p>
+              </div>
             )}
             {searchResults.map((b) => {
               const isSelf = b.barcode?.toUpperCase().startsWith("BV");
@@ -737,18 +737,18 @@ export default function RentPage() {
                 <button
                   key={b.id}
                   onClick={() => selectSearchedBook(b)}
-                  className="flex gap-3 w-full text-left rounded-xl border p-3 hover:bg-muted/50 active:scale-[0.99] transition-all"
+                  className="flex w-full items-center gap-[clamp(0.8rem,2vw,1.2rem)] border-b border-hairline py-3 text-left transition-colors active:bg-accent"
                 >
-                  {b.cover_image ? (
-                    <img src={b.cover_image} alt="" className="w-14 h-20 object-cover rounded shrink-0 bg-muted" />
-                  ) : (
-                    <div className="w-14 h-20 rounded shrink-0 bg-muted flex items-center justify-center"><BookOpen className="size-6 text-muted-foreground/40" /></div>
-                  )}
+                  <BookCover
+                    src={b.cover_image}
+                    alt=""
+                    className="h-[clamp(5.4rem,13vw,7.5rem)] w-[clamp(3.8rem,9vw,5.25rem)]"
+                  />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[clamp(1.05rem,2.6vw,1.4rem)] font-semibold line-clamp-2">{b.title}</p>
-                    <p className="text-[clamp(0.9rem,2vw,1.15rem)] text-muted-foreground">{b.author}</p>
-                    <div className="flex items-center gap-2 mt-1 flex-wrap">
-                      <Badge variant={b.is_available ? "default" : "outline"} className={!b.is_available ? "bg-black text-white border-black" : ""}>
+                    <p className="line-clamp-2 text-[clamp(1.1rem,2.6vw,1.4rem)] font-bold leading-snug">{b.title}</p>
+                    <p className="truncate text-[clamp(0.95rem,2vw,1.15rem)] text-muted-foreground">{b.author}</p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <Badge variant={b.is_available ? "success" : "info"} className="h-auto px-2.5 py-0.5 text-[clamp(0.85rem,1.8vw,1rem)]">
                         {b.is_available ? "대출 가능" : "대출 중"}
                       </Badge>
                       <Badge variant="secondary" className="font-mono text-[0.75rem]">
@@ -756,6 +756,7 @@ export default function RentPage() {
                       </Badge>
                     </div>
                   </div>
+                  <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
                 </button>
               );
             })}
@@ -765,35 +766,37 @@ export default function RentPage() {
 
       {/* 중복 도서: 바코드 유형 확인 경고 */}
       {dupConfirm && (
-        <div className="fixed inset-0 z-[160] bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-background rounded-2xl w-full max-w-md shadow-xl my-auto max-h-[90vh] flex flex-col">
-            <div className="overflow-y-auto p-6 space-y-4">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="size-7 text-amber-500 shrink-0" />
-                <h2 className="text-[clamp(1.2rem,3vw,1.6rem)] font-bold">같은 제목의 도서가 여러 권 있어요</h2>
+        <div className="fixed inset-0 z-[160] flex items-center justify-center overflow-y-auto bg-black/45 p-4">
+          <div className="sheet my-auto flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl">
+            <div className="space-y-4 overflow-y-auto p-[clamp(1.25rem,4vw,1.75rem)]">
+              <div className="flex items-center gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-pastel-yellow text-black">
+                  <AlertCircle className="size-6" />
+                </span>
+                <h2 className="text-[clamp(1.2rem,3vw,1.6rem)] font-extrabold leading-snug tracking-[-0.03em]">같은 제목의 도서가 여러 권 있어요</h2>
               </div>
-              <p className="text-[clamp(1rem,2.4vw,1.25rem)] text-muted-foreground leading-relaxed">
+              <p className="text-[clamp(1rem,2.4vw,1.25rem)] leading-relaxed text-muted-foreground">
                 대여하려는 실제 책의 바코드가 아래와 일치하는지 <b className="text-foreground">반드시 확인</b>하세요.
                 책에 붙은 바코드가 <b className="text-foreground">자체 바코드(BV)</b>인지 <b className="text-foreground">ISBN</b>인지 다를 수 있습니다.
               </p>
-              <div className="rounded-xl border bg-muted/30 p-4 space-y-1">
-                <p className="text-[clamp(1.05rem,2.6vw,1.4rem)] font-semibold">{dupConfirm.title}</p>
-                <p className="text-[clamp(1rem,2.3vw,1.25rem)] font-mono">
+              <div className="panel space-y-1 p-4">
+                <p className="text-[clamp(1.05rem,2.6vw,1.4rem)] font-bold">{dupConfirm.title}</p>
+                <p className="font-mono text-[clamp(1rem,2.3vw,1.25rem)] font-semibold">
                   {dupConfirm.barcode?.toUpperCase().startsWith("BV")
                     ? `자체 바코드: ${dupConfirm.barcode}`
                     : `ISBN: ${dupConfirm.barcode}`}
                 </p>
-                <p className="text-[clamp(0.9rem,2vw,1.1rem)] text-muted-foreground">
+                <p className="text-[clamp(0.95rem,2vw,1.1rem)] text-muted-foreground">
                   위치: {dupConfirm.location_group}{dupConfirm.location_detail ? ` > ${dupConfirm.location_detail}` : ""}
                 </p>
               </div>
             </div>
             {/* 하단 고정 버튼 (스크롤과 무관하게 항상 보임) */}
-            <div className="flex gap-3 p-6 pt-3 border-t bg-background rounded-b-2xl shrink-0">
-              <Button variant="outline" className="flex-1 h-12 text-[clamp(1rem,2.4vw,1.3rem)]" onClick={() => setDupConfirm(null)}>
+            <div className="flex shrink-0 gap-3 border-t border-line bg-secondary p-4">
+              <Button variant="outline" className="h-14 flex-1 text-[clamp(1rem,2.4vw,1.3rem)] font-semibold" onClick={() => setDupConfirm(null)}>
                 취소
               </Button>
-              <Button className="flex-1 h-12 text-[clamp(1rem,2.4vw,1.3rem)] font-semibold" onClick={() => goToBook(dupConfirm)}>
+              <Button className="h-14 flex-1 text-[clamp(1rem,2.4vw,1.3rem)] font-bold" onClick={() => goToBook(dupConfirm)}>
                 이 책이 맞아요
               </Button>
             </div>
@@ -803,348 +806,135 @@ export default function RentPage() {
 
       {/* 로딩 모달 */}
       {isLoading && !scanning && (
-        <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center">
-          <div className="bg-background rounded-2xl px-10 py-8 flex flex-col items-center gap-4 shadow-xl">
-            <Loader2 className="size-[clamp(2.5rem,6vw,3.5rem)] animate-spin text-primary" />
-            <p className="text-[clamp(1rem,2.2vw,1.3rem)] font-medium">도서 조회 중...</p>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45">
+          <div className="sheet flex flex-col items-center gap-4 rounded-2xl px-10 py-8">
+            <Loader2 className="size-[clamp(2.5rem,6vw,3.5rem)] animate-spin" />
+            <p className="text-[clamp(1.05rem,2.2vw,1.3rem)] font-bold">도서 조회 중...</p>
           </div>
         </div>
       )}
 
       {/* 도서 정보 결과 - 풀스크린 페이지 */}
       {book && (
-        <div className="fixed inset-0 z-[150] bg-background flex flex-col h-dvh">
+        <div className="fixed inset-0 z-[150] flex h-dvh flex-col bg-background">
           {/* 상단 헤더 */}
-          <header className="shrink-0 border-b bg-background px-4 py-3 flex items-center">
-            <h1 className="text-[clamp(1.1rem,2.5vw,1.4rem)] font-semibold truncate">
+          <header className="flex shrink-0 items-center border-b border-line bg-background px-[clamp(1rem,3vw,2rem)] py-[1.5vh]">
+            <h1 className="truncate text-[clamp(1.3rem,3vw,1.8rem)] font-extrabold tracking-[-0.04em]">
               도서 정보
             </h1>
           </header>
 
-          <div className="flex-1 overflow-y-auto px-[clamp(1rem,3vw,2rem)] py-[2vh] space-y-[clamp(1rem,2vh,1.5rem)]">
-            <Card>
-              <CardContent className="p-[clamp(1rem,2.5vw,1.5rem)] space-y-[clamp(0.8rem,1.5vh,1.2rem)]">
-                {/* 커버 + 기본 정보 */}
-                <div className="flex gap-[clamp(0.8rem,2vw,1.2rem)]">
-                  {book.cover_image ? (
-                    <img
-                      src={book.cover_image}
-                      alt={book.title}
-                      className="w-[clamp(5rem,12vw,7rem)] h-[clamp(7rem,17vw,10rem)] object-cover rounded shrink-0"
-                    />
-                  ) : (
-                    <div className="w-[clamp(5rem,12vw,7rem)] h-[clamp(7rem,17vw,10rem)] bg-muted rounded shrink-0 flex items-center justify-center">
-                      <BookOpen className="size-[clamp(2rem,5vw,3rem)] text-muted-foreground" />
-                    </div>
-                  )}
-                  <div className="flex flex-col gap-[0.5vh] min-w-0">
-                    <p className="text-[clamp(1.2rem,2.8vw,1.8rem)] font-bold leading-tight">
-                      {book.title}
-                    </p>
-                    <p className="text-[clamp(1rem,2.2vw,1.4rem)] text-muted-foreground">
-                      {book.author}
-                    </p>
-                    {book.publisher && (
-                      <p className="text-[clamp(0.85rem,1.8vw,1.1rem)] text-muted-foreground">
-                        {book.publisher}
-                      </p>
-                    )}
-                    <Badge
-                      variant={book.is_available ? "default" : "outline"}
-                      className={`w-fit text-[clamp(0.9rem,2vw,1.2rem)] px-3 py-1 mt-auto ${!book.is_available ? "bg-black text-white border-black" : ""}`}
-                    >
-                      {book.is_available ? (
-                        <>
-                          <CheckCircle2 className="size-[clamp(0.8rem,1.8vw,1rem)] mr-1" />
-                          대출 가능
-                        </>
-                      ) : (
-                        "대출 중"
-                      )}
-                    </Badge>
-                    {!book.is_available && book.due_date && (
-                      <p className="text-[clamp(0.85rem,1.8vw,1.1rem)] text-muted-foreground">
-                        반납 예정: {new Date(book.due_date).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
-                      </p>
-                    )}
-                    {!book.is_available && book.rented_by_me && selfReturnAllowed && (
-                      <p className="text-[clamp(0.9rem,2vw,1.15rem)] font-semibold text-primary">내가 빌린 책이에요</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* 서가 위치 */}
-                <div className="rounded-lg border bg-muted/30 p-[clamp(0.8rem,2vw,1.2rem)]">
-                  <div className="flex items-center gap-2 mb-1">
-                    <MapPin className="size-[clamp(1.1rem,2.5vw,1.5rem)] text-primary" />
-                    <span className="text-[clamp(1rem,2.2vw,1.4rem)] font-semibold">서가 위치</span>
-                  </div>
-                  <p className="text-[clamp(1rem,2.2vw,1.4rem)]">{book.location_group}</p>
-                  <p className="text-[clamp(1.5rem,4vw,2.5rem)] font-bold text-primary mt-0.5">
-                    {book.location_detail}
+          <div className="flex-1 space-y-[clamp(1rem,2.2vh,1.5rem)] overflow-y-auto px-[clamp(1rem,3vw,2rem)] py-[2vh]">
+            {/* 상태 띠: 빌릴 수 있는지 한눈에 */}
+            <div
+              className={`flex items-center gap-3 rounded-[14px] border-[1.5px] px-[clamp(1rem,3vw,1.5rem)] py-[clamp(0.8rem,1.8vh,1.1rem)] ${
+                book.is_available ? "tone-ok" : "tone-info"
+              }`}
+            >
+              {book.is_available ? (
+                <CheckCircle2 className="size-[clamp(1.75rem,4.5vw,2.5rem)] shrink-0" strokeWidth={1.75} />
+              ) : (
+                <BookOpen className="size-[clamp(1.75rem,4.5vw,2.5rem)] shrink-0" strokeWidth={1.75} />
+              )}
+              <div className="min-w-0">
+                <p className="text-[clamp(1.35rem,3.6vw,2rem)] font-extrabold leading-tight tracking-[-0.04em]">
+                  {book.is_available ? "대출 가능" : "대출 중"}
+                </p>
+                {!book.is_available && book.due_date && (
+                  <p className="text-[clamp(1rem,2.2vw,1.25rem)] font-medium">
+                    반납 예정: {new Date(book.due_date).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
                   </p>
+                )}
+                {!book.is_available && book.rented_by_me && selfReturnAllowed && (
+                  <p className="text-[clamp(1.05rem,2.3vw,1.3rem)] font-bold">내가 빌린 책이에요</p>
+                )}
+              </div>
+            </div>
 
-                  {/* SVG 미니 서가 맵 */}
-                  {shelves.length > 0 && (() => {
-                    const CELL = 60;
-                    const PAD = 10;
-                    let minX = Infinity, minY = Infinity, maxX = 0, maxY = 0;
-                    for (const s of shelves) {
-                      minX = Math.min(minX, s.position_x);
-                      minY = Math.min(minY, s.position_y);
-                      maxX = Math.max(maxX, s.position_x + s.width);
-                      maxY = Math.max(maxY, s.position_y + s.height);
-                    }
-                    const vbW = (maxX - minX) * CELL + PAD * 2;
-                    const vbH = (maxY - minY) * CELL + PAD * 2;
+            {/* 커버 + 기본 정보 */}
+            <div className="flex gap-[clamp(1rem,2.5vw,1.5rem)]">
+              <BookCover
+                src={book.cover_image}
+                alt={book.title}
+                className="h-[clamp(8.5rem,30vw,14rem)] w-[clamp(6rem,21vw,10rem)]"
+                iconClassName="size-[clamp(2rem,5vw,3rem)]"
+              />
+              <div className="flex min-w-0 flex-col gap-[0.6vh]">
+                <p className="text-[clamp(1.35rem,3.4vw,2.1rem)] font-extrabold leading-tight tracking-[-0.04em]">
+                  {book.title}
+                </p>
+                <p className="text-[clamp(1.05rem,2.3vw,1.4rem)] text-muted-foreground">
+                  {book.author}
+                </p>
+                {book.publisher && (
+                  <p className="text-[clamp(0.95rem,1.9vw,1.15rem)] text-muted-foreground">
+                    {book.publisher}
+                  </p>
+                )}
+              </div>
+            </div>
 
-                    // 하이라이트 서재를 중심으로 미니맵을 확대해서 보여줄 viewBox 계산
-                    const target = shelves.find((s) => s.type === "shelf" && s.name === book.location_group);
-                    let miniViewBox = `0 0 ${vbW} ${vbH}`;
-                    if (target) {
-                      const tx = (target.position_x - minX) * CELL + PAD;
-                      const ty = (target.position_y - minY) * CELL + PAD;
-                      const tw = target.width * CELL;
-                      const th = target.height * CELL;
-                      // 서재 주변으로 여유(서재 크기의 1.2배)를 두고 확대
-                      const marginX = tw * 1.2;
-                      const marginY = th * 1.2;
-                      let bx = tx - marginX;
-                      let by = ty - marginY;
-                      let bw = tw + marginX * 2;
-                      let bh = th + marginY * 2;
-                      // 전체 맵 범위를 벗어나지 않게 보정, 최소 크기 보장
-                      bw = Math.min(bw, vbW);
-                      bh = Math.min(bh, vbH);
-                      bx = Math.max(0, Math.min(bx, vbW - bw));
-                      by = Math.max(0, Math.min(by, vbH - bh));
-                      miniViewBox = `${bx} ${by} ${bw} ${bh}`;
-                    }
+            {/* 서가 위치 */}
+            <section>
+              <h2 className="section-title flex items-center gap-2 text-[clamp(1.1rem,2.4vw,1.5rem)]">
+                <MapPin className="size-[clamp(1.1rem,2.5vw,1.5rem)]" />
+                서가 위치
+              </h2>
+              <div className="mt-3 rounded-[14px] border border-line bg-brand-soft px-4 py-[clamp(0.7rem,1.6vh,1rem)] text-center text-black">
+                {/* 세부 위치가 있으면 그것을 크게, 없으면 책장 이름을 크게 */}
+                <p className={book.location_detail ? "text-[clamp(1.05rem,2.3vw,1.4rem)] font-semibold" : "text-[clamp(1.6rem,4.2vw,2.5rem)] font-extrabold leading-tight tracking-[-0.04em]"}>
+                  {book.location_group}
+                </p>
+                <p className="text-[clamp(1.6rem,4.2vw,2.5rem)] font-extrabold leading-tight tracking-[-0.04em]">
+                  {book.location_detail}
+                </p>
+              </div>
 
-                    const renderShelfSvg = (fullView: boolean) => (
-                      <>
-                        <style>{`
-                          @keyframes pulse-shelf {
-                            0%, 100% { stroke-width: 4; }
-                            50% { stroke-width: 8; }
-                          }
-                          @keyframes pulse-glow {
-                            0%, 100% { opacity: 0.25; transform: scale(1); }
-                            50% { opacity: 0.6; transform: scale(1.04); }
-                          }
-                        `}</style>
-                        {shelves.map((s) => {
-                          const isHighlighted = s.type === "shelf" && s.name === book.location_group;
-                          const x = (s.position_x - minX) * CELL + PAD;
-                          const y = (s.position_y - minY) * CELL + PAD;
-                          const w = s.width * CELL - 4;
-                          const h = s.height * CELL - 4;
-                          const displayName = getShelfDisplayName(s.name, s.type);
-                          const fontSize = s.font_size > 0 ? Math.min(s.font_size, h * 0.5) : Math.min(10, h * 0.4);
-                          // 전체보기에서는 비하이라이트 서재도 또렷하게, 미니맵에서는 흐리게
-                          const dimOpacity = fullView ? 0.9 : 0.25;
-                          const dimFill = fullView ? s.color + "22" : s.color + "12";
-                          const dimStroke = fullView ? 1.5 : 1;
-                          const dimTextOpacity = fullView ? 0.85 : 0.4;
+              {/* SVG 미니 서가 맵 + 확대 보기 */}
+              <ShelfMap
+                shelves={shelves}
+                locationGroup={book.location_group}
+                mapOpen={mapOpen}
+                setMapOpen={setMapOpen}
+                mapScale={mapScale}
+                setMapScale={setMapScale}
+                mapPos={mapPos}
+                setMapPos={setMapPos}
+                mapDragRef={mapDragRef}
+                overlayZ="z-[100]"
+              />
+            </section>
 
-                          return (
-                            <g key={s.id}>
-                              {/* 하이라이트: 뒤에 깔리는 글로우(펄스) */}
-                              {isHighlighted && (
-                                <rect
-                                  x={x + 2}
-                                  y={y + 2}
-                                  width={w}
-                                  height={h}
-                                  rx={4}
-                                  fill={s.color}
-                                  style={{ transformOrigin: `${x + 2 + w / 2}px ${y + 2 + h / 2}px`, animation: "pulse-glow 1.1s ease-in-out infinite" }}
-                                />
-                              )}
-                              <rect
-                                x={x + 2}
-                                y={y + 2}
-                                width={w}
-                                height={h}
-                                rx={4}
-                                fill={isHighlighted ? s.color : dimFill}
-                                fillOpacity={isHighlighted ? 0.85 : 1}
-                                stroke={s.color}
-                                strokeWidth={isHighlighted ? 4 : dimStroke}
-                                strokeDasharray={s.type === "label" ? "4 2" : undefined}
-                                opacity={isHighlighted ? 1 : dimOpacity}
-                                style={isHighlighted ? { animation: "pulse-shelf 1.1s ease-in-out infinite" } : undefined}
-                              />
-                              <text
-                                x={x + 2 + w / 2}
-                                y={y + 2 + h / 2}
-                                textAnchor="middle"
-                                dominantBaseline="central"
-                                fill={isHighlighted ? "#fff" : s.color}
-                                fontSize={isHighlighted ? fontSize * 1.15 : fontSize}
-                                fontWeight={s.font_bold || isHighlighted ? "bold" : "normal"}
-                                opacity={isHighlighted ? 1 : dimTextOpacity}
-                              >
-                                {displayName}
-                              </text>
-                            </g>
-                          );
-                        })}
-                      </>
-                    );
-
-                    return (
-                      <>
-                        <div
-                          className="relative mt-3 cursor-pointer group"
-                          onClick={() => { setMapOpen(true); setMapScale(1); setMapPos({ x: 0, y: 0 }); }}
-                        >
-                          <svg
-                            viewBox={miniViewBox}
-                            className="w-full max-h-[240px] rounded"
-                            style={{ background: "hsl(var(--muted))" }}
-                          >
-                            {renderShelfSvg(false)}
-                          </svg>
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/10 transition-colors rounded">
-                            <Maximize2 className="size-6 text-white opacity-0 group-hover:opacity-80 transition-opacity drop-shadow" />
-                          </div>
-                          <p className="text-[clamp(0.75rem,1.5vw,0.9rem)] text-muted-foreground text-center mt-1">
-                            터치하면 크게 볼 수 있어요
-                          </p>
-                        </div>
-
-                        {mapOpen && (
-                          <div
-                            className="fixed inset-0 z-[100] bg-white flex flex-col"
-                            onClick={(e) => { if (e.target === e.currentTarget) setMapOpen(false); }}
-                          >
-                            <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">
-                              <span className="font-semibold text-[clamp(1rem,2.5vw,1.3rem)]">
-                                서가 위치 - {book.location_group}
-                              </span>
-                              <button onClick={() => setMapOpen(false)} className="p-2 rounded-full hover:bg-muted">
-                                <X className="size-5" />
-                              </button>
-                            </div>
-
-                            <div
-                              className="flex-1 overflow-hidden touch-none"
-                              onWheel={(e) => {
-                                e.preventDefault();
-                                setMapScale((prev) => Math.min(5, Math.max(0.5, prev + (e.deltaY > 0 ? -0.2 : 0.2))));
-                              }}
-                              onPointerDown={(e) => {
-                                (e.target as HTMLElement).setPointerCapture(e.pointerId);
-                                mapDragRef.current = { startX: e.clientX, startY: e.clientY, startPosX: mapPos.x, startPosY: mapPos.y };
-                              }}
-                              onPointerMove={(e) => {
-                                if (!mapDragRef.current) return;
-                                setMapPos({
-                                  x: mapDragRef.current.startPosX + (e.clientX - mapDragRef.current.startX),
-                                  y: mapDragRef.current.startPosY + (e.clientY - mapDragRef.current.startY),
-                                });
-                              }}
-                              onPointerUp={() => { mapDragRef.current = null; }}
-                              onTouchStart={(e) => {
-                                if (e.touches.length === 2) {
-                                  const dist = Math.hypot(
-                                    e.touches[0].clientX - e.touches[1].clientX,
-                                    e.touches[0].clientY - e.touches[1].clientY
-                                  );
-                                  (e.currentTarget as HTMLElement & { _pinchStart?: number; _pinchScale?: number })._pinchStart = dist;
-                                  (e.currentTarget as HTMLElement & { _pinchScale?: number })._pinchScale = mapScale;
-                                }
-                              }}
-                              onTouchMove={(e) => {
-                                if (e.touches.length === 2) {
-                                  const el = e.currentTarget as HTMLElement & { _pinchStart?: number; _pinchScale?: number };
-                                  const dist = Math.hypot(
-                                    e.touches[0].clientX - e.touches[1].clientX,
-                                    e.touches[0].clientY - e.touches[1].clientY
-                                  );
-                                  if (el._pinchStart && el._pinchScale) {
-                                    const newScale = el._pinchScale * (dist / el._pinchStart);
-                                    setMapScale(Math.min(5, Math.max(0.5, newScale)));
-                                  }
-                                }
-                              }}
-                            >
-                              <svg
-                                viewBox={`0 0 ${vbW} ${vbH}`}
-                                className="w-full h-full"
-                                style={{
-                                  background: "hsl(var(--muted))",
-                                  transform: `translate(${mapPos.x}px, ${mapPos.y}px) scale(${mapScale})`,
-                                  transformOrigin: "center center",
-                                }}
-                              >
-                                {renderShelfSvg(true)}
-                              </svg>
-                            </div>
-
-                            <div className="flex items-center justify-center gap-4 px-4 py-3 border-t shrink-0">
-                              <button
-                                onClick={() => setMapScale((s) => Math.max(0.5, s - 0.3))}
-                                className="p-2 rounded-full hover:bg-muted border"
-                              >
-                                <ZoomOut className="size-5" />
-                              </button>
-                              <span className="text-sm text-muted-foreground min-w-[3rem] text-center">
-                                {Math.round(mapScale * 100)}%
-                              </span>
-                              <button
-                                onClick={() => setMapScale((s) => Math.min(5, s + 0.3))}
-                                className="p-2 rounded-full hover:bg-muted border"
-                              >
-                                <ZoomIn className="size-5" />
-                              </button>
-                              <button
-                                onClick={() => { setMapScale(1); setMapPos({ x: 0, y: 0 }); }}
-                                className="px-3 py-1.5 rounded-full hover:bg-muted border text-sm"
-                              >
-                                초기화
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    );
-                  })()}
-                </div>
-              </CardContent>
-            </Card>
-
-            <div className="h-4" />
+            <div className="h-2" />
           </div>
 
           {/* 하단 고정 버튼 */}
-          <div className="shrink-0 border-t bg-background px-[clamp(1rem,3vw,2rem)] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2">
+          <div className="shrink-0 space-y-2 border-t border-line bg-background px-[clamp(1rem,3vw,2rem)] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {book.is_available && (
               <Button
-                className="w-full h-[clamp(4rem,8vh,5rem)] text-[clamp(1.3rem,3vw,1.8rem)] font-bold rounded-xl"
+                className="h-[clamp(4.25rem,8.5vh,5.25rem)] w-full text-[clamp(1.4rem,3.2vw,1.9rem)] font-extrabold"
                 onClick={openCheckoutPage}
               >
-                <BookOpen className="size-[clamp(1.3rem,3vw,1.8rem)] mr-3" />
+                <BookOpen className="mr-2 size-[clamp(1.4rem,3vw,1.9rem)]" />
                 이 책 대여하기
               </Button>
             )}
             {!book.is_available && book.rented_by_me && selfReturnAllowed && (
               <Button
-                className="w-full h-[clamp(4rem,8vh,5rem)] text-[clamp(1.3rem,3vw,1.8rem)] font-bold rounded-xl"
+                className="h-[clamp(4.25rem,8.5vh,5.25rem)] w-full text-[clamp(1.4rem,3.2vw,1.9rem)] font-extrabold"
                 onClick={handleSelfReturn}
                 disabled={returnStep === "processing"}
               >
-                <Undo2 className="size-[clamp(1.3rem,3vw,1.8rem)] mr-3" />
+                <Undo2 className="mr-2 size-[clamp(1.4rem,3vw,1.9rem)]" />
                 이 책 반납하기
               </Button>
             )}
             <Button
               variant="outline"
-              className="w-full h-[clamp(3.5rem,7vh,4.5rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] font-semibold"
+              className="h-[clamp(3.5rem,7vh,4.5rem)] w-full text-[clamp(1.1rem,2.5vw,1.4rem)] font-bold"
               onClick={handleReset}
             >
-              <ArrowLeft className="size-[clamp(1.2rem,2.5vw,1.5rem)] mr-2" />
+              <ArrowLeft className="mr-1 size-[clamp(1.2rem,2.5vw,1.5rem)]" />
               뒤로 가기
             </Button>
           </div>
@@ -1153,45 +943,48 @@ export default function RentPage() {
 
       {/* 대여 풀스크린 페이지 */}
       {checkoutStep !== "idle" && (
-        <div className="fixed inset-0 z-[200] bg-primary flex flex-col h-dvh">
+        <div
+          className={`fixed inset-0 z-[200] flex h-dvh flex-col ${
+            checkoutStep === "done" ? "bg-pastel-sage text-black" : checkoutStep === "error" ? "bg-pastel-pink text-black" : "bg-background"
+          }`}
+        >
           {checkoutStep === "guide" && (
-            <div className="flex flex-1 flex-col px-[clamp(1.5rem,4vw,2.5rem)] pt-[clamp(1rem,2vh,1.5rem)] pb-[clamp(1rem,2vh,1.5rem)] min-h-0">
-              {/* 상단 닫기 */}
-              <div className="flex justify-end shrink-0">
+            <div className="flex min-h-0 flex-1 flex-col">
+              {/* 상단: 제목 + 닫기 */}
+              <div className="flex shrink-0 items-center justify-between border-b border-line py-[1vh] pl-[clamp(1rem,3vw,2rem)] pr-2">
+                <h2 className="text-[clamp(1.3rem,3vw,1.8rem)] font-extrabold tracking-[-0.04em]">
+                  대여 주의사항
+                </h2>
                 <button
                   onClick={() => setCheckoutStep("idle")}
-                  className="p-2 rounded-full hover:bg-primary-foreground/10"
+                  className="flex size-11 items-center justify-center rounded-full hover:bg-secondary active:bg-accent"
+                  aria-label="닫기"
                 >
-                  <X className="size-[clamp(1.5rem,3.5vw,2rem)] text-primary-foreground" />
+                  <X className="size-[clamp(1.6rem,3.5vw,2rem)]" />
                 </button>
               </div>
 
-              <div className="flex-1 min-h-0 flex flex-col items-center justify-start gap-[clamp(1rem,2vh,1.6rem)] overflow-y-auto py-[clamp(0.5rem,1.5vh,1.2rem)]">
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-start gap-[clamp(0.9rem,2vh,1.5rem)] overflow-y-auto px-[clamp(1rem,3vw,2rem)] py-[clamp(1rem,2vh,1.5rem)]">
                 {/* 스캔한 도서 정보 - 크게 강조 */}
                 {book && (
-                  <div className="w-full max-w-md flex items-center gap-[clamp(0.8rem,2.5vw,1.4rem)] bg-primary-foreground rounded-2xl p-[clamp(1rem,3vw,1.6rem)] shadow-lg">
-                    {book.cover_image ? (
-                      <img
-                        src={book.cover_image}
-                        alt={book.title}
-                        className="w-[clamp(4.5rem,15vw,7rem)] h-[clamp(6.5rem,21vw,10rem)] object-cover rounded-lg shrink-0"
-                      />
-                    ) : (
-                      <div className="w-[clamp(4.5rem,15vw,7rem)] h-[clamp(6.5rem,21vw,10rem)] bg-muted rounded-lg shrink-0 flex items-center justify-center">
-                        <BookOpen className="size-[clamp(2rem,5vw,3rem)] text-muted-foreground" />
-                      </div>
-                    )}
+                  <div className="sheet flex w-full max-w-xl items-center gap-[clamp(0.9rem,2.5vw,1.4rem)] p-[clamp(0.9rem,2.5vw,1.4rem)]">
+                    <BookCover
+                      src={book.cover_image}
+                      alt={book.title}
+                      className="h-[clamp(6.5rem,21vw,10rem)] w-[clamp(4.5rem,15vw,7rem)]"
+                      iconClassName="size-[clamp(2rem,5vw,3rem)]"
+                    />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[clamp(1.3rem,3.5vw,2rem)] font-bold leading-tight text-foreground line-clamp-3">
+                      <p className="line-clamp-3 text-[clamp(1.3rem,3.5vw,2rem)] font-extrabold leading-tight tracking-[-0.04em]">
                         {book.title}
                       </p>
-                      <p className="text-[clamp(1rem,2.4vw,1.4rem)] text-muted-foreground mt-1">
+                      <p className="mt-1 text-[clamp(1rem,2.4vw,1.4rem)] text-muted-foreground">
                         {book.author}
                       </p>
                       {book.location_detail && (
-                        <div className="flex items-center gap-1 mt-2">
-                          <MapPin className="size-[clamp(1rem,2.2vw,1.3rem)] text-primary shrink-0" />
-                          <span className="text-[clamp(0.95rem,2.2vw,1.25rem)] font-semibold text-primary">
+                        <div className="mt-2 flex items-center gap-1">
+                          <MapPin className="size-[clamp(1rem,2.2vw,1.3rem)] shrink-0" />
+                          <span className="text-[clamp(1rem,2.2vw,1.25rem)] font-bold">
                             {book.location_detail}
                           </span>
                         </div>
@@ -1200,30 +993,26 @@ export default function RentPage() {
                   </div>
                 )}
 
-                <h2 className="text-[clamp(1.3rem,3.5vw,2rem)] font-bold text-primary-foreground text-center">
-                  대여 주의사항
-                </h2>
-
-                <div className="w-full max-w-md bg-primary-foreground/15 rounded-2xl p-[clamp(1.2rem,3vw,2rem)] space-y-[clamp(0.6rem,1.2vh,1rem)]">
-                  <ul className="text-[clamp(1rem,2.2vw,1.3rem)] text-primary-foreground space-y-[clamp(0.5rem,1vh,0.8rem)]">
-                    <li className="flex gap-2">
-                      <span className="shrink-0">1.</span>
+                <div className="panel w-full max-w-xl p-[clamp(1rem,3vw,1.75rem)]">
+                  <ul className="space-y-[clamp(0.6rem,1.3vh,0.9rem)] text-[clamp(1.05rem,2.3vw,1.3rem)] leading-snug">
+                    <li className="flex gap-3">
+                      <span className="num w-[1.1em] shrink-0 text-[1.25em]">1</span>
                       <span>대여 기간은 <strong>{book?.rental_days ?? 14}일</strong>이며, 기한 내 반납해 주세요.</span>
                     </li>
-                    <li className="flex gap-2">
-                      <span className="shrink-0">2.</span>
+                    <li className="flex gap-3">
+                      <span className="num w-[1.1em] shrink-0 text-[1.25em]">2</span>
                       <span>연체 시 추가 대출이 <strong>제한</strong>됩니다.</span>
                     </li>
-                    <li className="flex gap-2">
-                      <span className="shrink-0">3.</span>
+                    <li className="flex gap-3">
+                      <span className="num w-[1.1em] shrink-0 text-[1.25em]">3</span>
                       <span>책이 훼손되지 않도록 <strong>소중히</strong> 다뤄 주세요.</span>
                     </li>
-                    <li className="flex gap-2">
-                      <span className="shrink-0">4.</span>
+                    <li className="flex gap-3">
+                      <span className="num w-[1.1em] shrink-0 text-[1.25em]">4</span>
                       <span>분실 시 <strong>동일 도서로 변상</strong>해야 합니다.</span>
                     </li>
-                    <li className="flex gap-2">
-                      <span className="shrink-0">5.</span>
+                    <li className="flex gap-3">
+                      <span className="num w-[1.1em] shrink-0 text-[1.25em]">5</span>
                       {selfReturnAllowed ? (
                         <span>반납할 때는 책 바코드를 찍고 <strong>[이 책 반납하기]</strong>를 눌러 주세요.</span>
                       ) : (
@@ -1233,29 +1022,29 @@ export default function RentPage() {
                   </ul>
                 </div>
 
-                <div className="w-full max-w-md flex items-center justify-center gap-2 bg-primary-foreground/20 rounded-full px-5 py-3">
-                  <Candy className="size-[clamp(1.2rem,2.8vw,1.5rem)] text-yellow-300 shrink-0" />
-                  <span className="text-[clamp(1rem,2.3vw,1.3rem)] font-bold text-yellow-300 text-center">
+                <div className="tone-brand flex w-full max-w-xl items-center justify-center gap-2 rounded-full px-5 py-3">
+                  <Candy className="size-[clamp(1.2rem,2.8vw,1.5rem)] shrink-0" />
+                  <span className="text-center text-[clamp(1rem,2.3vw,1.3rem)] font-bold">
                     반납 완료 시 젤리 10개가 지급돼요!
                   </span>
                 </div>
 
-                <p className="text-[clamp(1rem,2.2vw,1.3rem)] text-primary-foreground/80 text-center">
+                <p className="text-center text-[clamp(1.05rem,2.3vw,1.3rem)] font-semibold">
                   위 주의사항에 동의하고 대여하시겠습니까?
                 </p>
               </div>
 
               {/* 하단 버튼 (항상 고정 노출) */}
-              <div className="shrink-0 flex gap-3 pt-[clamp(0.8rem,1.5vh,1.2rem)] pb-[env(safe-area-inset-bottom)] border-t border-primary-foreground/20 -mx-[clamp(1.5rem,4vw,2.5rem)] px-[clamp(1.5rem,4vw,2.5rem)]">
+              <div className="flex shrink-0 gap-3 border-t border-line bg-background px-[clamp(1rem,3vw,2rem)] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <Button
                   variant="outline"
-                  className="flex-1 h-[clamp(3.5rem,7vh,4.5rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] bg-primary-foreground/20 border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/30"
+                  className="h-[clamp(4rem,8vh,5rem)] flex-1 text-[clamp(1.15rem,2.6vw,1.5rem)] font-bold"
                   onClick={() => setCheckoutStep("idle")}
                 >
                   취소
                 </Button>
                 <Button
-                  className="flex-1 h-[clamp(3.5rem,7vh,4.5rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] bg-primary-foreground text-primary hover:bg-primary-foreground/90 font-bold"
+                  className="h-[clamp(4rem,8vh,5rem)] flex-[2] text-[clamp(1.3rem,3vw,1.8rem)] font-extrabold"
                   onClick={handleSelfCheckout}
                 >
                   대여하기
@@ -1266,35 +1055,37 @@ export default function RentPage() {
 
           {checkoutStep === "processing" && (
             <div className="flex flex-1 flex-col items-center justify-center gap-6">
-              <Loader2 className="size-[clamp(3rem,8vw,5rem)] animate-spin text-primary-foreground" />
-              <p className="text-[clamp(1.2rem,3vw,1.6rem)] font-medium text-primary-foreground">
+              <Loader2 className="size-[clamp(3rem,8vw,5rem)] animate-spin" />
+              <p className="text-[clamp(1.3rem,3vw,1.7rem)] font-bold">
                 대여 처리 중...
               </p>
             </div>
           )}
 
           {checkoutStep === "done" && checkoutResult && (
-            <div className="flex flex-1 flex-col items-center justify-center px-[clamp(1.5rem,4vw,2.5rem)] gap-[clamp(1.5rem,3vh,2.5rem)]">
-              <CheckCircle2 className="size-[clamp(4rem,10vw,6rem)] text-primary-foreground" />
-              <div className="text-center space-y-[clamp(0.5rem,1vh,1rem)]">
-                <h2 className="text-[clamp(1.5rem,4vw,2.2rem)] font-bold text-primary-foreground">
+            <div className="flex flex-1 flex-col items-center justify-center gap-[clamp(1.25rem,3vh,2.25rem)] px-[clamp(1.5rem,4vw,2.5rem)]">
+              <span className="flex size-[clamp(6rem,20vw,9rem)] items-center justify-center rounded-full border-[1.5px] border-black bg-white">
+                <CheckCircle2 className="size-[clamp(3.5rem,12vw,5.5rem)]" strokeWidth={1.75} />
+              </span>
+              <div className="flex flex-col items-center gap-[clamp(0.5rem,1.2vh,1rem)] text-center">
+                <h2 className="text-[clamp(2.2rem,7vw,3.5rem)] font-extrabold leading-tight tracking-[-0.045em]">
                   대여 완료!
                 </h2>
-                <p className="text-[clamp(1.2rem,2.8vw,1.6rem)] text-primary-foreground font-semibold">
+                <p className="text-[clamp(1.25rem,3vw,1.7rem)] font-bold">
                   {checkoutResult.book_title}
                 </p>
-                <p className="text-[clamp(1rem,2.2vw,1.3rem)] text-primary-foreground/80">
-                  반납 예정일: <strong className="text-primary-foreground">{checkoutResult.due_date}</strong>
+                <p className="rounded-full border border-black bg-white px-5 py-2 text-[clamp(1.1rem,2.5vw,1.4rem)]">
+                  반납 예정일: <strong>{checkoutResult.due_date}</strong>
                 </p>
-                <div className="flex items-center gap-2 bg-primary-foreground/20 rounded-full px-5 py-2 mt-1">
-                  <Candy className="size-[clamp(1.2rem,2.8vw,1.5rem)] text-yellow-300" />
-                  <span className="text-[clamp(1.05rem,2.4vw,1.35rem)] font-bold text-yellow-300">
+                <div className="mt-1 flex items-center gap-2 rounded-full border border-black bg-pastel-yellow px-5 py-2">
+                  <Candy className="size-[clamp(1.2rem,2.8vw,1.5rem)]" />
+                  <span className="text-[clamp(1.05rem,2.4vw,1.35rem)] font-bold">
                     반납하면 젤리 10개 지급!
                   </span>
                 </div>
               </div>
               <Button
-                className="w-full max-w-xs h-[clamp(3.5rem,7vh,4.5rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] bg-primary-foreground text-primary hover:bg-primary-foreground/90 font-bold mt-4"
+                className="mt-2 h-[clamp(4rem,8vh,5rem)] w-full max-w-sm border-black bg-black text-[clamp(1.25rem,2.8vw,1.6rem)] font-extrabold text-white hover:bg-black/85"
                 onClick={() => { handleReset(); setCheckoutStep("idle"); router.push("/rent"); }}
               >
                 홈으로 이동
@@ -1303,18 +1094,21 @@ export default function RentPage() {
           )}
 
           {checkoutStep === "error" && (
-            <div className="flex flex-1 flex-col items-center justify-center px-[clamp(1.5rem,4vw,2.5rem)] gap-[clamp(1.5rem,3vh,2.5rem)]">
-              <AlertCircle className="size-[clamp(4rem,10vw,6rem)] text-primary-foreground/80" />
-              <div className="text-center space-y-[clamp(0.5rem,1vh,1rem)]">
-                <h2 className="text-[clamp(1.5rem,4vw,2.2rem)] font-bold text-primary-foreground">
+            <div className="flex flex-1 flex-col items-center justify-center gap-[clamp(1.25rem,3vh,2.25rem)] px-[clamp(1.5rem,4vw,2.5rem)]">
+              <span className="flex size-[clamp(6rem,20vw,9rem)] items-center justify-center rounded-full border-[1.5px] border-black bg-white">
+                <AlertCircle className="size-[clamp(3.5rem,12vw,5.5rem)]" strokeWidth={1.75} />
+              </span>
+              <div className="space-y-[clamp(0.5rem,1.2vh,1rem)] text-center">
+                <h2 className="text-[clamp(2.2rem,7vw,3.5rem)] font-extrabold leading-tight tracking-[-0.045em]">
                   대여 실패
                 </h2>
-                <p className="text-[clamp(1rem,2.2vw,1.3rem)] text-primary-foreground/80">
+                <p className="text-[clamp(1.2rem,2.8vw,1.6rem)] font-bold leading-snug">
                   {checkoutError}
                 </p>
               </div>
               <Button
-                className="w-full max-w-xs h-[clamp(3.5rem,7vh,4.5rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] bg-primary-foreground/20 border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/30"
+                variant="outline"
+                className="h-[clamp(4rem,8vh,5rem)] w-full max-w-sm border-black bg-white text-[clamp(1.25rem,2.8vw,1.6rem)] font-extrabold text-black hover:bg-white/80"
                 onClick={() => setCheckoutStep("idle")}
               >
                 돌아가기
@@ -1326,32 +1120,38 @@ export default function RentPage() {
 
       {/* 휴대폰 반납 결과 (유치원·학원) */}
       {returnStep !== "idle" && (
-        <div className="fixed inset-0 z-[200] bg-primary flex flex-col h-dvh">
+        <div
+          className={`fixed inset-0 z-[200] flex h-dvh flex-col ${
+            returnStep === "done" ? "bg-pastel-sage text-black" : returnStep === "error" ? "bg-pastel-pink text-black" : "bg-background"
+          }`}
+        >
           {returnStep === "processing" && (
             <div className="flex flex-1 flex-col items-center justify-center gap-6">
-              <Loader2 className="size-[clamp(3rem,8vw,5rem)] animate-spin text-primary-foreground" />
-              <p className="text-[clamp(1.2rem,3vw,1.6rem)] font-medium text-primary-foreground">
+              <Loader2 className="size-[clamp(3rem,8vw,5rem)] animate-spin" />
+              <p className="text-[clamp(1.3rem,3vw,1.7rem)] font-bold">
                 반납 처리 중...
               </p>
             </div>
           )}
 
           {returnStep === "done" && (
-            <div className="flex flex-1 flex-col items-center justify-center px-[clamp(1.5rem,4vw,2.5rem)] gap-[clamp(1.5rem,3vh,2.5rem)]">
-              <CheckCircle2 className="size-[clamp(4rem,10vw,6rem)] text-primary-foreground" />
-              <div className="text-center space-y-[clamp(0.5rem,1vh,1rem)]">
-                <h2 className="text-[clamp(1.5rem,4vw,2.2rem)] font-bold text-primary-foreground">
+            <div className="flex flex-1 flex-col items-center justify-center gap-[clamp(1.25rem,3vh,2.25rem)] px-[clamp(1.5rem,4vw,2.5rem)]">
+              <span className="flex size-[clamp(6rem,20vw,9rem)] items-center justify-center rounded-full border-[1.5px] border-black bg-white">
+                <CheckCircle2 className="size-[clamp(3.5rem,12vw,5.5rem)]" strokeWidth={1.75} />
+              </span>
+              <div className="space-y-[clamp(0.5rem,1.2vh,1rem)] text-center">
+                <h2 className="text-[clamp(2.2rem,7vw,3.5rem)] font-extrabold leading-tight tracking-[-0.045em]">
                   반납 완료!
                 </h2>
-                <p className="text-[clamp(1.2rem,2.8vw,1.6rem)] text-primary-foreground font-semibold">
+                <p className="text-[clamp(1.25rem,3vw,1.7rem)] font-bold">
                   {returnMessage}
                 </p>
-                <p className="text-[clamp(1rem,2.2vw,1.3rem)] text-primary-foreground/80">
+                <p className="text-[clamp(1.05rem,2.3vw,1.3rem)]">
                   책은 원래 있던 책장이나 반납함에 꽂아 주세요.
                 </p>
               </div>
               <Button
-                className="w-full max-w-xs h-[clamp(3.5rem,7vh,4.5rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] bg-primary-foreground text-primary hover:bg-primary-foreground/90 font-bold mt-4"
+                className="mt-2 h-[clamp(4rem,8vh,5rem)] w-full max-w-sm border-black bg-black text-[clamp(1.25rem,2.8vw,1.6rem)] font-extrabold text-white hover:bg-black/85"
                 onClick={() => { handleReset(); setReturnStep("idle"); }}
               >
                 확인
@@ -1360,18 +1160,21 @@ export default function RentPage() {
           )}
 
           {returnStep === "error" && (
-            <div className="flex flex-1 flex-col items-center justify-center px-[clamp(1.5rem,4vw,2.5rem)] gap-[clamp(1.5rem,3vh,2.5rem)]">
-              <AlertCircle className="size-[clamp(4rem,10vw,6rem)] text-primary-foreground/80" />
-              <div className="text-center space-y-[clamp(0.5rem,1vh,1rem)]">
-                <h2 className="text-[clamp(1.5rem,4vw,2.2rem)] font-bold text-primary-foreground">
+            <div className="flex flex-1 flex-col items-center justify-center gap-[clamp(1.25rem,3vh,2.25rem)] px-[clamp(1.5rem,4vw,2.5rem)]">
+              <span className="flex size-[clamp(6rem,20vw,9rem)] items-center justify-center rounded-full border-[1.5px] border-black bg-white">
+                <AlertCircle className="size-[clamp(3.5rem,12vw,5.5rem)]" strokeWidth={1.75} />
+              </span>
+              <div className="space-y-[clamp(0.5rem,1.2vh,1rem)] text-center">
+                <h2 className="text-[clamp(2.2rem,7vw,3.5rem)] font-extrabold leading-tight tracking-[-0.045em]">
                   반납 실패
                 </h2>
-                <p className="text-[clamp(1rem,2.2vw,1.3rem)] text-primary-foreground/80">
+                <p className="text-[clamp(1.2rem,2.8vw,1.6rem)] font-bold leading-snug">
                   {returnMessage}
                 </p>
               </div>
               <Button
-                className="w-full max-w-xs h-[clamp(3.5rem,7vh,4.5rem)] text-[clamp(1.1rem,2.5vw,1.4rem)] bg-primary-foreground/20 border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/30"
+                variant="outline"
+                className="h-[clamp(4rem,8vh,5rem)] w-full max-w-sm border-black bg-white text-[clamp(1.25rem,2.8vw,1.6rem)] font-extrabold text-black hover:bg-white/80"
                 onClick={() => setReturnStep("idle")}
               >
                 돌아가기

@@ -9,7 +9,6 @@ import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GraduationCap, Loader2, Pencil, Search, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { getPublicSettings } from "@/app/actions/settings";
@@ -68,7 +67,7 @@ function ArPassFinder({ userId, onRecorded }: { userId: string; onRecorded: () =
   }
 
   return (
-    <div className="space-y-3 rounded-lg border p-3">
+    <div className="panel space-y-3 p-3">
       <form
         className="flex gap-2"
         onSubmit={(e) => {
@@ -82,18 +81,18 @@ function ArPassFinder({ userId, onRecorded }: { userId: string; onRecorded: () =
           찾기
         </Button>
       </form>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm font-semibold text-ink-danger">{error}</p>}
       {found && (
         <div className="space-y-3 text-sm">
           <div className="space-y-1.5">
-            <p className="font-medium">이 학생이 빌렸던 책 {found.query ? "" : "(최근 반납)"}</p>
+            <p className="font-semibold">이 학생이 빌렸던 책 {found.query ? "" : "(최근 반납)"}</p>
             {found.rentals.length === 0 ? (
               <p className="text-muted-foreground">맞는 반납 기록이 없습니다.</p>
             ) : (
-              <ul className="divide-y rounded-md border">
+              <ul className="divide-y divide-hairline rounded-[10px] border border-line bg-card">
                 {found.rentals.map((r) => (
                   <li key={r.rental_id} className="flex flex-wrap items-center gap-2 px-3 py-2">
-                    <span className="font-medium">{r.title}</span>
+                    <span className="font-semibold">{r.title}</span>
                     <span className="font-mono text-xs text-muted-foreground">{r.barcode}</span>
                     {arInfo(r.ar_level, r.ar_points) && <span className="text-xs text-muted-foreground">{arInfo(r.ar_level, r.ar_points)}</span>}
                     <span className="text-xs text-muted-foreground">
@@ -109,15 +108,15 @@ function ArPassFinder({ userId, onRecorded }: { userId: string; onRecorded: () =
           </div>
           {found.query && (
             <div className="space-y-1.5">
-              <p className="font-medium">대출 기록이 없는 책</p>
+              <p className="font-semibold">대출 기록이 없는 책</p>
               <p className="text-xs text-muted-foreground">학원 밖에서 읽은 책 등. 대출 기록 없이 통과만 기록합니다 (지금 빌려 간 책은 반납한 뒤 기록하세요).</p>
               {found.books.length === 0 ? (
                 <p className="text-muted-foreground">맞는 책이 없습니다.</p>
               ) : (
-                <ul className="divide-y rounded-md border">
+                <ul className="divide-y divide-hairline rounded-[10px] border border-line bg-card">
                   {found.books.map((b) => (
                     <li key={b.book_id} className="flex flex-wrap items-center gap-2 px-3 py-2">
-                      <span className="font-medium">{b.title}</span>
+                      <span className="font-semibold">{b.title}</span>
                       <span className="font-mono text-xs text-muted-foreground">{b.barcode}</span>
                       {arInfo(b.ar_level, b.ar_points) && <span className="text-xs text-muted-foreground">{arInfo(b.ar_level, b.ar_points)}</span>}
                       <span className="ml-auto">
@@ -235,35 +234,33 @@ export function AcademyStudentCard({ userId }: { userId: string }) {
       : `${info.zpd_low === null ? "?" : Number(info.zpd_low).toFixed(1)} ~ ${info.zpd_high === null ? "?" : Number(info.zpd_high).toFixed(1)}`;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <GraduationCap className="size-4" />
-          학원 정보
-          {info?.status === "inactive" && <Badge variant="outline">퇴원</Badge>}
-          {!editing && info && (
-            <Button size="sm" variant="outline" className="ml-auto" onClick={startEdit}>
-              <Pencil className="size-4 mr-1" />
-              수정
-            </Button>
-          )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <section className="space-y-3">
+      <h2 className="section-title flex items-center gap-2">
+        <GraduationCap className="size-4" />
+        학원 정보
+        {info?.status === "inactive" && <Badge variant="muted">퇴원</Badge>}
+        {!editing && info && (
+          <Button size="sm" variant="outline" className="-my-1 ml-auto" onClick={startEdit}>
+            <Pencil className="mr-1 size-4" />
+            수정
+          </Button>
+        )}
+      </h2>
+      <div className="sheet space-y-3 p-4">
         {!info && !msg ? (
           <Loader2 className="size-5 animate-spin text-muted-foreground" />
         ) : editing ? (
-          <div className="space-y-4 max-w-xl">
-            <div className="grid grid-cols-3 gap-3">
+          <div className="max-w-xl space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {([
                 ["grade", "학년 (미취학 0)", "numeric"],
                 ["zpd_low", "ZPD 하한", "decimal"],
                 ["zpd_high", "ZPD 상한", "decimal"],
               ] as const).map(([key, label, mode]) => (
-                <div key={key} className="space-y-1.5">
-                  <label className="text-sm font-medium">{label}</label>
+                <div key={key}>
+                  <label className="field-label">{label}</label>
                   <Input
-                    className="h-12 text-lg"
+                    className="h-12 text-lg!"
                     inputMode={mode}
                     maxLength={4}
                     value={form[key]}
@@ -273,16 +270,16 @@ export function AcademyStudentCard({ userId }: { userId: string }) {
               ))}
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium">상태</span>
+              <span className="text-sm font-semibold">상태</span>
               {(["active", "inactive"] as const).map((st) => (
-                <Button
+                <button
                   key={st}
-                  size="sm"
-                  variant={form.status === st ? "default" : "outline"}
+                  type="button"
+                  className={"chip" + (form.status === st ? " chip-on" : "")}
                   onClick={() => setForm((f) => ({ ...f, status: st }))}
                 >
                   {st === "active" ? "재원" : "퇴원"}
-                </Button>
+                </button>
               ))}
             </div>
             <div className="flex gap-2">
@@ -311,12 +308,12 @@ export function AcademyStudentCard({ userId }: { userId: string }) {
             </div>
           </div>
         ) : null}
-        {msg && <p className={`text-sm ${msg.type === "success" ? "text-green-600" : "text-destructive"}`}>{msg.text}</p>}
+        {msg && <p className={`text-sm font-semibold ${msg.type === "success" ? "text-ink-ok" : "text-ink-danger"}`}>{msg.text}</p>}
 
         {arOn && (
-          <div className="border-t pt-3 space-y-3">
+          <div className="space-y-3 border-t border-hairline pt-3">
             <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold">AR 퀴즈 통과</p>
+              <p className="text-sm font-bold">AR 퀴즈 통과</p>
               <Button size="sm" variant={showFinder ? "secondary" : "outline"} className="ml-auto" onClick={() => setShowFinder((v) => !v)}>
                 <Search className="size-4 mr-1" />
                 {showFinder ? "책 찾기 닫기" : "책 찾아서 통과 기록"}
@@ -330,15 +327,15 @@ export function AcademyStudentCard({ userId }: { userId: string }) {
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <p className="text-sm text-muted-foreground">통과</p>
-                    <p className="font-semibold">{ar.passedCount}권</p>
+                    <p className="font-bold"><span className="num text-2xl">{ar.passedCount}</span>권</p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">누적 포인트</p>
-                    <p className="font-semibold">{ar.totalPoints.toFixed(1)}pt</p>
+                    <p className="font-bold"><span className="num text-2xl">{ar.totalPoints.toFixed(1)}</span>pt</p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">읽은 단어 수</p>
-                    <p className="font-semibold">{ar.totalWords.toLocaleString()}</p>
+                    <p className="num text-2xl">{ar.totalWords.toLocaleString()}</p>
                   </div>
                 </div>
                 {ar.items.length === 0 ? (
@@ -346,15 +343,15 @@ export function AcademyStudentCard({ userId }: { userId: string }) {
                     아직 통과 기록이 없습니다. 반납 화면·반별 현황에서 &lsquo;AR 통과&rsquo;를 체크하거나 위 &lsquo;책 찾아서 통과 기록&rsquo;으로 기록하면 여기에 쌓입니다.
                   </p>
                 ) : (
-                  <ul className="divide-y rounded-lg border text-sm">
+                  <ul className="divide-y divide-hairline rounded-[10px] border border-line text-sm">
                     {(showAllAr ? ar.items : ar.items.slice(0, 10)).map((it) => (
                       <li key={it.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
                         {it.book_id ? (
-                          <Link href={`/admin/books/${it.book_id}`} className="font-medium hover:underline">
+                          <Link href={`/admin/books/${it.book_id}`} className="font-semibold hover:underline">
                             {it.title}
                           </Link>
                         ) : (
-                          <span className="font-medium text-muted-foreground">{it.title}</span>
+                          <span className="font-semibold text-muted-foreground">{it.title}</span>
                         )}
                         {it.ar_level !== null && <span className="font-mono text-xs text-muted-foreground">BL {it.ar_level.toFixed(1)}</span>}
                         <Badge variant="secondary">{it.points.toFixed(1)}pt</Badge>
@@ -365,16 +362,16 @@ export function AcademyStudentCard({ userId }: { userId: string }) {
                         </span>
                         {cancelId === it.id ? (
                           <span className="flex items-center gap-1">
-                            <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" disabled={isCanceling} onClick={() => handleCancelAr(it.id)}>
+                            <Button size="sm" variant="destructive" className="text-xs" disabled={isCanceling} onClick={() => handleCancelAr(it.id)}>
                               {isCanceling && <Loader2 className="size-3 mr-1 animate-spin" />}
                               통과 취소
                             </Button>
-                            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={isCanceling} onClick={() => setCancelId(null)}>
+                            <Button size="sm" variant="ghost" className="text-xs" disabled={isCanceling} onClick={() => setCancelId(null)}>
                               그대로 두기
                             </Button>
                           </span>
                         ) : (
-                          <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-muted-foreground" onClick={() => setCancelId(it.id)}>
+                          <Button size="sm" variant="ghost" className="text-xs text-muted-foreground" onClick={() => setCancelId(it.id)}>
                             <Undo2 className="size-3.5 mr-1" />
                             취소
                           </Button>
@@ -390,10 +387,10 @@ export function AcademyStudentCard({ userId }: { userId: string }) {
                 )}
               </>
             ) : null}
-            {arError && <p className="text-sm text-destructive">{arError}</p>}
+            {arError && <p className="text-sm font-semibold text-ink-danger">{arError}</p>}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

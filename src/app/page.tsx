@@ -14,14 +14,14 @@ export default async function Home() {
   const kakaoChannelId = settings.kakao_channel_id;
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-dvh flex-col bg-background">
       {kioskByDevice && <KioskDeviceRedirect />}
       {kakaoChannelId && (
         <a
           href={`https://pf.kakao.com/${kakaoChannelId}/chat`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 bg-[#FEE500] py-2 text-[clamp(0.8rem,1.8vw,0.95rem)] font-medium text-[#191919] hover:brightness-95 active:brightness-90 transition-all flex-shrink-0"
+          className="flex items-center justify-center gap-2 bg-[#FEE500] py-2 text-[clamp(0.8rem,1.8vw,0.95rem)] font-semibold text-[#191919] border-b border-line hover:brightness-95 active:brightness-90 transition-all flex-shrink-0"
         >
           <img src="/kakao_ch.png" alt="" className="size-[clamp(1rem,2.2vw,1.2rem)]" />
           카카오톡 문의
@@ -37,7 +37,7 @@ export default async function Home() {
               alt={name}
               className="size-[clamp(8rem,32vw,13rem)] object-contain"
             />
-            <p className="text-center text-[clamp(1rem,2.8vw,1.3rem)] text-muted-foreground">
+            <p className="text-center text-[clamp(1.05rem,2.8vw,1.35rem)] font-light tracking-[-0.035em] text-foreground">
               우리 동네 작은도서관
             </p>
           </div>
@@ -46,14 +46,14 @@ export default async function Home() {
           <div className="flex w-full flex-col gap-[2vh]">
             <Link
               href="/login"
-              className="flex h-[8vh] min-h-16 items-center justify-center rounded-2xl bg-primary text-[clamp(1.3rem,3.5vw,1.8rem)] font-semibold text-primary-foreground shadow-sm transition-transform active:scale-95 active:brightness-95"
+              className="flex h-[8vh] min-h-16 items-center justify-center rounded-full bg-primary text-[clamp(1.3rem,3.5vw,1.8rem)] font-bold tracking-[-0.03em] text-primary-foreground transition-transform hover:bg-primary/85 active:scale-95"
             >
               로그인
             </Link>
             {allowSignup && (
               <Link
                 href="/login?signup=1"
-                className="flex h-[8vh] min-h-16 items-center justify-center rounded-2xl border-2 border-primary bg-background text-[clamp(1.3rem,3.5vw,1.8rem)] font-semibold text-primary transition-transform active:scale-95 active:bg-primary/5"
+                className="flex h-[8vh] min-h-16 items-center justify-center rounded-full border-[1.5px] border-line bg-card text-[clamp(1.3rem,3.5vw,1.8rem)] font-bold tracking-[-0.03em] text-foreground transition-transform hover:bg-accent active:scale-95"
               >
                 회원가입
               </Link>

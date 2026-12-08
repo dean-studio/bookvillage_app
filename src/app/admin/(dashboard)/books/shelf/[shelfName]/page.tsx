@@ -4,8 +4,8 @@ import { useState, useEffect, useTransition, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/ui/pager";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -22,7 +22,6 @@ import {
   BookPlus,
   Pencil,
   Trash2,
-  ChevronLeft,
   ChevronRight,
   Camera,
   X,
@@ -605,26 +604,29 @@ export default function ShelfBooksPage() {
         onChange={handleImageUpload}
       />
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link href="/admin/books/new">
-          <Button variant="ghost" size="sm">
-            <ArrowLeft className="size-4 mr-1" />
-            <span className="hidden md:inline">서재 관리</span>
-          </Button>
-        </Link>
-        <h1 className="text-xl md:text-2xl font-bold">{shelfName}</h1>
-        <Badge variant="secondary">{books.length}권</Badge>
+      <Link href="/admin/books/new" className="mb-2 inline-block">
+        <Button variant="ghost" size="sm" className="-ml-3">
+          <ArrowLeft className="size-4" />
+          서재 관리
+        </Button>
+      </Link>
+      <div className="page-head !mb-0">
+        <h1 className="page-title min-w-0 truncate">{shelfName}</h1>
+        <p className="flex shrink-0 items-baseline gap-1">
+          <span className="num text-4xl">{books.length}</span>
+          <span className="text-sm font-semibold">권</span>
+        </p>
       </div>
 
       {/* ===== Mobile registration ===== */}
       <div className="md:hidden">
         {scanning ? (
-          <Card>
-            <CardContent className="p-4 space-y-3">
+          <div className="sheet">
+            <div className="space-y-3 p-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold">바코드 스캔</h2>
+                <h2 className="text-lg font-extrabold tracking-[-0.035em]">바코드 스캔</h2>
                 <Button variant="ghost" size="sm" onClick={stopScanning}>
-                  <X className="size-4 mr-1" />
+                  <X className="size-4" />
                   취소
                 </Button>
               </div>
@@ -633,58 +635,56 @@ export default function ShelfBooksPage() {
                 className="w-full rounded-lg overflow-hidden bg-black"
                 style={{ minHeight: 280 }}
               />
-              <p className="text-xs text-center text-muted-foreground">
+              <p className="text-center text-base font-semibold">
                 책 뒷면의 바코드를 카메라에 비춰주세요
               </p>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         ) : mobileSearching ? (
-          <Card>
-            <CardContent className="p-8 flex flex-col items-center gap-3">
-              <Loader2 className="size-10 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground">도서 정보 검색 중...</p>
-            </CardContent>
-          </Card>
+          <div className="panel flex flex-col items-center gap-3 p-8">
+            <Loader2 className="size-8 animate-spin text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">도서 정보 검색 중...</p>
+          </div>
         ) : bookInfo ? (
           <>
-          <Card>
-            <CardContent className="p-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold">도서 정보</h2>
-                <Button variant="ghost" size="sm" onClick={resetRegistration}>
-                  <RotateCcw className="size-4 mr-1" />
+          <div className="sheet">
+            <div className="space-y-4 p-4">
+              <div className="flex items-center justify-between border-b border-line pb-2">
+                <h2 className="text-lg font-extrabold tracking-[-0.035em]">도서 정보</h2>
+                <Button variant="outline" size="sm" onClick={resetRegistration}>
+                  <RotateCcw className="size-4" />
                   처음으로
                 </Button>
               </div>
 
               {regError && (
-                <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg p-3">
+                <div className="tone-danger flex items-center gap-2 rounded-[14px] p-3 text-sm font-semibold">
                   <AlertCircle className="size-4 shrink-0" />
                   {regError}
                 </div>
               )}
               {regSuccess && (
-                <div className="flex items-center gap-2 text-sm text-green-600 bg-green-50 dark:bg-green-950 rounded-lg p-3">
+                <div className="tone-ok flex items-center gap-2 rounded-[14px] p-3 text-sm font-semibold">
                   <CheckCircle2 className="size-4 shrink-0" />
                   등록 완료!
                 </div>
               )}
 
               {manualEntryMode && (
-                <div className="rounded-lg border border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-950 p-4 space-y-3">
+                <div className="tone-info space-y-3 rounded-[14px] p-4">
                   <div className="flex items-start gap-2">
-                    <BookPlus className="size-5 text-blue-600 shrink-0 mt-0.5" />
+                    <BookPlus className="mt-0.5 size-5 shrink-0" />
                     <div className="space-y-1">
-                      <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                      <p className="text-sm font-bold">
                         수동 등록 모드
                       </p>
-                      <p className="text-xs text-blue-700 dark:text-blue-300">
+                      <p className="text-xs">
                         숫자만 입력하면 자동으로 BV 형식이 됩니다 (예: 50 → BV000050). 비워두면 자동 발급됩니다.
                       </p>
                     </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium">자체 바코드</label>
+                  <div>
+                    <label className="field-label">자체 바코드</label>
                     <Input
                       placeholder="예: 50 (숫자만 입력)"
                       value={customBarcode}
@@ -711,8 +711,8 @@ export default function ShelfBooksPage() {
                       <div className="flex items-center gap-2 text-sm">
                         <span className="text-muted-foreground">최종: <b className="font-mono text-foreground">{normalizeSelfBarcode(customBarcode)}</b></span>
                         {barcodeCheck === "checking" && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
-                        {barcodeCheck === "available" && <span className="text-green-600 font-medium">✓ 사용 가능</span>}
-                        {barcodeCheck === "taken" && <span className="text-destructive font-medium">✗ 이미 사용 중{barcodeCheckTitle ? ` (${barcodeCheckTitle})` : ""}</span>}
+                        {barcodeCheck === "available" && <span className="font-semibold text-ink-ok">✓ 사용 가능</span>}
+                        {barcodeCheck === "taken" && <span className="font-semibold text-ink-danger">✗ 이미 사용 중{barcodeCheckTitle ? ` (${barcodeCheckTitle})` : ""}</span>}
                       </div>
                     )}
                   </div>
@@ -720,20 +720,20 @@ export default function ShelfBooksPage() {
               )}
 
               {duplicateDetected && (
-                <div className="rounded-lg border border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950 p-4 space-y-3">
+                <div className="tone-warn space-y-3 rounded-[14px] p-4">
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="size-5 text-amber-600 shrink-0 mt-0.5" />
+                    <AlertTriangle className="mt-0.5 size-5 shrink-0" />
                     <div className="space-y-1">
-                      <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                      <p className="text-sm font-bold">
                         이미 등록된 도서입니다
                       </p>
-                      <p className="text-xs text-amber-700 dark:text-amber-300">
+                      <p className="text-xs">
                         복본(같은 책 2권 이상)인 경우 자체 바코드 스티커를 붙이고 입력해주세요.
                       </p>
                     </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium">자체 바코드</label>
+                  <div>
+                    <label className="field-label">자체 바코드</label>
                     <Input
                       placeholder="자체 바코드 번호 입력"
                       value={customBarcode}
@@ -753,10 +753,10 @@ export default function ShelfBooksPage() {
               >
                 {bookInfo.cover_image ? (
                   <div className="relative">
-                    <img src={bookInfo.cover_image} alt={bookInfo.title} className="w-24 h-32 object-cover rounded shadow" />
+                    <img src={bookInfo.cover_image} alt={bookInfo.title} className="h-32 w-24 rounded-md border border-line bg-secondary object-cover" />
                     <button
                       type="button"
-                      className="absolute -top-2 -right-2 bg-background border rounded-full p-0.5"
+                      className="icon-btn absolute -right-2 -top-2 flex size-7 items-center justify-center rounded-full border border-line bg-card"
                       onClick={() => setBookInfo({ ...bookInfo, cover_image: "" })}
                     >
                       <X className="size-3.5" />
@@ -767,7 +767,7 @@ export default function ShelfBooksPage() {
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploading}
-                    className="w-24 h-32 rounded border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-1 hover:border-primary/50 hover:bg-primary/5 transition-colors"
+                    className="icon-btn flex h-32 w-24 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-panel-border bg-panel transition-colors hover:border-line"
                   >
                     {isUploading ? (
                       <Loader2 className="size-5 animate-spin text-muted-foreground" />
@@ -783,11 +783,11 @@ export default function ShelfBooksPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-xs h-7"
+                    className="icon-btn h-8 px-2 text-xs"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploading}
                   >
-                    {isUploading ? <Loader2 className="size-3 animate-spin mr-1" /> : <Camera className="size-3 mr-1" />}
+                    {isUploading ? <Loader2 className="size-3 animate-spin" /> : <Camera className="size-3" />}
                     표지 변경
                   </Button>
                 )}
@@ -795,60 +795,60 @@ export default function ShelfBooksPage() {
               </div>
 
               <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">도서명</label>
+                <div>
+                  <label className="field-label">도서명</label>
                   <Input value={bookInfo.title} onChange={(e) => setBookInfo({ ...bookInfo, title: e.target.value })} className="h-10" />
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">저자</label>
+                <div>
+                  <label className="field-label">저자</label>
                   <Input value={bookInfo.author} onChange={(e) => setBookInfo({ ...bookInfo, author: e.target.value })} className="h-10" />
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">출판사</label>
+                <div>
+                  <label className="field-label">출판사</label>
                   <Input value={bookInfo.publisher} onChange={(e) => setBookInfo({ ...bookInfo, publisher: e.target.value })} className="h-10" />
                 </div>
                 {!manualEntryMode && (
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1.5">
-                      <label className="text-sm font-medium">ISBN</label>
+                    <div>
+                      <label className="field-label">ISBN</label>
                       <Input value={bookInfo.isbn || ""} onChange={(e) => setBookInfo({ ...bookInfo, isbn: e.target.value })} className="h-10 font-mono text-xs" />
                     </div>
-                    <div className="space-y-1.5">
-                      <label className="text-sm font-medium">바코드</label>
+                    <div>
+                      <label className="field-label">바코드</label>
                       <Input value={barcode} disabled className="h-10 font-mono text-xs" />
                     </div>
                   </div>
                 )}
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">번역자</label>
+                <div>
+                  <label className="field-label">번역자</label>
                   <Input value={bookInfo.translators || ""} onChange={(e) => setBookInfo({ ...bookInfo, translators: e.target.value })} className="h-10" />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium">출판일</label>
+                  <div>
+                    <label className="field-label">출판일</label>
                     <Input value={bookInfo.published_at || ""} onChange={(e) => setBookInfo({ ...bookInfo, published_at: e.target.value })} className="h-10" placeholder="YYYY-MM-DD" />
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium">카테고리</label>
+                  <div>
+                    <label className="field-label">카테고리</label>
                     <Input value={bookInfo.category || ""} onChange={(e) => setBookInfo({ ...bookInfo, category: e.target.value })} className="h-10 text-xs" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium">정가</label>
+                  <div>
+                    <label className="field-label">정가</label>
                     <Input type="number" value={bookInfo.price || 0} onChange={(e) => setBookInfo({ ...bookInfo, price: Number(e.target.value) })} className="h-10" />
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium">판매가</label>
+                  <div>
+                    <label className="field-label">판매가</label>
                     <Input type="number" value={bookInfo.sale_price || 0} onChange={(e) => setBookInfo({ ...bookInfo, sale_price: Number(e.target.value) })} className="h-10" />
                   </div>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">소개</label>
+                <div>
+                  <label className="field-label">소개</label>
                   <textarea
                     value={bookInfo.description}
                     onChange={(e) => setBookInfo({ ...bookInfo, description: e.target.value })}
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[80px] resize-y"
+                    className="min-h-[80px] w-full resize-y rounded-lg border border-input bg-card px-3 py-2 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-brand"
                     rows={3}
                   />
                 </div>
@@ -857,10 +857,10 @@ export default function ShelfBooksPage() {
                 )}
               </div>
 
-              <hr />
+              <hr className="rule" />
 
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">상세 위치</label>
+              <div>
+                <label className="field-label">상세 위치</label>
                 <Input
                   placeholder="예: A-3, 상단 2번째"
                   value={locationDetail}
@@ -869,8 +869,8 @@ export default function ShelfBooksPage() {
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">개별 대여 기간 (선택)</label>
+              <div>
+                <label className="field-label">개별 대여 기간 (선택)</label>
                 <div className="flex items-center gap-2">
                   <Input
                     type="number"
@@ -885,21 +885,21 @@ export default function ShelfBooksPage() {
                 </div>
               </div>
 
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Floating register button */}
-          <div className="fixed bottom-4 left-4 right-4 z-40">
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <Button
               size="lg"
-              className="w-full h-14 text-lg shadow-lg"
+              className="h-14 w-full text-lg font-bold"
               onClick={handleRegister}
               disabled={isRegistering || !bookInfo?.title.trim()}
             >
               {isRegistering ? (
-                <Loader2 className="size-5 mr-2 animate-spin" />
+                <Loader2 className="size-5 animate-spin" />
               ) : (
-                <BookPlus className="size-5 mr-2" />
+                <BookPlus className="size-5" />
               )}
               {duplicateDetected ? "자체 바코드로 등록" : manualEntryMode ? "수동 등록" : "도서 등록"}
             </Button>
@@ -908,11 +908,11 @@ export default function ShelfBooksPage() {
           <div className="h-20" />
           </>
         ) : (
-          <Card>
-            <CardContent className="p-4 space-y-4">
+          <div>
+            <div className="space-y-3">
               {regError && (
                 <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg p-3">
+                  <div className="tone-danger flex items-center gap-2 rounded-[14px] p-3 text-sm font-semibold">
                     <AlertCircle className="size-4 shrink-0" />
                     {regError}
                   </div>
@@ -932,10 +932,10 @@ export default function ShelfBooksPage() {
                         setRegError("");
                         setDuplicateDetected(false);
                       }}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer py-4"
+                      className="sheet flex w-full cursor-pointer items-center justify-center gap-2 py-4 transition-colors hover:bg-accent active:bg-accent"
                     >
-                      <Pencil className="size-5 text-primary" />
-                      <span className="text-sm font-medium text-primary">
+                      <Pencil className="size-5" />
+                      <span className="text-sm font-bold">
                         이 바코드로 수동 입력하기
                       </span>
                     </button>
@@ -943,7 +943,7 @@ export default function ShelfBooksPage() {
                 </div>
               )}
               {regSuccess && (
-                <div className="flex items-center gap-2 text-sm text-green-600 bg-green-50 dark:bg-green-950 rounded-lg p-3">
+                <div className="tone-ok flex items-center gap-2 rounded-[14px] p-3 text-sm font-semibold">
                   <CheckCircle2 className="size-4 shrink-0" />
                   등록 완료!
                 </div>
@@ -951,82 +951,76 @@ export default function ShelfBooksPage() {
 
               <button
                 onClick={startScanning}
-                className="w-full flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer"
+                className="flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-[1.5px] border-line bg-brand-soft text-black transition-transform active:scale-[0.98]"
                 style={{ minHeight: 160 }}
               >
-                <Camera className="size-10 text-primary" />
-                <span className="text-base font-semibold text-primary">바코드 스캔으로 등록</span>
-                <span className="text-xs text-muted-foreground">터치하여 카메라 열기</span>
+                <span className="flex size-14 items-center justify-center rounded-full border border-line bg-card">
+                  <Camera className="size-7" strokeWidth={1.75} />
+                </span>
+                <span className="text-xl font-extrabold tracking-[-0.035em]">바코드 스캔으로 등록</span>
+                <span className="text-xs">터치하여 카메라 열기</span>
               </button>
 
-              <Link
-                href={`/admin/books/shelf/${encodeURIComponent(shelfName)}/manual`}
-                className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-500/50 bg-emerald-500/10 hover:bg-emerald-500/20 transition-colors cursor-pointer py-4"
-              >
-                <Pencil className="size-5 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                  자체 등록 (전용 페이지)
-                </span>
-              </Link>
-
-              <div className="flex items-center gap-2">
-                <div className="flex-1 h-px bg-border" />
-                <span className="text-xs text-muted-foreground">또는</span>
-                <div className="flex-1 h-px bg-border" />
+              <div className="flex items-center gap-2 pt-1">
+                <div className="h-px flex-1 bg-line" />
+                <span className="text-xs font-semibold text-muted-foreground">또는</span>
+                <div className="h-px flex-1 bg-line" />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">ISBN 직접 입력</label>
+              <div>
+                <label className="field-label">ISBN 직접 입력</label>
                 <div className="flex gap-2">
                   <Input
                     placeholder="ISBN 번호 입력"
                     value={barcode}
                     onChange={(e) => setBarcode(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleMobileManualSearch()}
-                    className="h-12 flex-1"
+                    className="h-12 min-w-0 flex-1"
                     inputMode="numeric"
                   />
-                  <Button className="h-12 px-6" onClick={handleMobileManualSearch} disabled={!barcode.trim()}>
+                  <Button variant="outline" className="h-12 shrink-0 px-6" onClick={handleMobileManualSearch} disabled={!barcode.trim()}>
                     검색
                   </Button>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="flex-1 h-px bg-border" />
-                <span className="text-xs text-muted-foreground">또는</span>
-                <div className="flex-1 h-px bg-border" />
+              <div className="sheet px-4">
+                <Link
+                  href={`/admin/books/shelf/${encodeURIComponent(shelfName)}/manual`}
+                  className="list-row cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5 font-bold">
+                    <Pencil className="size-5" />
+                    자체 등록 (전용 페이지)
+                  </span>
+                  <ChevronRight className="size-4 text-muted-foreground" />
+                </Link>
+                <button onClick={startManualEntry} className="list-row w-full cursor-pointer !px-0 text-left">
+                  <span className="flex items-center gap-2.5 font-bold">
+                    <Pencil className="size-5" />
+                    ISBN 없이 수동 입력
+                  </span>
+                  <ChevronRight className="size-4 text-muted-foreground" />
+                </button>
               </div>
-
-              <button
-                onClick={startManualEntry}
-                className="w-full flex items-center justify-center gap-2 rounded-xl border border-border bg-muted/30 hover:bg-muted/60 transition-colors cursor-pointer py-4"
-              >
-                <Pencil className="size-5 text-muted-foreground" />
-                <span className="text-sm font-medium text-muted-foreground">
-                  ISBN 없이 수동 입력
-                </span>
-              </button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
       </div>
 
       {/* ===== Desktop registration ===== */}
-      <Card className="hidden md:block">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">도서 등록</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <section className="sheet hidden p-5 md:block">
+        <h2 className="section-title mb-4">도서 등록</h2>
+        <div>
           {regSuccess && (
-            <div className="flex items-center gap-2 text-sm text-green-600 bg-green-50 dark:bg-green-950 rounded-lg p-2 mb-3">
+            <div className="tone-ok flex items-center gap-2 rounded-[14px] p-3 text-sm font-semibold mb-3">
               <CheckCircle2 className="size-4 shrink-0" />
               등록 완료!
             </div>
           )}
           {regError && (
             <div className="space-y-2 mb-3">
-              <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg p-2">
+              <div className="tone-danger flex items-center gap-2 rounded-[14px] p-3 text-sm font-semibold">
                 <AlertCircle className="size-4 shrink-0" />
                 {regError}
               </div>
@@ -1049,25 +1043,26 @@ export default function ShelfBooksPage() {
                     setDuplicateDetected(false);
                   }}
                 >
-                  <Pencil className="size-4 mr-1" />
+                  <Pencil className="size-4" />
                   이 바코드로 수동 입력하기
                 </Button>
               )}
             </div>
           )}
 
-          <div className="flex gap-2 items-end flex-wrap">
-            <div className="flex-1 max-w-xs">
-              <label className="text-sm font-medium mb-1 block">바코드/ISBN</label>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="max-w-md flex-1">
+              <label className="field-label">바코드/ISBN</label>
               <div className="flex gap-1.5">
                 <Input
                   placeholder="바코드 입력"
                   value={barcode}
                   onChange={(e) => setBarcode(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleBookSearch()}
+                  className="h-12 font-mono text-lg"
                 />
                 <Button
-                  variant="outline"
+                  className="h-12 shrink-0"
                   onClick={handleBookSearch}
                   disabled={isSearchingBook || !barcode.trim()}
                 >
@@ -1075,46 +1070,46 @@ export default function ShelfBooksPage() {
                 </Button>
               </div>
             </div>
-            <Button variant="outline" onClick={() => { setTitleSearchOpen(true); setTitleSearchError(""); setTitleResults([]); setTitleQuery(""); }}>
-              <Search className="size-4 mr-1" />
+            <Button variant="outline" className="h-12" onClick={() => { setTitleSearchOpen(true); setTitleSearchError(""); setTitleResults([]); setTitleQuery(""); }}>
+              <Search className="size-4" />
               도서명으로 검색
             </Button>
             <Link href={`/admin/books/shelf/${encodeURIComponent(shelfName)}/manual`}>
-              <Button>
-                <Pencil className="size-4 mr-1" />
+              <Button variant="outline" className="h-12">
+                <Pencil className="size-4" />
                 자체 등록 (전용 페이지)
               </Button>
             </Link>
           </div>
 
           {manualEntryMode && (
-            <div className="flex items-start gap-2 mt-3 rounded-lg border border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-950 p-3">
-              <BookPlus className="size-4 text-blue-600 shrink-0 mt-0.5" />
-              <p className="text-xs text-blue-700 dark:text-blue-300">
+            <div className="tone-info mt-3 flex items-start gap-2 rounded-[14px] p-3">
+              <BookPlus className="mt-0.5 size-4 shrink-0" />
+              <p className="text-xs">
                 수동 등록 모드: ISBN이 없는 도서입니다. 자체 바코드를 붙이고 번호를 입력해주세요.
               </p>
             </div>
           )}
 
           {duplicateDetected && bookInfo && (
-            <div className="flex items-start gap-2 mt-3 rounded-lg border border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950 p-3">
-              <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-700 dark:text-amber-300">
+            <div className="tone-warn mt-3 flex items-start gap-2 rounded-[14px] p-3">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <p className="text-xs">
                 이미 등록된 도서입니다: &laquo;{bookInfo.title}&raquo;. 복본인 경우 자체 바코드 스티커를 붙이고 입력해주세요.
               </p>
             </div>
           )}
 
           {bookInfo && (
-            <div className="mt-4 space-y-3 border-t pt-4">
+            <div className="mt-5 space-y-4 border-t border-line pt-5">
               <div className="flex gap-4">
                 <div className="shrink-0 flex flex-col items-center gap-1">
                   {bookInfo.cover_image ? (
                     <div className="relative">
-                      <img src={bookInfo.cover_image} alt={bookInfo.title} className="w-16 h-22 object-cover rounded shadow" />
+                      <img src={bookInfo.cover_image} alt={bookInfo.title} className="h-28 w-20 rounded-md border border-line bg-secondary object-cover" />
                       <button
                         type="button"
-                        className="absolute -top-1.5 -right-1.5 bg-background border rounded-full p-0.5"
+                        className="icon-btn absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full border border-line bg-card"
                         onClick={() => setBookInfo({ ...bookInfo, cover_image: "" })}
                       >
                         <X className="size-3" />
@@ -1125,7 +1120,7 @@ export default function ShelfBooksPage() {
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isUploading}
-                      className="w-16 h-22 rounded border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-0.5 hover:border-primary/50 hover:bg-primary/5 transition-colors"
+                      className="icon-btn flex h-28 w-20 flex-col items-center justify-center gap-0.5 rounded-md border border-dashed border-panel-border bg-panel transition-colors hover:border-line"
                     >
                       {isUploading ? (
                         <Loader2 className="size-4 animate-spin text-muted-foreground" />
@@ -1140,7 +1135,7 @@ export default function ShelfBooksPage() {
                   {bookInfo.cover_image && (
                     <button
                       type="button"
-                      className="text-[10px] text-muted-foreground hover:text-primary"
+                      className="icon-btn text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isUploading}
                     >
@@ -1148,202 +1143,204 @@ export default function ShelfBooksPage() {
                     </button>
                   )}
                 </div>
-                <div className="flex-1 grid grid-cols-2 gap-x-4 gap-y-2">
+                <div className="grid flex-1 grid-cols-2 gap-x-4 gap-y-3 xl:grid-cols-4">
                   <div className="col-span-2">
-                    <label className="text-xs font-medium text-muted-foreground">도서명</label>
-                    <Input value={bookInfo.title} onChange={(e) => setBookInfo({ ...bookInfo, title: e.target.value })} className="h-8 text-sm" />
+                    <label className="field-label">도서명</label>
+                    <Input value={bookInfo.title} onChange={(e) => setBookInfo({ ...bookInfo, title: e.target.value })} className="h-10" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground">저자</label>
-                    <Input value={bookInfo.author} onChange={(e) => setBookInfo({ ...bookInfo, author: e.target.value })} className="h-8 text-sm" />
+                    <label className="field-label">저자</label>
+                    <Input value={bookInfo.author} onChange={(e) => setBookInfo({ ...bookInfo, author: e.target.value })} className="h-10" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground">출판사</label>
-                    <Input value={bookInfo.publisher} onChange={(e) => setBookInfo({ ...bookInfo, publisher: e.target.value })} className="h-8 text-sm" />
+                    <label className="field-label">출판사</label>
+                    <Input value={bookInfo.publisher} onChange={(e) => setBookInfo({ ...bookInfo, publisher: e.target.value })} className="h-10" />
                   </div>
                   {!manualEntryMode && (
                     <div>
-                      <label className="text-xs font-medium text-muted-foreground">ISBN</label>
-                      <Input value={bookInfo.isbn || ""} onChange={(e) => setBookInfo({ ...bookInfo, isbn: e.target.value })} className="h-8 text-sm font-mono text-xs" />
+                      <label className="field-label">ISBN</label>
+                      <Input value={bookInfo.isbn || ""} onChange={(e) => setBookInfo({ ...bookInfo, isbn: e.target.value })} className="h-10 font-mono text-sm" />
                     </div>
                   )}
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground">번역자</label>
-                    <Input value={bookInfo.translators || ""} onChange={(e) => setBookInfo({ ...bookInfo, translators: e.target.value })} className="h-8 text-sm" />
+                    <label className="field-label">번역자</label>
+                    <Input value={bookInfo.translators || ""} onChange={(e) => setBookInfo({ ...bookInfo, translators: e.target.value })} className="h-10" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground">출판일</label>
-                    <Input value={bookInfo.published_at || ""} onChange={(e) => setBookInfo({ ...bookInfo, published_at: e.target.value })} className="h-8 text-sm" placeholder="YYYY-MM-DD" />
+                    <label className="field-label">출판일</label>
+                    <Input value={bookInfo.published_at || ""} onChange={(e) => setBookInfo({ ...bookInfo, published_at: e.target.value })} className="h-10" placeholder="YYYY-MM-DD" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground">카테고리</label>
-                    <Input value={bookInfo.category || ""} onChange={(e) => setBookInfo({ ...bookInfo, category: e.target.value })} className="h-8 text-sm text-xs" />
+                    <label className="field-label">카테고리</label>
+                    <Input value={bookInfo.category || ""} onChange={(e) => setBookInfo({ ...bookInfo, category: e.target.value })} className="h-10 text-sm" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground">정가</label>
-                    <Input type="number" value={bookInfo.price || 0} onChange={(e) => setBookInfo({ ...bookInfo, price: Number(e.target.value) })} className="h-8 text-sm" />
+                    <label className="field-label">정가</label>
+                    <Input type="number" value={bookInfo.price || 0} onChange={(e) => setBookInfo({ ...bookInfo, price: Number(e.target.value) })} className="h-10" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground">판매가</label>
-                    <Input type="number" value={bookInfo.sale_price || 0} onChange={(e) => setBookInfo({ ...bookInfo, sale_price: Number(e.target.value) })} className="h-8 text-sm" />
+                    <label className="field-label">판매가</label>
+                    <Input type="number" value={bookInfo.sale_price || 0} onChange={(e) => setBookInfo({ ...bookInfo, sale_price: Number(e.target.value) })} className="h-10" />
                   </div>
-                  <div className="col-span-2">
-                    <label className="text-xs font-medium text-muted-foreground">소개</label>
+                  <div className="col-span-2 xl:col-span-4">
+                    <label className="field-label">소개</label>
                     <textarea
                       value={bookInfo.description}
                       onChange={(e) => setBookInfo({ ...bookInfo, description: e.target.value })}
-                      className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm min-h-[60px] resize-y"
+                      className="min-h-[60px] w-full resize-y rounded-lg border border-input bg-card px-3 py-2 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-brand"
                       rows={2}
                     />
                   </div>
                   {arEnabled && (
-                    <div className="col-span-2">
-                      <ArFieldsEditor value={arValues} onChange={setArValues} title={bookInfo.title} inputClassName="h-8 text-sm" />
+                    <div className="col-span-2 xl:col-span-4">
+                      <ArFieldsEditor value={arValues} onChange={setArValues} title={bookInfo.title} inputClassName="h-10" />
                     </div>
                   )}
-                  <div className="col-span-2">
-                    <hr className="my-1" />
+                  <div className="col-span-2 xl:col-span-4">
+                    <hr className="rule my-1" />
                   </div>
                   {manualEntryMode && (
                     <div>
-                      <label className="text-xs font-semibold text-blue-600">자체 바코드</label>
+                      <label className="field-label">자체 바코드</label>
                       <Input
                         placeholder="예: 20 → BV000020"
                         value={customBarcode}
                         onChange={(e) => setCustomBarcode(e.target.value)}
                         onBlur={() => { const n = normalizeSelfBarcode(customBarcode); if (n) setCustomBarcode(n); }}
                         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const n = normalizeSelfBarcode(customBarcode); if (n) setCustomBarcode(n); } }}
-                        className="h-8 text-sm"
+                        className="h-10"
                       />
                       {customBarcode.trim() && (
                         <p className="text-[11px] mt-0.5 flex items-center gap-1">
                           <span className="text-muted-foreground">→ <b className="font-mono text-foreground">{normalizeSelfBarcode(customBarcode)}</b></span>
                           {barcodeCheck === "checking" && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
-                          {barcodeCheck === "available" && <span className="text-green-600">✓ 사용가능</span>}
-                          {barcodeCheck === "taken" && <span className="text-destructive">✗ 사용중</span>}
+                          {barcodeCheck === "available" && <span className="font-semibold text-ink-ok">✓ 사용가능</span>}
+                          {barcodeCheck === "taken" && <span className="font-semibold text-ink-danger">✗ 사용중</span>}
                         </p>
                       )}
                     </div>
                   )}
                   {duplicateDetected && (
                     <div>
-                      <label className="text-xs font-semibold text-amber-600">자체 바코드</label>
+                      <label className="field-label">자체 바코드</label>
                       <Input
                         placeholder="예: 20 → BV000020"
                         value={customBarcode}
                         onChange={(e) => setCustomBarcode(e.target.value)}
                         onBlur={() => { const n = normalizeSelfBarcode(customBarcode); if (n) setCustomBarcode(n); }}
                         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const n = normalizeSelfBarcode(customBarcode); if (n) setCustomBarcode(n); } }}
-                        className="h-8 text-sm"
+                        className="h-10"
                       />
                       {customBarcode.trim() && (
                         <p className="text-[11px] mt-0.5 flex items-center gap-1">
                           <span className="text-muted-foreground">→ <b className="font-mono text-foreground">{normalizeSelfBarcode(customBarcode)}</b></span>
                           {barcodeCheck === "checking" && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
-                          {barcodeCheck === "available" && <span className="text-green-600">✓ 사용가능</span>}
-                          {barcodeCheck === "taken" && <span className="text-destructive">✗ 사용중</span>}
+                          {barcodeCheck === "available" && <span className="font-semibold text-ink-ok">✓ 사용가능</span>}
+                          {barcodeCheck === "taken" && <span className="font-semibold text-ink-danger">✗ 사용중</span>}
                         </p>
                       )}
                     </div>
                   )}
                   <div>
-                    <label className="text-xs font-semibold text-primary">상세 위치</label>
-                    <Input placeholder="예: A-3" value={locationDetail} onChange={(e) => setLocationDetail(e.target.value)} className="h-8 text-sm" />
+                    <label className="field-label">상세 위치</label>
+                    <Input placeholder="예: A-3" value={locationDetail} onChange={(e) => setLocationDetail(e.target.value)} className="h-10" />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold">대여 기간</label>
+                    <label className="field-label">대여 기간</label>
                     <div className="flex items-center gap-1">
-                      <Input type="number" min={1} max={90} placeholder="기본값" value={rentalDays} onChange={(e) => setRentalDays(e.target.value)} className="h-8 text-sm w-20" />
+                      <Input type="number" min={1} max={90} placeholder="기본값" value={rentalDays} onChange={(e) => setRentalDays(e.target.value)} className="h-10 w-24" />
                       <span className="text-xs text-muted-foreground">일</span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="flex gap-2 justify-end">
-                <Button size="sm" variant="ghost" onClick={resetRegistration}>취소</Button>
-                <Button size="sm" onClick={handleRegister} disabled={isRegistering || !bookInfo?.title.trim()}>
-                  {isRegistering ? <Loader2 className="size-4 mr-1 animate-spin" /> : <BookPlus className="size-4 mr-1" />}
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={resetRegistration}>취소</Button>
+                <Button onClick={handleRegister} disabled={isRegistering || !bookInfo?.title.trim()}>
+                  {isRegistering ? <Loader2 className="size-4 animate-spin" /> : <BookPlus className="size-4" />}
                   {duplicateDetected ? "복본 등록" : manualEntryMode ? "수동 등록" : "등록"}
                 </Button>
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {/* ===== Book list ===== */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between gap-2">
-            <CardTitle className="text-base">도서 목록</CardTitle>
-            <div className="w-48 md:w-64">
-              <Input
-                placeholder="제목 또는 저자 검색..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-8 text-sm"
-              />
-            </div>
+      <section>
+        <div className="mb-3 flex items-end justify-between gap-3 border-b border-line pb-2">
+          <h2 className="text-lg font-extrabold tracking-[-0.035em]">도서 목록</h2>
+          <div className="relative w-52 md:w-80">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="제목 또는 저자 검색..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-10 pl-10"
+            />
           </div>
-        </CardHeader>
-        <CardContent>
+        </div>
+        <div>
           {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="size-6 animate-spin" />
+            <div className="flex justify-center py-10">
+              <Loader2 className="size-5 animate-spin text-muted-foreground" />
             </div>
           ) : filtered.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground text-sm">
-              {searchQuery ? "검색 결과가 없습니다." : "등록된 도서가 없습니다."}
+            <div className="empty">
+              <BookPlus className="size-8" strokeWidth={1.5} />
+              <p className="font-semibold text-foreground">
+                {searchQuery ? "검색 결과가 없습니다." : "등록된 도서가 없습니다."}
+              </p>
             </div>
           ) : (
             <>
               {/* Desktop table */}
-              <div className="hidden md:block border rounded-lg overflow-hidden">
+              <div className="sheet hidden overflow-hidden md:block">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b bg-muted/50">
-                      <th className="text-left p-3 font-medium w-12"></th>
-                      <th className="text-left p-3 font-medium">제목</th>
-                      <th className="text-left p-3 font-medium w-32">저자</th>
-                      <th className="text-left p-3 font-medium w-32">바코드</th>
-                      <th className="text-left p-3 font-medium w-20">위치</th>
-                      <th className="text-left p-3 font-medium w-20">상태</th>
-                      <th className="text-left p-3 font-medium w-20">액션</th>
+                    <tr className="border-b border-line">
+                      <th className="p-3 text-left text-[0.8125rem] font-bold w-[3.75rem]"></th>
+                      <th className="p-3 text-left text-[0.8125rem] font-bold">제목</th>
+                      <th className="p-3 text-left text-[0.8125rem] font-bold w-32">저자</th>
+                      <th className="p-3 text-left text-[0.8125rem] font-bold w-32">바코드</th>
+                      <th className="p-3 text-left text-[0.8125rem] font-bold w-20">위치</th>
+                      <th className="p-3 text-left text-[0.8125rem] font-bold w-20">상태</th>
+                      <th className="p-3 text-left text-[0.8125rem] font-bold w-20">액션</th>
                     </tr>
                   </thead>
                   <tbody>
                     {paginated.map((book) => (
                       <tr
                         key={book.id}
-                        className="border-b last:border-0 hover:bg-muted/30 cursor-pointer"
+                        className="cursor-pointer border-b border-hairline last:border-0 hover:bg-secondary"
                         onClick={() => openEdit(book)}
                       >
                         <td className="p-3">
                           {book.cover_image ? (
-                            <img src={book.cover_image} alt="" className="w-8 h-10 object-cover rounded" />
+                            <img src={book.cover_image} alt="" className="h-12 w-9 max-w-none rounded-[5px] border border-line bg-secondary object-cover" />
                           ) : (
-                            <div className="w-8 h-10 bg-muted rounded" />
+                            <div className="h-12 w-9 max-w-none rounded-[5px] border border-line bg-panel" />
                           )}
                         </td>
-                        <td className="p-3 font-medium truncate max-w-[200px]">{book.title}</td>
+                        <td className="max-w-[280px] truncate p-3 font-semibold">{book.title}</td>
                         <td className="p-3 text-muted-foreground truncate">{book.author}</td>
                         <td className="p-3 text-muted-foreground font-mono text-xs">{book.barcode}</td>
                         <td className="p-3">
-                          <Badge variant="outline" className="text-xs">{book.location_detail}</Badge>
+                          {book.location_detail ? <Badge variant="secondary">{book.location_detail}</Badge> : <span className="text-muted-foreground">-</span>}
                         </td>
                         <td className="p-3">
-                          <Badge variant={book.is_available ? "default" : "secondary"} className="text-xs">
+                          <Badge variant={book.is_available ? "success" : "info"}>
                             {book.is_available ? "비치" : "대출중"}
                           </Badge>
                         </td>
                         <td className="p-3">
                           <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
-                            <Button variant="ghost" size="icon" className="size-7" onClick={() => openEdit(book)}>
-                              <Pencil className="size-3.5" />
+                            <Button variant="ghost" size="icon" className="icon-btn size-10" onClick={() => openEdit(book)}>
+                              <Pencil className="size-4" />
                             </Button>
-                            <Button variant="ghost" size="icon" className="size-7" onClick={() => openDeleteConfirm(book)}>
-                              <Trash2 className="size-3.5 text-destructive" />
+                            <Button variant="ghost" size="icon" className="icon-btn size-10" onClick={() => openDeleteConfirm(book)}>
+                              <Trash2 className="size-4 text-ink-danger" />
                             </Button>
                           </div>
                         </td>
@@ -1354,34 +1351,34 @@ export default function ShelfBooksPage() {
               </div>
 
               {/* Mobile card list */}
-              <div className="md:hidden space-y-2">
+              <div className="sheet overflow-hidden md:hidden">
                 {paginated.map((book) => (
                   <div
                     key={book.id}
-                    className="flex gap-3 p-3 rounded-lg border hover:bg-muted/30 cursor-pointer"
+                    className="flex cursor-pointer items-center gap-3 border-b border-hairline p-3 last:border-b-0 active:bg-accent"
                     onClick={() => openEdit(book)}
                   >
                     {book.cover_image ? (
-                      <img src={book.cover_image} alt="" className="w-12 h-16 object-cover rounded shrink-0" />
+                      <img src={book.cover_image} alt="" className="h-16 w-12 shrink-0 rounded-[5px] border border-line bg-secondary object-cover" />
                     ) : (
-                      <div className="w-12 h-16 bg-muted rounded shrink-0" />
+                      <div className="h-16 w-12 shrink-0 rounded-[5px] border border-line bg-panel" />
                     )}
                     <div className="flex-1 min-w-0 space-y-1">
-                      <p className="text-sm font-medium leading-tight line-clamp-2">{book.title}</p>
+                      <p className="line-clamp-2 font-semibold leading-tight">{book.title}</p>
                       <p className="text-xs text-muted-foreground truncate">{book.author}</p>
                       <div className="flex items-center gap-1.5">
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0">{book.location_detail}</Badge>
-                        <Badge variant={book.is_available ? "default" : "secondary"} className="text-[10px] px-1.5 py-0">
+                        <Badge variant="secondary">{book.location_detail}</Badge>
+                        <Badge variant={book.is_available ? "success" : "info"}>
                           {book.is_available ? "비치" : "대출중"}
                         </Badge>
                       </div>
                     </div>
-                    <div className="flex flex-col gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                      <Button variant="ghost" size="icon" className="size-7" onClick={() => openEdit(book)}>
-                        <Pencil className="size-3.5" />
+                    <div className="flex shrink-0 flex-col" onClick={(e) => e.stopPropagation()}>
+                      <Button variant="ghost" size="icon" className="icon-btn size-10" onClick={() => openEdit(book)}>
+                        <Pencil className="size-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="size-7" onClick={() => openDeleteConfirm(book)}>
-                        <Trash2 className="size-3.5 text-destructive" />
+                      <Button variant="ghost" size="icon" className="icon-btn size-10" onClick={() => openDeleteConfirm(book)}>
+                        <Trash2 className="size-4 text-ink-danger" />
                       </Button>
                     </div>
                   </div>
@@ -1390,32 +1387,18 @@ export default function ShelfBooksPage() {
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 mt-4">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage((p) => p - 1)}
-                  >
-                    <ChevronLeft className="size-4" />
-                  </Button>
-                  <span className="text-sm text-muted-foreground">
-                    {currentPage} / {totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={currentPage === totalPages}
-                    onClick={() => setCurrentPage((p) => p + 1)}
-                  >
-                    <ChevronRight className="size-4" />
-                  </Button>
-                </div>
+                <Pager
+                  page={currentPage}
+                  totalPages={totalPages}
+                  onPrev={() => setCurrentPage((p) => p - 1)}
+                  onNext={() => setCurrentPage((p) => p + 1)}
+                  className="mt-4"
+                />
               )}
             </>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {/* Edit dialog */}
       <Dialog open={!!editBook} onOpenChange={(open) => { if (!open) setEditBook(null); }}>
@@ -1426,7 +1409,7 @@ export default function ShelfBooksPage() {
           {editBook && (
             <div className="space-y-5 mt-2">
               {editError && (
-                <div className="flex items-center gap-2 text-base text-destructive bg-destructive/10 rounded-lg p-3">
+                <div className="tone-danger flex items-center gap-2 rounded-[14px] p-3 text-sm font-semibold">
                   <AlertCircle className="size-5 shrink-0" />
                   {editError}
                 </div>
@@ -1442,10 +1425,10 @@ export default function ShelfBooksPage() {
                 <div className="shrink-0 flex flex-col items-center gap-2">
                   {editCoverImage ? (
                     <div className="relative">
-                      <img src={editCoverImage} alt="" className="w-20 h-28 object-cover rounded shadow" />
+                      <img src={editCoverImage} alt="" className="h-28 w-20 rounded-md border border-line bg-secondary object-cover" />
                       <button
                         type="button"
-                        className="absolute -top-2 -right-2 bg-background border rounded-full p-1"
+                        className="icon-btn absolute -right-2 -top-2 flex size-7 items-center justify-center rounded-full border border-line bg-card"
                         onClick={() => setEditCoverImage("")}
                       >
                         <X className="size-4" />
@@ -1456,7 +1439,7 @@ export default function ShelfBooksPage() {
                       type="button"
                       onClick={() => editFileInputRef.current?.click()}
                       disabled={isEditUploading}
-                      className="w-20 h-28 rounded border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-1 hover:border-primary/50 hover:bg-primary/5 transition-colors"
+                      className="icon-btn flex h-28 w-20 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-panel-border bg-panel transition-colors hover:border-line"
                     >
                       {isEditUploading ? (
                         <Loader2 className="size-5 animate-spin text-muted-foreground" />
@@ -1475,7 +1458,7 @@ export default function ShelfBooksPage() {
                     onClick={() => editFileInputRef.current?.click()}
                     disabled={isEditUploading}
                   >
-                    {isEditUploading ? <Loader2 className="size-4 animate-spin mr-1.5" /> : <Camera className="size-4 mr-1.5" />}
+                    {isEditUploading ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
                     {editCoverImage ? "표지 변경" : "표지 업로드"}
                   </Button>
                 </div>
@@ -1484,20 +1467,20 @@ export default function ShelfBooksPage() {
                   <p>서재: {shelfName}</p>
                 </div>
               </div>
-              <div className="space-y-2">
-                <label className="text-base font-medium">제목</label>
+              <div>
+                <label className="field-label">제목</label>
                 <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="h-12 text-base" />
               </div>
-              <div className="space-y-2">
-                <label className="text-base font-medium">저자</label>
+              <div>
+                <label className="field-label">저자</label>
                 <Input value={editAuthor} onChange={(e) => setEditAuthor(e.target.value)} className="h-12 text-base" />
               </div>
-              <div className="space-y-2">
-                <label className="text-base font-medium">상세 위치</label>
+              <div>
+                <label className="field-label">상세 위치</label>
                 <Input value={editLocation} onChange={(e) => setEditLocation(e.target.value)} className="h-12 text-base" />
               </div>
               <Button className="w-full h-14 text-lg" onClick={handleEditSave} disabled={isSaving || !editTitle.trim()}>
-                {isSaving ? <Loader2 className="size-5 mr-2 animate-spin" /> : <CheckCircle2 className="size-5 mr-2" />}
+                {isSaving ? <Loader2 className="size-5 animate-spin" /> : <CheckCircle2 className="size-5" />}
                 저장
               </Button>
               <Button
@@ -1505,7 +1488,7 @@ export default function ShelfBooksPage() {
                 className="w-full h-14 text-lg"
                 onClick={() => { openDeleteConfirm(editBook); setEditBook(null); }}
               >
-                <Trash2 className="size-5 mr-2" />
+                <Trash2 className="size-5" />
                 삭제
               </Button>
             </div>
@@ -1523,20 +1506,20 @@ export default function ShelfBooksPage() {
             <div className="space-y-5 mt-2">
               {isCheckingDelete ? (
                 <div className="flex items-center justify-center py-6">
-                  <Loader2 className="size-6 animate-spin" />
+                  <Loader2 className="size-5 animate-spin text-muted-foreground" />
                 </div>
               ) : deleteRentalInfo?.active ? (
                 <>
-                  <div className="flex items-start gap-2 rounded-lg border border-destructive/50 bg-destructive/10 p-4">
-                    <AlertCircle className="size-5 text-destructive shrink-0 mt-0.5" />
+                  <div className="tone-danger flex items-start gap-2 rounded-[14px] p-4">
+                    <AlertCircle className="mt-0.5 size-5 shrink-0" />
                     {lostDeleteAllowed ? (
-                      <p className="text-base text-destructive">
+                      <p className="text-base">
                         &quot;{deleteTarget.title}&quot;은(는) 지금 대출 중이에요.
                         <br />
                         잃어버린 책이면 반납하지 않고 분실로 처리해 삭제할 수 있어요.
                       </p>
                     ) : (
-                      <p className="text-base text-destructive">
+                      <p className="text-base">
                         현재 대출 중인 도서는 삭제할 수 없습니다.
                       </p>
                     )}
@@ -1545,7 +1528,7 @@ export default function ShelfBooksPage() {
                     <div className="flex gap-3">
                       <Button variant="outline" className="flex-1 h-14 text-lg" onClick={() => { setDeleteTarget(null); setDeleteRentalInfo(null); }}>취소</Button>
                       <Button variant="destructive" className="flex-1 h-14 text-lg" onClick={() => handleDelete(true)} disabled={isDeleting}>
-                        {isDeleting ? <Loader2 className="size-5 mr-2 animate-spin" /> : <Trash2 className="size-5 mr-2" />}
+                        {isDeleting ? <Loader2 className="size-5 animate-spin" /> : <Trash2 className="size-5" />}
                         분실 처리 후 삭제
                       </Button>
                     </div>
@@ -1559,9 +1542,9 @@ export default function ShelfBooksPage() {
                     &quot;{deleteTarget.title}&quot;을(를) 정말 삭제하시겠습니까?
                   </p>
                   {deleteRentalInfo && deleteRentalInfo.total > 0 && (
-                    <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950 p-4">
-                      <AlertTriangle className="size-5 text-amber-600 shrink-0 mt-0.5" />
-                      <p className="text-base text-amber-700 dark:text-amber-300">
+                    <div className="tone-warn flex items-start gap-2 rounded-[14px] p-4">
+                      <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+                      <p className="text-base">
                         이 도서는 총 {deleteRentalInfo.total}건의 대여 기록이 있습니다.
                       </p>
                     </div>
@@ -1569,7 +1552,7 @@ export default function ShelfBooksPage() {
                   <div className="flex gap-3">
                     <Button variant="outline" className="flex-1 h-14 text-lg" onClick={() => { setDeleteTarget(null); setDeleteRentalInfo(null); }}>취소</Button>
                     <Button variant="destructive" className="flex-1 h-14 text-lg" onClick={() => handleDelete()} disabled={isDeleting}>
-                      {isDeleting ? <Loader2 className="size-5 mr-2 animate-spin" /> : <Trash2 className="size-5 mr-2" />}
+                      {isDeleting ? <Loader2 className="size-5 animate-spin" /> : <Trash2 className="size-5" />}
                       삭제
                     </Button>
                   </div>
@@ -1600,7 +1583,7 @@ export default function ShelfBooksPage() {
               </Button>
             </div>
             {titleSearchError && (
-              <p className="text-sm text-destructive">{titleSearchError}</p>
+              <p className="text-sm text-ink-danger">{titleSearchError}</p>
             )}
             <div className="max-h-[50vh] overflow-y-auto space-y-2">
               {titleResults.map((book, i) => (
@@ -1608,13 +1591,13 @@ export default function ShelfBooksPage() {
                   key={`${book.isbn}-${i}`}
                   type="button"
                   onClick={() => selectSearchResult(book)}
-                  className="flex gap-3 w-full text-left rounded-lg border p-2 hover:bg-muted/50 active:bg-muted transition-colors"
+                  className="icon-btn flex w-full gap-3 rounded-[14px] border border-line bg-card p-2 text-left transition-colors hover:bg-secondary active:bg-accent"
                 >
                   {book.cover_image ? (
-                    <img src={book.cover_image} alt="" className="w-12 h-16 object-cover rounded shrink-0 bg-muted" />
+                    <img src={book.cover_image} alt="" className="h-16 w-12 shrink-0 rounded-[5px] border border-line bg-secondary object-cover" />
                   ) : (
-                    <div className="w-12 h-16 rounded shrink-0 bg-muted flex items-center justify-center">
-                      <BookPlus className="size-4 text-muted-foreground/40" />
+                    <div className="flex h-16 w-12 shrink-0 items-center justify-center rounded-[5px] border border-line bg-panel">
+                      <BookPlus className="size-4 text-muted-foreground" />
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
@@ -1639,22 +1622,22 @@ export default function ShelfBooksPage() {
             <DialogTitle className="text-xl">도서를 등록할까요?</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="rounded-lg border bg-muted/30 divide-y">
+            <div className="panel divide-y divide-panel-border">
               <div className="flex justify-between items-center px-4 py-3">
                 <span className="text-sm text-muted-foreground">담당 사서</span>
-                <span className="text-base font-semibold">{adminName || "-"}</span>
+                <span className="text-base font-bold">{adminName || "-"}</span>
               </div>
               <div className="flex justify-between items-center px-4 py-3 gap-3">
                 <span className="text-sm text-muted-foreground shrink-0">도서명</span>
-                <span className="text-base font-semibold text-right line-clamp-2">{bookInfo?.title}</span>
+                <span className="text-base font-bold text-right line-clamp-2">{bookInfo?.title}</span>
               </div>
               <div className="flex justify-between items-center px-4 py-3">
                 <span className="text-sm text-muted-foreground">자체 바코드</span>
-                <span className="text-base font-semibold font-mono">{confirmBarcode}</span>
+                <span className="text-base font-bold font-mono">{confirmBarcode}</span>
               </div>
               <div className="flex justify-between items-center px-4 py-3">
                 <span className="text-sm text-muted-foreground">서재 위치</span>
-                <span className="text-base font-semibold">{shelfName}</span>
+                <span className="text-base font-bold">{shelfName}</span>
               </div>
             </div>
             <div className="flex gap-3">
@@ -1662,7 +1645,7 @@ export default function ShelfBooksPage() {
                 취소
               </Button>
               <Button className="flex-1 h-12 font-semibold" onClick={doRegister} disabled={isRegistering}>
-                {isRegistering ? <Loader2 className="size-4 mr-1 animate-spin" /> : null}
+                {isRegistering ? <Loader2 className="size-4 animate-spin" /> : null}
                 등록하기
               </Button>
             </div>

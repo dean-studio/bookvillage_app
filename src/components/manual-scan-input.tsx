@@ -16,7 +16,7 @@ export function ManualScanInput({ onSubmit, placeholder }: { onSubmit: (value: s
   }
 
   return (
-    <div className="w-full max-w-md flex gap-2 rounded-xl border border-dashed border-amber-400 bg-amber-50 p-2 dark:bg-amber-950/30">
+    <div className="w-full max-w-md flex gap-2 rounded-[14px] border border-dashed border-line bg-pastel-yellow/60 p-2">
       <Input
         value={value}
         onChange={(e) => setValue(e.target.value)}
@@ -24,7 +24,7 @@ export function ManualScanInput({ onSubmit, placeholder }: { onSubmit: (value: s
           if (e.key === "Enter" && !e.nativeEvent.isComposing) submit();
         }}
         placeholder={placeholder}
-        className="h-12 text-lg font-mono bg-background"
+        className="h-12 text-lg font-mono bg-card"
       />
       <Button className="h-12" onClick={submit} disabled={!value.trim()}>
         입력

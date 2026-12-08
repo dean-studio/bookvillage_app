@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileSpreadsheet, Download, Upload, Loader2, CheckCircle2, XCircle, AlertCircle, AlertTriangle, MinusCircle, Eye, ClipboardPaste } from "lucide-react";
 import {
   importBooks,
@@ -360,25 +359,78 @@ function ImportPanel({ kind }: { kind: ImportKind }) {
   const failCount = (results?.length ?? 0) - okCount - skippedCount - uncertainCount;
   const shownResults = useMemo(() => (results ? (failedOnly ? results.filter((r) => !r.ok) : results) : []), [results, failedOnly]);
 
+  const checkCls = "size-5 shrink-0 accent-black";
+  const thCls = "!px-3 !py-2 text-left text-[0.8125rem] font-bold";
+  const stepNo = (n: number) => (
+    <span className="num flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-lg text-black">{n}</span>
+  );
+
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-            {IMPORT_KIND_LABELS[kind]}
-            <Button
-              size="sm"
-              variant="outline"
-              className="ml-auto"
-              onClick={() => downloadText(`양식_${IMPORT_KIND_LABELS[kind]}.csv`, buildTemplateCsv(kind))}
-            >
-              <Download className="size-4 mr-1" />
-              양식 내려받기 (CSV)
-            </Button>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+    <div className="space-y-8">
+      {/* 1. 표 넣기 */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line pb-3">
+          {stepNo(1)}
+          <h2 className="text-lg font-extrabold tracking-[-0.035em]">{IMPORT_KIND_LABELS[kind]}</h2>
+          <Button
+            size="sm"
+            variant="outline"
+            className="ml-auto"
+            onClick={() => downloadText(`양식_${IMPORT_KIND_LABELS[kind]}.csv`, buildTemplateCsv(kind))}
+          >
+            <Download className="size-4" />
+            양식 내려받기 (CSV)
+          </Button>
+        </div>
+
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="min-w-0 space-y-3">
+            <p className="field-label mb-0">엑셀 표 붙여 넣기 (머리글 줄까지 복사)</p>
+            <textarea
+              className="min-h-36 w-full rounded-lg border border-input bg-card px-3 py-2 font-mono text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-brand"
+              placeholder={colDefs.map((c) => c.label).join("\t")}
+              value={pasted}
+              onChange={(e) => setPasted(e.target.value)}
+              disabled={running}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                onClick={() => {
+                  setFileName("");
+                  buildPreview(pasted);
+                }}
+                disabled={!pasted.trim() || running || previewing}
+              >
+                {previewing ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />}
+                미리보기
+              </Button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv,text/plain"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleFile(f);
+                  if (fileRef.current) fileRef.current.value = "";
+                }}
+              />
+              <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={running}>
+                <Upload className="size-4" />
+                CSV 파일 고르기
+              </Button>
+              {fileName && <span className="text-sm text-muted-foreground">{fileName}</span>}
+            </div>
+
+            {parseError && (
+              <p className="tone-danger flex items-start gap-2 rounded-[14px] p-3 text-sm font-semibold">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                {parseError}
+              </p>
+            )}
+          </div>
+
+          <ul className="panel list-disc space-y-1.5 p-4 pl-8 text-sm text-muted-foreground">
             {KIND_HELP[kind].map((t) => (
               <li key={t}>{t}</li>
             ))}
@@ -387,126 +439,79 @@ function ImportPanel({ kind }: { kind: ImportKind }) {
             </li>
             <li>예: {exampleLine(kind)}</li>
           </ul>
+        </div>
+      </section>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv,text/plain"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) handleFile(f);
-                if (fileRef.current) fileRef.current.value = "";
-              }}
-            />
-            <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={running}>
-              <Upload className="size-4 mr-1" />
-              CSV 파일 고르기
-            </Button>
-            {fileName && <span className="text-sm text-muted-foreground">{fileName}</span>}
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-sm font-medium">엑셀 표 붙여 넣기 (머리글 줄까지 복사)</p>
-            <textarea
-              className="w-full min-h-28 rounded-md border bg-transparent px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              placeholder={colDefs.map((c) => c.label).join("\t")}
-              value={pasted}
-              onChange={(e) => setPasted(e.target.value)}
-              disabled={running}
-            />
-            <Button
-              variant="outline"
-              onClick={() => {
-                setFileName("");
-                buildPreview(pasted);
-              }}
-              disabled={!pasted.trim() || running || previewing}
-            >
-              {previewing ? <Loader2 className="size-4 mr-1 animate-spin" /> : <Eye className="size-4 mr-1" />}
-              미리보기
-            </Button>
-          </div>
-
-          {parseError && (
-            <p className="flex items-start gap-1.5 text-sm text-destructive">
-              <AlertCircle className="size-4 mt-0.5 shrink-0" />
-              {parseError}
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
+      {/* 2. 미리보기 → 등록 */}
       {preview.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-              미리보기
-              <Badge variant="secondary">{preview.length}줄</Badge>
-              {errorCount > 0 && <Badge variant="destructive">오류 {errorCount}줄</Badge>}
-              {skippedExisting > 0 && <Badge variant="outline">이미 있는 책 {skippedExisting}줄</Badge>}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {ignoredHeaders.length > 0 && (
-              <p className="text-sm text-muted-foreground">모르는 칸은 무시합니다: {ignoredHeaders.join(", ")}</p>
-            )}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3 border-b border-line pb-3">
+            {stepNo(2)}
+            <h2 className="text-lg font-extrabold tracking-[-0.035em]">미리보기</h2>
+            <Badge variant="secondary">{preview.length}줄</Badge>
+            {errorCount > 0 && <Badge variant="destructive">오류 {errorCount}줄</Badge>}
+            {skippedExisting > 0 && <Badge variant="muted">이미 있는 책 {skippedExisting}줄</Badge>}
+          </div>
 
-            <div className="max-h-[28rem] overflow-auto rounded-md border">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-muted">
-                  <tr>
-                    <th className="px-2 py-1.5 text-left font-medium">줄</th>
-                    <th className="px-2 py-1.5 text-left font-medium">확인</th>
+          {ignoredHeaders.length > 0 && (
+            <p className="text-sm text-muted-foreground">모르는 칸은 무시합니다: {ignoredHeaders.join(", ")}</p>
+          )}
+
+          <div className="sheet max-h-[28rem] overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 bg-secondary">
+                <tr>
+                  <th className={thCls}>줄</th>
+                  <th className={thCls}>확인</th>
+                  {shownCols.map((c) => (
+                    <th key={c.key} className={cn(thCls, "whitespace-nowrap")}>
+                      {c.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {preview.map((r) => (
+                  <tr key={r.line} className={cn("border-b border-hairline last:border-b-0", r.error && "bg-pastel-pink/25")}>
+                    <td className="!px-3 !py-1.5 text-muted-foreground tabular-nums">{r.line}</td>
+                    <td className="min-w-40 !px-3 !py-1.5 font-semibold">
+                      {r.error ? (
+                        <span className="text-ink-danger">{r.error}</span>
+                      ) : r.note ? (
+                        <span className="text-ink-warn">{r.note}</span>
+                      ) : (
+                        <span className="text-ink-ok">OK</span>
+                      )}
+                    </td>
                     {shownCols.map((c) => (
-                      <th key={c.key} className="px-2 py-1.5 text-left font-medium whitespace-nowrap">
-                        {c.label}
-                      </th>
+                      <td key={c.key} className="max-w-56 truncate !px-3 !py-1.5" title={r.values[c.key]}>
+                        {r.values[c.key]}
+                      </td>
                     ))}
                   </tr>
-                </thead>
-                <tbody>
-                  {preview.map((r) => (
-                    <tr key={r.line} className={cn("border-t", r.error && "bg-destructive/5")}>
-                      <td className="px-2 py-1 text-muted-foreground">{r.line}</td>
-                      <td className="px-2 py-1 min-w-40">
-                        {r.error ? (
-                          <span className="text-destructive">{r.error}</span>
-                        ) : r.note ? (
-                          <span className="text-amber-600">{r.note}</span>
-                        ) : (
-                          <span className="text-green-600">OK</span>
-                        )}
-                      </td>
-                      {shownCols.map((c) => (
-                        <td key={c.key} className="px-2 py-1 max-w-56 truncate" title={r.values[c.key]}>
-                          {r.values[c.key]}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-            {/* 옵션 */}
-            <div className="space-y-2">
+          {/* 옵션 */}
+          {(kind === "books" || kind === "students") && (
+            <div className="panel space-y-1 p-4">
               {kind === "books" && (
                 <>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" className="size-4" checked={lookup} onChange={(e) => setLookup(e.target.checked)} />
+                  <label className="flex min-h-11 items-center gap-3 text-sm">
+                    <input type="checkbox" className={checkCls} checked={lookup} onChange={(e) => setLookup(e.target.checked)} />
                     ISBN으로 책 정보 찾아 빈 칸 채우기 (느려질 수 있음)
                   </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" className="size-4" checked={skipExisting} onChange={(e) => setSkipExisting(e.target.checked)} />
+                  <label className="flex min-h-11 items-center gap-3 text-sm">
+                    <input type="checkbox" className={checkCls} checked={skipExisting} onChange={(e) => setSkipExisting(e.target.checked)} />
                     이미 있는 책(같은 ISBN)은 건너뛰기 — 등록 직전에 다시 확인. 끄면 복본으로 한 권 더 등록
                   </label>
                   {missingShelves.length > 0 && (
-                    <label className="flex items-start gap-2 text-sm">
+                    <label className="flex min-h-11 items-center gap-3 text-sm">
                       <input
                         type="checkbox"
-                        className="size-4 mt-0.5"
+                        className={checkCls}
                         checked={createMissingShelves}
                         onChange={(e) => setCreateMissingShelves(e.target.checked)}
                       />
@@ -515,10 +520,10 @@ function ImportPanel({ kind }: { kind: ImportKind }) {
                       </span>
                     </label>
                   )}
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <span>기본 책장 (책장 칸이 빈 줄)</span>
+                  <div className="flex flex-wrap items-center gap-3 pt-2 text-sm">
+                    <span className="font-semibold">기본 책장 (책장 칸이 빈 줄)</span>
                     <select
-                      className="h-9 rounded-md border bg-background px-2"
+                      className="h-10 rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-brand"
                       value={defaultShelf}
                       onChange={(e) => setDefaultShelf(e.target.value)}
                     >
@@ -533,112 +538,118 @@ function ImportPanel({ kind }: { kind: ImportKind }) {
                 </>
               )}
               {kind === "students" && (
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" className="size-4" checked={skipDuplicates} onChange={(e) => setSkipDuplicates(e.target.checked)} />
+                <label className="flex min-h-11 items-center gap-3 text-sm">
+                  <input type="checkbox" className={checkCls} checked={skipDuplicates} onChange={(e) => setSkipDuplicates(e.target.checked)} />
                   같은 반에 같은 이름의 학생이 이미 있으면 건너뛰기
                 </label>
               )}
             </div>
+          )}
 
-            {runError && (
-              <p className="flex items-center gap-1.5 text-sm text-destructive">
-                <AlertCircle className="size-4" />
-                {runError}
-              </p>
-            )}
+          {runError && (
+            <p className="tone-danger flex items-start gap-2 rounded-[14px] p-3 text-sm font-semibold">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+              {runError}
+            </p>
+          )}
 
-            <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={run} disabled={running || sendable.length === 0 || needsRepreview}>
-                {running ? <Loader2 className="size-4 mr-1 animate-spin" /> : <FileSpreadsheet className="size-4 mr-1" />}
-                {kind === "ar" ? "AR 정보 넣기" : "등록 시작"} ({sendable.length}줄)
-              </Button>
-              {running && (
-                <span className="text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="lg" onClick={run} disabled={running || sendable.length === 0 || needsRepreview}>
+              {running ? <Loader2 className="size-4 animate-spin" /> : <FileSpreadsheet className="size-4" />}
+              {kind === "ar" ? "AR 정보 넣기" : "등록 시작"} ({sendable.length}줄)
+            </Button>
+            {running && (
+              <div className="min-w-48 flex-1 space-y-1">
+                <span className="text-sm font-semibold">
                   {progress.done} / {progress.total} 처리 중… 창을 닫지 마세요.
                 </span>
-              )}
-              {!running && needsRepreview && (
-                <span className="text-sm text-muted-foreground">
-                  다시 등록하려면 위에서 미리보기를 다시 만들어 주세요 (이미 등록된 줄을 다시 확인합니다).
-                </span>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+                <div className="h-3 max-w-md overflow-hidden rounded-full border border-line bg-card">
+                  <div
+                    className="h-full bg-brand transition-[width]"
+                    style={{ width: `${progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0}%` }}
+                  />
+                </div>
+              </div>
+            )}
+            {!running && needsRepreview && (
+              <span className="text-sm text-muted-foreground">
+                다시 등록하려면 위에서 미리보기를 다시 만들어 주세요 (이미 등록된 줄을 다시 확인합니다).
+              </span>
+            )}
+          </div>
+        </section>
       )}
 
+      {/* 3. 결과 */}
       {results && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-              결과
-              <Badge className="bg-green-600 hover:bg-green-600">성공 {okCount}</Badge>
-              {skippedCount > 0 && <Badge variant="outline">건너뜀 {skippedCount}</Badge>}
-              {uncertainCount > 0 && <Badge className="bg-amber-500 hover:bg-amber-500">확인 필요 {uncertainCount}</Badge>}
-              {failCount > 0 && <Badge variant="destructive">실패 {failCount}</Badge>}
-              <div className="ml-auto flex items-center gap-3">
-                <label className="flex items-center gap-1.5 text-sm font-normal">
-                  <input type="checkbox" className="size-4" checked={failedOnly} onChange={(e) => setFailedOnly(e.target.checked)} />
-                  실패만 보기
-                </label>
-                {failCount + uncertainCount > 0 && !running && (
-                  <Button size="sm" variant="outline" onClick={downloadFailed}>
-                    <Download className="size-4 mr-1" />
-                    실패한 줄 CSV
-                  </Button>
-                )}
-              </div>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="max-h-[28rem] overflow-auto rounded-md border">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-muted">
-                  <tr>
-                    <th className="px-2 py-1.5 text-left font-medium w-14">줄</th>
-                    <th className="px-2 py-1.5 text-left font-medium w-16">결과</th>
-                    <th className="px-2 py-1.5 text-left font-medium">내용</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shownResults.map((r) => (
-                    <tr key={r.line} className="border-t align-top">
-                      <td className="px-2 py-1 text-muted-foreground">{r.line}</td>
-                      <td className="px-2 py-1">
-                        {r.ok ? (
-                          <CheckCircle2 className="size-4 text-green-600" />
-                        ) : r.skipped ? (
-                          <MinusCircle className="size-4 text-muted-foreground" />
-                        ) : r.uncertain ? (
-                          <AlertTriangle className="size-4 text-amber-600" />
-                        ) : (
-                          <XCircle className="size-4 text-destructive" />
-                        )}
-                      </td>
-                      <td
-                        className={cn(
-                          "px-2 py-1",
-                          !r.ok && (r.skipped ? "text-muted-foreground" : r.uncertain ? "text-amber-700" : "text-destructive")
-                        )}
-                      >
-                        {r.message}
-                        {r.candidates && r.candidates.length > 0 && (
-                          <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">
-                            {r.candidates.map((c) => (
-                              <li key={c.barcode}>
-                                {c.title} · {c.author || "저자 없음"} · <span className="font-mono">{c.barcode}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3 border-b border-line pb-3">
+            {stepNo(3)}
+            <h2 className="text-lg font-extrabold tracking-[-0.035em]">결과</h2>
+            <Badge variant="success">성공 {okCount}</Badge>
+            {skippedCount > 0 && <Badge variant="muted">건너뜀 {skippedCount}</Badge>}
+            {uncertainCount > 0 && <Badge variant="warning">확인 필요 {uncertainCount}</Badge>}
+            {failCount > 0 && <Badge variant="destructive">실패 {failCount}</Badge>}
+            <div className="ml-auto flex flex-wrap items-center gap-3">
+              <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" className={checkCls} checked={failedOnly} onChange={(e) => setFailedOnly(e.target.checked)} />
+                실패만 보기
+              </label>
+              {failCount + uncertainCount > 0 && !running && (
+                <Button size="sm" variant="outline" onClick={downloadFailed}>
+                  <Download className="size-4" />
+                  실패한 줄 CSV
+                </Button>
+              )}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+          <div className="sheet max-h-[28rem] overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 bg-secondary">
+                <tr>
+                  <th className={cn(thCls, "w-14")}>줄</th>
+                  <th className={cn(thCls, "w-16")}>결과</th>
+                  <th className={thCls}>내용</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shownResults.map((r) => (
+                  <tr key={r.line} className={cn("border-b border-hairline align-top last:border-b-0", !r.ok && !r.skipped && !r.uncertain && "bg-pastel-pink/25", r.uncertain && "bg-pastel-yellow/35")}>
+                    <td className="!px-3 !py-1.5 text-muted-foreground tabular-nums">{r.line}</td>
+                    <td className="!px-3 !py-1.5">
+                      {r.ok ? (
+                        <CheckCircle2 className="size-4 text-ink-ok" />
+                      ) : r.skipped ? (
+                        <MinusCircle className="size-4 text-muted-foreground" />
+                      ) : r.uncertain ? (
+                        <AlertTriangle className="size-4 text-ink-warn" />
+                      ) : (
+                        <XCircle className="size-4 text-ink-danger" />
+                      )}
+                    </td>
+                    <td
+                      className={cn(
+                        "!px-3 !py-1.5",
+                        !r.ok && (r.skipped ? "text-muted-foreground" : r.uncertain ? "text-ink-warn" : "text-ink-danger")
+                      )}
+                    >
+                      {r.message}
+                      {r.candidates && r.candidates.length > 0 && (
+                        <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">
+                          {r.candidates.map((c) => (
+                            <li key={c.barcode}>
+                              {c.title} · {c.author || "저자 없음"} · <span className="font-mono">{c.barcode}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
     </div>
   );
@@ -647,36 +658,50 @@ function ImportPanel({ kind }: { kind: ImportKind }) {
 function ImportView() {
   const [kind, setKind] = useState<ImportKind>("books");
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold flex items-center gap-2">
-        <FileSpreadsheet className="size-6" />
-        일괄 등록
-      </h1>
-      <div className="flex items-start gap-3 rounded-lg border-2 border-primary/40 bg-primary/5 p-4">
-        <ClipboardPaste className="size-6 shrink-0 text-primary" />
-        <div className="space-y-1 text-sm">
-          <p className="text-base font-semibold">엑셀에서 표를 복사해 붙여 넣으면 가장 쉽습니다</p>
-          <ol className="list-decimal space-y-0.5 pl-5">
-            <li>엑셀에서 머리글(첫 줄)부터 마지막 줄까지 표를 드래그해 고르고 복사(Ctrl+C)합니다.</li>
-            <li>아래 &lsquo;엑셀 표 붙여 넣기&rsquo; 칸에 붙여 넣고(Ctrl+V) &lsquo;미리보기&rsquo;를 누릅니다.</li>
-            <li>미리보기에서 오류·알림을 확인한 뒤 &lsquo;등록 시작&rsquo;을 누릅니다.</li>
-          </ol>
-          <p className="text-muted-foreground">엑셀 파일(.xlsx)은 바로 읽지 못합니다. 파일로 올리려면 CSV로 저장해 주세요.</p>
+    <div>
+      <div className="page-head">
+        <div className="flex items-center gap-3">
+          <h1 className="page-title">일괄 등록</h1>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
+
+      <div className="space-y-8">
+        <div className="panel p-4 sm:p-5">
+          <p className="flex items-center gap-2 text-lg font-extrabold tracking-[-0.035em]">
+            <ClipboardPaste className="size-5 shrink-0" />
+            엑셀에서 표를 복사해 붙여 넣으면 가장 쉽습니다
+          </p>
+          <ol className="mt-4 grid gap-4 text-sm md:grid-cols-3">
+            {[
+              <>엑셀에서 머리글(첫 줄)부터 마지막 줄까지 표를 드래그해 고르고 복사(Ctrl+C)합니다.</>,
+              <>아래 &lsquo;엑셀 표 붙여 넣기&rsquo; 칸에 붙여 넣고(Ctrl+V) &lsquo;미리보기&rsquo;를 누릅니다.</>,
+              <>미리보기에서 오류·알림을 확인한 뒤 &lsquo;등록 시작&rsquo;을 누릅니다.</>,
+            ].map((t, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <span className="num text-4xl leading-none">{i + 1}</span>
+                <span>{t}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-4 border-t border-panel-border pt-3 text-sm text-muted-foreground">
+            엑셀 파일(.xlsx)은 바로 읽지 못합니다. 파일로 올리려면 CSV로 저장해 주세요.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {KINDS.map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} className={cn("chip", kind === k && "chip-on")} onClick={() => setKind(k)}>
+              {IMPORT_KIND_LABELS[k]}
+            </button>
+          ))}
+        </div>
+        {/* 탭을 바꿔도 진행 중인 작업·결과가 사라지지 않게 셋 다 그려 두고 숨긴다 */}
         {KINDS.map((k) => (
-          <Button key={k} variant={kind === k ? "default" : "outline"} onClick={() => setKind(k)}>
-            {IMPORT_KIND_LABELS[k]}
-          </Button>
+          <div key={k} className={cn(kind !== k && "hidden")}>
+            <ImportPanel kind={k} />
+          </div>
         ))}
       </div>
-      {/* 탭을 바꿔도 진행 중인 작업·결과가 사라지지 않게 셋 다 그려 두고 숨긴다 */}
-      {KINDS.map((k) => (
-        <div key={k} className={cn(kind !== k && "hidden")}>
-          <ImportPanel kind={k} />
-        </div>
-      ))}
     </div>
   );
 }

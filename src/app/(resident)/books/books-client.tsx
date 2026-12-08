@@ -6,7 +6,6 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Search, BookOpen, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { getBooks } from "@/app/actions/books";
 import { logSearch } from "@/app/actions/recommendations";
@@ -16,6 +15,8 @@ import { AR_INTERESTS, AR_LEVEL_RANGES } from "@/lib/ar";
 import { getPublicSettings } from "@/app/actions/settings";
 import { getMyArReading } from "@/app/actions/academy";
 import { isAcademy, isFlagOn } from "@/lib/site-mode";
+import { cn } from "@/lib/utils";
+import { BookCover } from "../_parts/ui";
 
 type SortValue = "recent" | "title_asc" | "title_desc" | "ar_asc" | "ar_desc";
 
@@ -141,29 +142,36 @@ export function BooksClient() {
     }
   }, [data, debouncedSearch]);
 
+  const chipText = "shrink-0 min-h-10 text-[clamp(0.9rem,1.9vw,1.15rem)]";
+
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      {/* 헤더 */}
-      <header className="shrink-0 border-b bg-background px-[clamp(1rem,3vw,2rem)] py-[1.5vh]">
-        <h1 className="text-[clamp(1.5rem,4vw,2.5rem)] font-bold mb-[1vh]">도서 검색</h1>
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-[clamp(1.2rem,3vw,1.8rem)] text-muted-foreground" />
-          <Input
-            placeholder="도서명, 저자로 검색"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-[clamp(3rem,6vh,4.5rem)] pl-12 text-[clamp(1.1rem,2.5vw,1.6rem)]"
-          />
+      {/* 머리: 제목 + 권수 → 검색칸 + 정렬 한 줄 */}
+      <header className="shrink-0 border-b border-line bg-background px-[clamp(1rem,3vw,2rem)] py-[1.5vh]">
+        <div className="mb-[1vh] flex items-center justify-between gap-3">
+          <h1 className="text-[clamp(1.5rem,4vw,2.5rem)] font-extrabold tracking-[-0.045em]">도서 검색</h1>
+          {totalCount > 0 && (
+            <Badge variant="secondary" className="h-auto px-3 py-1 text-[clamp(0.9rem,2vw,1.3rem)]">
+              총 {totalCount}권
+            </Badge>
+          )}
         </div>
-        {/* 검색 권수(왼쪽) + 정렬 필터(오른쪽) */}
-        <div className="flex items-center justify-between mt-[1vh]">
-          <span className="text-[clamp(0.9rem,2vw,1.3rem)] text-muted-foreground">
-            {totalCount > 0 ? `총 ${totalCount}권` : " "}
-          </span>
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="absolute left-3.5 top-1/2 size-[clamp(1.2rem,3vw,1.8rem)] -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="도서명, 저자로 검색"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-[clamp(3rem,6vh,4.5rem)] pl-[clamp(2.75rem,6vw,3.75rem)] !text-[clamp(1.1rem,2.5vw,1.6rem)]"
+            />
+          </div>
+          {/* 정렬 */}
           <select
             value={sort}
             onChange={(e) => { setSort(e.target.value as typeof sort); setPage(1); }}
-            className="h-[clamp(2.5rem,5vh,3.5rem)] rounded-md border bg-background px-3 text-[clamp(0.95rem,2.1vw,1.3rem)]"
+            aria-label="정렬"
+            className="h-[clamp(3rem,6vh,4.5rem)] shrink-0 rounded-lg border border-input bg-card px-2 text-[clamp(0.95rem,2.1vw,1.3rem)] font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-brand"
           >
             <option value="title_asc">가나다순</option>
             <option value="title_desc">가나다 역순</option>
@@ -174,15 +182,14 @@ export function BooksClient() {
         </div>
         {/* AR 레벨 필터 (ar_enabled 일 때만) */}
         {arEnabled && (
-          <div className="mt-[1vh] space-y-2">
+          <div className="mt-[1vh] space-y-1.5">
             <div className="flex gap-2 overflow-x-auto pb-1">
-              <span className="shrink-0 self-center text-[clamp(0.85rem,1.9vw,1.15rem)] font-semibold text-muted-foreground">레벨</span>
+              <span className="shrink-0 self-center text-[clamp(0.85rem,1.9vw,1.15rem)] font-bold">레벨</span>
               {myZpd && (
                 <button
                   onClick={() => { setMyLevelChip(!myLevelOn); setArRange(""); setPage(1); }}
-                  className={`shrink-0 rounded-full border px-3 py-1.5 text-[clamp(0.85rem,1.9vw,1.15rem)] font-semibold transition-colors ${
-                    myLevelOn ? "border-sky-600 bg-sky-600 text-white" : "border-sky-400 text-sky-700 dark:text-sky-300 active:bg-muted"
-                  }`}
+                  aria-pressed={myLevelOn}
+                  className={cn("chip", chipText, !myLevelOn && "bg-pastel-blue text-black")}
                 >
                   내 레벨 책 ({myZpd.zpd_low === null ? "?" : myZpd.zpd_low.toFixed(1)}~{myZpd.zpd_high === null ? "?" : myZpd.zpd_high.toFixed(1)})
                 </button>
@@ -191,9 +198,8 @@ export function BooksClient() {
                 <button
                   key={r.key}
                   onClick={() => { setArRange(arRange === r.key ? "" : r.key); setMyLevelChip(false); setPage(1); }}
-                  className={`shrink-0 rounded-full border px-3 py-1.5 text-[clamp(0.85rem,1.9vw,1.15rem)] transition-colors ${
-                    arRange === r.key ? "border-primary bg-primary text-primary-foreground" : "active:bg-muted"
-                  }`}
+                  aria-pressed={arRange === r.key}
+                  className={cn("chip", chipText)}
                 >
                   {r.label}
                 </button>
@@ -204,18 +210,16 @@ export function BooksClient() {
                 <button
                   key={i}
                   onClick={() => { setArInterest(arInterest === i ? "" : i); setPage(1); }}
-                  className={`shrink-0 rounded-full border px-3 py-1.5 text-[clamp(0.85rem,1.9vw,1.15rem)] transition-colors ${
-                    arInterest === i ? "border-primary bg-primary text-primary-foreground" : "active:bg-muted"
-                  }`}
+                  aria-pressed={arInterest === i}
+                  className={cn("chip", chipText)}
                 >
                   {i}
                 </button>
               ))}
               <button
                 onClick={() => { setAvailableOnly(!availableOnly); availableBeforeMyLevel.current = null; setPage(1); }}
-                className={`shrink-0 rounded-full border px-3 py-1.5 text-[clamp(0.85rem,1.9vw,1.15rem)] transition-colors ${
-                  availableOnly ? "border-primary bg-primary text-primary-foreground" : "active:bg-muted"
-                }`}
+                aria-pressed={availableOnly}
+                className={cn("chip", chipText)}
               >
                 대출 가능만
               </button>
@@ -225,24 +229,26 @@ export function BooksClient() {
       </header>
 
       {/* 도서 목록 */}
-      <main className="flex-1 overflow-y-auto px-[clamp(1rem,3vw,2rem)] py-[1.5vh] space-y-[clamp(0.5rem,1vh,1rem)]">
+      <main className="flex-1 overflow-y-auto px-[clamp(1rem,3vw,2rem)] py-[1vh]">
         {!hasQuery && !hasArFilter ? (
-          <div className="flex flex-col items-center justify-center py-[12vh] gap-4 text-muted-foreground px-6">
-            <Search className="size-[clamp(3rem,8vw,4.5rem)] opacity-30" />
-            <p className="text-[clamp(1.2rem,3vw,1.8rem)] font-semibold text-foreground text-center">
+          <div className="flex flex-col items-center justify-center gap-4 px-2 py-[9vh] text-muted-foreground">
+            <div className="flex size-[clamp(5.5rem,16vw,8rem)] items-center justify-center rounded-[2rem] border-[1.5px] border-line bg-brand-soft text-black">
+              <Search className="size-[clamp(2.5rem,7vw,3.75rem)]" strokeWidth={1.75} />
+            </div>
+            <p className="text-center text-[clamp(1.3rem,3.2vw,2rem)] font-extrabold tracking-[-0.04em] text-foreground">
               도서명을 검색해 주세요
             </p>
-            <p className="text-[clamp(0.95rem,2.2vw,1.3rem)] text-center leading-relaxed">
+            <p className="text-center text-[clamp(1rem,2.2vw,1.3rem)] leading-relaxed">
               찾으시는 책의 제목이나 저자를 입력하세요.<br />
-              예) <span className="text-primary font-medium">전천당</span>, <span className="text-primary font-medium">설민석 한국사</span>, <span className="text-primary font-medium">강아지똥</span>
+              예) <span className="font-semibold text-foreground">전천당</span>, <span className="font-semibold text-foreground">설민석 한국사</span>, <span className="font-semibold text-foreground">강아지똥</span>
             </p>
             {/* 예시 칩: 누르면 바로 검색 */}
-            <div className="flex flex-wrap justify-center gap-2 mt-1">
+            <div className="mt-1 flex flex-wrap justify-center gap-2">
               {["전천당", "설민석", "그리스로마신화", "why"].map((ex) => (
                 <button
                   key={ex}
                   onClick={() => setSearch(ex)}
-                  className="rounded-full border px-4 py-2 text-[clamp(0.9rem,2vw,1.2rem)] active:bg-muted transition-colors"
+                  className="chip min-h-11 px-4 text-[clamp(0.95rem,2vw,1.2rem)] active:bg-accent"
                 >
                   {ex}
                 </button>
@@ -250,24 +256,25 @@ export function BooksClient() {
             </div>
           </div>
         ) : isLoading ? (
-          <div className="space-y-[clamp(0.5rem,1vh,1rem)] animate-pulse">
+          <div className="animate-pulse">
             {[...Array(5)].map((_, i) => (
-              <div key={i} className="rounded-lg border p-[clamp(0.8rem,2vw,1.2rem)]">
-                <div className="flex gap-[clamp(0.8rem,2vw,1.2rem)]">
-                  <div className="w-[clamp(4rem,10vw,6rem)] h-[clamp(5.5rem,14vw,8.5rem)] bg-muted rounded shrink-0" />
-                  <div className="flex flex-col gap-2 flex-1 min-w-0">
-                    <div className="h-5 bg-muted rounded w-3/4" />
-                    <div className="h-4 bg-muted rounded w-1/2" />
-                    <div className="h-6 bg-muted rounded-full w-16 mt-1" />
-                  </div>
+              <div key={i} className="flex gap-[clamp(0.9rem,2vw,1.3rem)] border-b border-hairline py-[clamp(0.8rem,1.6vh,1.2rem)]">
+                <div className="h-[clamp(6.4rem,15.5vw,9.2rem)] w-[clamp(4.5rem,11vw,6.5rem)] shrink-0 rounded-md bg-secondary" />
+                <div className="flex min-w-0 flex-1 flex-col gap-2 py-1">
+                  <div className="h-5 w-3/4 rounded bg-secondary" />
+                  <div className="h-4 w-1/2 rounded bg-secondary" />
+                  <div className="mt-1 h-6 w-20 rounded-full bg-secondary" />
                 </div>
               </div>
             ))}
           </div>
         ) : books.length === 0 ? (
-          <p className="text-[clamp(1.1rem,2.5vw,1.6rem)] text-muted-foreground text-center py-[10vh]">
-            {debouncedSearch || hasArFilter ? "검색 결과가 없습니다" : "등록된 도서가 없습니다"}
-          </p>
+          <div className="empty mt-[3vh] py-[7vh]">
+            <BookOpen className="size-10" strokeWidth={1.5} />
+            <p className="text-[clamp(1.1rem,2.5vw,1.6rem)] font-semibold text-foreground">
+              {debouncedSearch || hasArFilter ? "검색 결과가 없습니다" : "등록된 도서가 없습니다"}
+            </p>
+          </div>
         ) : (
           <>
             {isFetching && (
@@ -275,57 +282,54 @@ export function BooksClient() {
                 <Loader2 className="size-5 animate-spin text-muted-foreground" />
               </div>
             )}
-            {books.map((book) => (
-              <Card
-                key={book.id}
-                className="cursor-pointer active:scale-[0.98] transition-transform"
-                onClick={() => router.push(`/books/${book.id}`)}
-              >
-                <CardContent className="flex gap-[clamp(0.8rem,2vw,1.2rem)] p-[clamp(0.8rem,2vw,1.2rem)]">
-                  {book.cover_image ? (
-                    <img
+            <ul className="md:grid md:grid-cols-2 md:gap-x-[clamp(1.5rem,3vw,3rem)] xl:grid-cols-3">
+              {books.map((book) => (
+                <li key={book.id} className="border-b border-hairline">
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-[clamp(0.9rem,2vw,1.3rem)] py-[clamp(0.8rem,1.6vh,1.2rem)] text-left transition-colors active:bg-accent"
+                    onClick={() => router.push(`/books/${book.id}`)}
+                  >
+                    <BookCover
                       src={book.cover_image}
                       alt={book.title}
-                      className="w-[clamp(4rem,10vw,6rem)] h-[clamp(5.5rem,14vw,8.5rem)] object-cover rounded shrink-0"
+                      className="h-[clamp(6.4rem,15.5vw,9.2rem)] w-[clamp(4.5rem,11vw,6.5rem)]"
                     />
-                  ) : (
-                    <div className="w-[clamp(4rem,10vw,6rem)] h-[clamp(5.5rem,14vw,8.5rem)] bg-muted rounded shrink-0 flex items-center justify-center">
-                      <BookOpen className="size-[clamp(1.5rem,4vw,2.5rem)] text-muted-foreground" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <p className="line-clamp-2 text-[clamp(1.1rem,2.5vw,1.6rem)] font-bold leading-snug tracking-[-0.02em]">{book.title}</p>
+                      <p className="truncate text-[clamp(1rem,2.2vw,1.4rem)] text-muted-foreground">{book.author}</p>
+                      {arEnabled && <ArBadge book={book} />}
+                      <Badge
+                        variant={book.is_available ? "success" : "info"}
+                        className="mt-1 h-auto px-[clamp(0.6rem,1.5vw,1rem)] py-0.5 text-[clamp(0.85rem,1.8vw,1.1rem)]"
+                      >
+                        {book.is_available ? "대출 가능" : "대출 중"}
+                      </Badge>
                     </div>
-                  )}
-                  <div className="flex flex-col gap-1 min-w-0">
-                    <p className="text-[clamp(1.1rem,2.5vw,1.6rem)] font-semibold truncate">{book.title}</p>
-                    <p className="text-[clamp(1rem,2.2vw,1.4rem)] text-muted-foreground">{book.author}</p>
-                    {arEnabled && <ArBadge book={book} />}
-                    <Badge
-                      variant={book.is_available ? "default" : "secondary"}
-                      className="w-fit text-[clamp(0.85rem,1.8vw,1.1rem)] px-[clamp(0.5rem,1.5vw,1rem)] py-0.5 mt-1"
-                    >
-                      {book.is_available ? "대출 가능" : "대출 중"}
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                    <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+                  </button>
+                </li>
+              ))}
+            </ul>
 
             {/* 페이지네이션 */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-[clamp(0.8rem,2vw,1.5rem)] pt-[1vh] pb-[0.5vh]">
+              <div className="flex items-center justify-center gap-[clamp(0.8rem,2vw,1.5rem)] pt-[2vh]">
                 <Button
                   variant="outline"
-                  className="h-[clamp(2.5rem,5vh,3.5rem)] text-[clamp(1rem,2.2vw,1.4rem)]"
+                  className="h-[clamp(2.75rem,5vh,3.5rem)] px-4 text-[clamp(1rem,2.2vw,1.4rem)]"
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page <= 1}
                 >
                   <ChevronLeft className="size-[clamp(1rem,2.5vw,1.5rem)]" />
                   이전
                 </Button>
-                <span className="text-[clamp(1rem,2.2vw,1.4rem)] text-muted-foreground">
+                <span className="text-[clamp(1rem,2.2vw,1.4rem)] font-semibold tabular-nums">
                   {page} / {totalPages}
                 </span>
                 <Button
                   variant="outline"
-                  className="h-[clamp(2.5rem,5vh,3.5rem)] text-[clamp(1rem,2.2vw,1.4rem)]"
+                  className="h-[clamp(2.75rem,5vh,3.5rem)] px-4 text-[clamp(1rem,2.2vw,1.4rem)]"
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page >= totalPages}
                 >

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono } from "next/font/google";
+import { Black_Han_Sans, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { getPublicSettings } from "@/app/actions/settings";
 import { getThemeById } from "@/lib/themes";
@@ -16,6 +16,15 @@ const pretendard = localFont({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+// 로고·큰 숫자용 굵은 글꼴 (B안). 한글은 구글이 잘게 나눈 조각 중 화면에 쓰인 글자 조각만 받는다.
+const display = Black_Han_Sans({
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  variable: "--font-bhs",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -86,7 +95,7 @@ export default async function RootLayout({
   return (
     <html
       lang="ko"
-      className={`${pretendard.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${pretendard.variable} ${geistMono.variable} ${display.variable} h-full antialiased`}
       data-theme={settings.color_theme || "yellow"}
       style={styleString ? (Object.fromEntries(Object.entries(lightVars)) as React.CSSProperties) : undefined}
     >

@@ -3,20 +3,8 @@
 import { useState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Trophy,
@@ -55,14 +43,96 @@ function getKSTDefaultRange() {
   return { start, end };
 }
 
-function getRankBadge(rank: number) {
-  if (rank === 1)
-    return <Badge className="bg-yellow-500 hover:bg-yellow-600">1위</Badge>;
-  if (rank === 2)
-    return <Badge className="bg-gray-400 hover:bg-gray-500">2위</Badge>;
-  if (rank === 3)
-    return <Badge className="bg-amber-700 hover:bg-amber-800">3위</Badge>;
-  return <Badge variant="outline">{rank}위</Badge>;
+/** 순위 숫자: 1~3위만 강조색 동그라미(1위 진하게, 2·3위 연하게), 나머지는 숫자만 */
+function RankNum({ rank }: { rank: number }) {
+  return (
+    <span
+      aria-label={`${rank}위`}
+      className={cn(
+        "num flex size-10 shrink-0 items-center justify-center rounded-full text-xl",
+        rank === 1 && "border border-line bg-brand text-brand-foreground",
+        (rank === 2 || rank === 3) && "border border-line bg-brand-soft text-black",
+        rank > 3 && "text-muted-foreground",
+      )}
+    >
+      {rank}
+    </span>
+  );
+}
+
+type RankCol = { label: string; value: string };
+
+/** 순위표 머리줄 (태블릿 이상에서만) */
+function RankHead({ name, sub, cols = [], value }: { name: string; sub: string; cols?: string[]; value: string }) {
+  return (
+    <div className="hidden items-center gap-4 border-b border-line px-2 pb-2 text-[0.8125rem] font-bold md:flex">
+      <span className="w-10 shrink-0 text-center">순위</span>
+      <span className="min-w-0 flex-1">
+        {name} <span className="font-normal text-muted-foreground">· {sub}</span>
+      </span>
+      {cols.map((c) => (
+        <span key={c} className="w-24 shrink-0 text-right">
+          {c}
+        </span>
+      ))}
+      <span className="w-28 shrink-0 text-right">{value}</span>
+    </div>
+  );
+}
+
+/** 순위 한 줄: 순위 숫자 · 이름(둘째 줄 보조) · 값. 줄 전체를 누르면 상세로 간다 */
+function RankRow({
+  rank,
+  name,
+  sub,
+  cols = [],
+  value,
+  unit,
+  onClick,
+}: {
+  rank: number;
+  name: string;
+  sub?: string | null;
+  cols?: RankCol[];
+  value: string | number;
+  unit?: string;
+  onClick: () => void;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex min-h-14 cursor-pointer items-center gap-4 border-b border-hairline px-2 py-2.5 transition-colors last:border-b-0 hover:bg-secondary active:bg-accent",
+        rank === 1 && "py-3.5",
+      )}
+      onClick={onClick}
+    >
+      <RankNum rank={rank} />
+      <div className="min-w-0 flex-1">
+        <p className={cn("truncate font-semibold", rank === 1 && "text-lg font-extrabold tracking-[-0.03em]")}>{name}</p>
+        <p className="truncate text-sm text-muted-foreground">
+          {sub}
+          {cols.length > 0 && <span className="md:hidden"> · {cols[0].value}</span>}
+        </p>
+      </div>
+      {cols.map((c) => (
+        <span key={c.label} className="hidden w-24 shrink-0 text-right text-sm tabular-nums md:block">
+          {c.value}
+        </span>
+      ))}
+      <span className="w-auto shrink-0 text-right md:w-28">
+        <span className={cn("num", rank <= 3 ? "text-2xl" : "text-xl")}>{value}</span>
+        {unit && <span className="ml-0.5 text-sm text-muted-foreground">{unit}</span>}
+      </span>
+    </div>
+  );
+}
+
+function RankEmpty({ children, danger }: { children: React.ReactNode; danger?: boolean }) {
+  return (
+    <p className={cn("py-10 text-center text-sm", danger ? "font-semibold text-ink-danger" : "text-muted-foreground")}>
+      {children}
+    </p>
+  );
 }
 
 export default function AdminRankingsPage() {
@@ -140,39 +210,18 @@ export default function AdminRankingsPage() {
   const periodLabel = `${startDate} ~ ${endDate}`;
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">랭킹</h1>
+    <div>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">랭킹</h1>
+          <p className="page-desc tabular-nums">{periodLabel}</p>
+        </div>
+      </div>
 
-      {/* Date Range Filter */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col sm:flex-row items-end gap-3">
-            <div className="flex-1 space-y-1.5 w-full sm:w-auto">
-              <label className="text-sm font-medium">시작일</label>
-              <Input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
-            </div>
-            <div className="flex-1 space-y-1.5 w-full sm:w-auto">
-              <label className="text-sm font-medium">종료일</label>
-              <Input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-              />
-            </div>
-            <Button onClick={handleSearch} disabled={isPending} className="w-full sm:w-auto">
-              {isPending ? (
-                <Loader2 className="size-4 animate-spin mr-1.5" />
-              ) : (
-                <Search className="size-4 mr-1.5" />
-              )}
-              조회
-            </Button>
-          </div>
-          <div className="flex gap-2 mt-3">
+      <div className="max-w-5xl space-y-6">
+        {/* Date Range Filter */}
+        <div className="panel space-y-3 p-4">
+          <div className="flex flex-wrap gap-2">
             {[
               { label: "최근 1주", days: 7 },
               { label: "최근 1개월", days: 30 },
@@ -180,11 +229,10 @@ export default function AdminRankingsPage() {
               { label: "최근 6개월", days: 180 },
               { label: "올해", days: -1 },
             ].map(({ label, days }) => (
-              <Button
+              <button
                 key={label}
-                variant="outline"
-                size="sm"
-                className="text-xs"
+                type="button"
+                className="chip shrink-0 hover:bg-accent"
                 onClick={() => {
                   const end = new Date();
                   let start: Date;
@@ -202,295 +250,173 @@ export default function AdminRankingsPage() {
                 }}
               >
                 {label}
-              </Button>
+              </button>
             ))}
           </div>
-        </CardContent>
-      </Card>
-
-      {isPending && !stats ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="size-8 animate-spin text-muted-foreground" />
-        </div>
-      ) : (
-        <Tabs defaultValue="readers">
-          <Card>
-            <TabsList
-              className={
-                arTab
-                  ? "w-full grid grid-cols-5 !h-auto p-1.5 bg-muted/50 rounded-b-none border-b"
-                  : "w-full grid grid-cols-4 !h-auto p-1.5 bg-muted/50 rounded-b-none border-b"
-              }
-            >
-              <TabsTrigger value="readers" className="gap-1.5 py-2.5 text-sm">
-                <Trophy className="size-4" />
-                <span className="hidden sm:inline">다독왕</span>
-                <span className="sm:hidden">다독</span>
-              </TabsTrigger>
-              <TabsTrigger value="books" className="gap-1.5 py-2.5 text-sm">
-                <Star className="size-4" />
-                <span className="hidden sm:inline">인기 도서</span>
-                <span className="sm:hidden">인기</span>
-              </TabsTrigger>
-              <TabsTrigger value="reviewers" className="gap-1.5 py-2.5 text-sm">
-                <PenLine className="size-4" />
-                <span className="hidden sm:inline">독서록</span>
-                <span className="sm:hidden">독서록</span>
-              </TabsTrigger>
-              <TabsTrigger value="jelly" className="gap-1.5 py-2.5 text-sm">
-                <Candy className="size-4" />
-                <span className="hidden sm:inline">젤리</span>
-                <span className="sm:hidden">젤리</span>
-              </TabsTrigger>
-              {arTab && (
-                <TabsTrigger value="ar" className="gap-1.5 py-2.5 text-sm">
-                  <GraduationCap className="size-4" />
-                  <span className="hidden sm:inline">AR 포인트</span>
-                  <span className="sm:hidden">AR</span>
-                </TabsTrigger>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="grid flex-1 grid-cols-2 gap-3">
+              <div className="min-w-0">
+                <label className="field-label">시작일</label>
+                <Input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="field-label">종료일</label>
+                <Input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+              </div>
+            </div>
+            <Button onClick={handleSearch} disabled={isPending} className="w-full sm:w-auto">
+              {isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Search className="size-4" />
               )}
-            </TabsList>
+              조회
+            </Button>
+          </div>
+        </div>
 
-          {/* 다독왕 */}
-          <TabsContent value="readers" className="mt-0">
-              <CardContent className="pt-5">
-                {!stats || stats.top_readers.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">
-                    해당 기간에 대출 기록이 없습니다.
-                  </p>
-                ) : (
-                  <>
-                    <div className="hidden md:block">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="w-16">순위</TableHead>
-                            <TableHead>이름</TableHead>
-                            <TableHead>동/호수</TableHead>
-                            <TableHead className="text-right">대출 수</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {stats.top_readers.map((reader, i) => (
-                            <TableRow
-                              key={reader.user_id}
-                              className="cursor-pointer hover:bg-muted/50"
-                              onClick={() => router.push(`/admin/residents/${reader.user_id}`)}
-                            >
-                              <TableCell>{getRankBadge(i + 1)}</TableCell>
-                              <TableCell className="font-medium text-primary">{reader.user.name}</TableCell>
-                              <TableCell className="text-muted-foreground">{reader.user.dong_ho}</TableCell>
-                              <TableCell className="text-right font-semibold">{reader.rental_count}권</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                    <div className="md:hidden space-y-2">
-                      {stats.top_readers.map((reader, i) => (
-                        <div
-                          key={reader.user_id}
-                          className="border rounded-lg p-3 flex items-center justify-between cursor-pointer hover:bg-muted/50"
-                          onClick={() => router.push(`/admin/residents/${reader.user_id}`)}
-                        >
-                          <div className="flex items-center gap-3">
-                            {getRankBadge(i + 1)}
-                            <div>
-                              <p className="text-sm font-medium text-primary">{reader.user.name}</p>
-                              <p className="text-xs text-muted-foreground">{reader.user.dong_ho}</p>
-                            </div>
-                          </div>
-                          <span className="font-semibold">{reader.rental_count}권</span>
-                        </div>
-                      ))}
-                    </div>
-                  </>
+        {isPending && !stats ? (
+          <div className="flex justify-center py-12">
+            <Loader2 className="size-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : (
+          <Tabs defaultValue="readers" className="gap-4">
+            <div>
+              <TabsList className="!h-12 w-full sm:w-fit">
+                <TabsTrigger value="readers" className="!px-1 sm:!px-5">
+                  <Trophy className="hidden size-4 min-[420px]:block" />
+                  <span className="hidden sm:inline">다독왕</span>
+                  <span className="sm:hidden">다독</span>
+                </TabsTrigger>
+                <TabsTrigger value="books" className="!px-1 sm:!px-5">
+                  <Star className="hidden size-4 min-[420px]:block" />
+                  <span className="hidden sm:inline">인기 도서</span>
+                  <span className="sm:hidden">인기</span>
+                </TabsTrigger>
+                <TabsTrigger value="reviewers" className="!px-1 sm:!px-5">
+                  <PenLine className="hidden size-4 min-[420px]:block" />
+                  <span className="hidden sm:inline">독서록</span>
+                  <span className="sm:hidden">독서록</span>
+                </TabsTrigger>
+                <TabsTrigger value="jelly" className="!px-1 sm:!px-5">
+                  <Candy className="hidden size-4 min-[420px]:block" />
+                  <span className="hidden sm:inline">젤리</span>
+                  <span className="sm:hidden">젤리</span>
+                </TabsTrigger>
+                {arTab && (
+                  <TabsTrigger value="ar" className="!px-1 sm:!px-5">
+                    <GraduationCap className="hidden size-4 min-[420px]:block" />
+                    <span className="hidden sm:inline">AR 포인트</span>
+                    <span className="sm:hidden">AR</span>
+                  </TabsTrigger>
                 )}
-              </CardContent>
-          </TabsContent>
+              </TabsList>
+            </div>
 
-          {/* 인기 도서 */}
-          <TabsContent value="books" className="mt-0">
-              <CardContent className="pt-5">
-                {!stats || stats.popular_books.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">
-                    해당 기간에 대출 기록이 없습니다.
-                  </p>
-                ) : (
-                  <>
-                    <div className="hidden md:block">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="w-16">순위</TableHead>
-                            <TableHead>도서명</TableHead>
-                            <TableHead>저자</TableHead>
-                            <TableHead className="text-right">대출 수</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {stats.popular_books.map((book, i) => (
-                            <TableRow
-                              key={book.book_id}
-                              className="cursor-pointer hover:bg-muted/50"
-                              onClick={() => router.push(`/admin/books/${book.book_id}`)}
-                            >
-                              <TableCell>{getRankBadge(i + 1)}</TableCell>
-                              <TableCell className="font-medium text-primary">{book.book.title}</TableCell>
-                              <TableCell className="text-muted-foreground">{book.book.author}</TableCell>
-                              <TableCell className="text-right font-semibold">{book.rental_count}회</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                    <div className="md:hidden space-y-2">
-                      {stats.popular_books.map((book, i) => (
-                        <div
-                          key={book.book_id}
-                          className="border rounded-lg p-3 flex items-center justify-between cursor-pointer hover:bg-muted/50"
-                          onClick={() => router.push(`/admin/books/${book.book_id}`)}
-                        >
-                          <div className="flex items-center gap-3">
-                            {getRankBadge(i + 1)}
-                            <div>
-                              <p className="text-sm font-medium text-primary">{book.book.title}</p>
-                              <p className="text-xs text-muted-foreground">{book.book.author}</p>
-                            </div>
-                          </div>
-                          <span className="font-semibold">{book.rental_count}회</span>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </CardContent>
-          </TabsContent>
+            {/* 다독왕 */}
+            <TabsContent value="readers" className="sheet p-3 sm:p-5">
+              {!stats || stats.top_readers.length === 0 ? (
+                <RankEmpty>해당 기간에 대출 기록이 없습니다.</RankEmpty>
+              ) : (
+                <>
+                  <RankHead name="이름" sub="동/호수" value="대출 수" />
+                  {stats.top_readers.map((reader, i) => (
+                    <RankRow
+                      key={reader.user_id}
+                      rank={i + 1}
+                      name={reader.user.name}
+                      sub={reader.user.dong_ho}
+                      value={reader.rental_count}
+                      unit="권"
+                      onClick={() => router.push(`/admin/residents/${reader.user_id}`)}
+                    />
+                  ))}
+                </>
+              )}
+            </TabsContent>
 
-          {/* 독서록 작성자 */}
-          <TabsContent value="reviewers" className="mt-0">
-              <CardContent className="pt-5">
-                {!stats || stats.top_reviewers.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">
-                    해당 기간에 독서록이 없습니다.
-                  </p>
-                ) : (
-                  <>
-                    <div className="hidden md:block">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="w-16">순위</TableHead>
-                            <TableHead>이름</TableHead>
-                            <TableHead>동/호수</TableHead>
-                            <TableHead className="text-right">독서록 수</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {stats.top_reviewers.map((reviewer, i) => (
-                            <TableRow
-                              key={reviewer.user_id}
-                              className="cursor-pointer hover:bg-muted/50"
-                              onClick={() => router.push(`/admin/residents/${reviewer.user_id}`)}
-                            >
-                              <TableCell>{getRankBadge(i + 1)}</TableCell>
-                              <TableCell className="font-medium text-primary">{reviewer.user.name}</TableCell>
-                              <TableCell className="text-muted-foreground">{reviewer.user.dong_ho}</TableCell>
-                              <TableCell className="text-right font-semibold">{reviewer.report_count}편</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                    <div className="md:hidden space-y-2">
-                      {stats.top_reviewers.map((reviewer, i) => (
-                        <div
-                          key={reviewer.user_id}
-                          className="border rounded-lg p-3 flex items-center justify-between cursor-pointer hover:bg-muted/50"
-                          onClick={() => router.push(`/admin/residents/${reviewer.user_id}`)}
-                        >
-                          <div className="flex items-center gap-3">
-                            {getRankBadge(i + 1)}
-                            <div>
-                              <p className="text-sm font-medium text-primary">{reviewer.user.name}</p>
-                              <p className="text-xs text-muted-foreground">{reviewer.user.dong_ho}</p>
-                            </div>
-                          </div>
-                          <span className="font-semibold">{reviewer.report_count}편</span>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </CardContent>
-          </TabsContent>
+            {/* 인기 도서 */}
+            <TabsContent value="books" className="sheet p-3 sm:p-5">
+              {!stats || stats.popular_books.length === 0 ? (
+                <RankEmpty>해당 기간에 대출 기록이 없습니다.</RankEmpty>
+              ) : (
+                <>
+                  <RankHead name="도서명" sub="저자" value="대출 수" />
+                  {stats.popular_books.map((book, i) => (
+                    <RankRow
+                      key={book.book_id}
+                      rank={i + 1}
+                      name={book.book.title}
+                      sub={book.book.author}
+                      value={book.rental_count}
+                      unit="회"
+                      onClick={() => router.push(`/admin/books/${book.book_id}`)}
+                    />
+                  ))}
+                </>
+              )}
+            </TabsContent>
 
-          {/* 젤리 랭킹 */}
-          <TabsContent value="jelly" className="mt-0">
-              <CardContent className="pt-5">
-                {jellyRanking.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">
-                    해당 기간에 젤리 적립 기록이 없습니다.
-                  </p>
-                ) : (
-                  <>
-                    <div className="hidden md:block">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="w-16">순위</TableHead>
-                            <TableHead>이름</TableHead>
-                            <TableHead>동/호수</TableHead>
-                            <TableHead className="text-right">획득 젤리</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {jellyRanking.map((item, i) => (
-                            <TableRow
-                              key={item.user_id}
-                              className="cursor-pointer hover:bg-muted/50"
-                              onClick={() => router.push(`/admin/residents/${item.user_id}`)}
-                            >
-                              <TableCell>{getRankBadge(i + 1)}</TableCell>
-                              <TableCell className="font-medium text-primary">{item.name}</TableCell>
-                              <TableCell className="text-muted-foreground">{item.dong_ho}</TableCell>
-                              <TableCell className="text-right font-semibold text-yellow-600">{item.earned}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                    <div className="md:hidden space-y-2">
-                      {jellyRanking.map((item, i) => (
-                        <div
-                          key={item.user_id}
-                          className="border rounded-lg p-3 flex items-center justify-between cursor-pointer hover:bg-muted/50"
-                          onClick={() => router.push(`/admin/residents/${item.user_id}`)}
-                        >
-                          <div className="flex items-center gap-3">
-                            {getRankBadge(i + 1)}
-                            <div>
-                              <p className="text-sm font-medium text-primary">{item.name}</p>
-                              <p className="text-xs text-muted-foreground">{item.dong_ho}</p>
-                            </div>
-                          </div>
-                          <span className="font-semibold text-yellow-600">{item.earned} 젤리</span>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </CardContent>
-          </TabsContent>
+            {/* 독서록 작성자 */}
+            <TabsContent value="reviewers" className="sheet p-3 sm:p-5">
+              {!stats || stats.top_reviewers.length === 0 ? (
+                <RankEmpty>해당 기간에 독서록이 없습니다.</RankEmpty>
+              ) : (
+                <>
+                  <RankHead name="이름" sub="동/호수" value="독서록 수" />
+                  {stats.top_reviewers.map((reviewer, i) => (
+                    <RankRow
+                      key={reviewer.user_id}
+                      rank={i + 1}
+                      name={reviewer.user.name}
+                      sub={reviewer.user.dong_ho}
+                      value={reviewer.report_count}
+                      unit="편"
+                      onClick={() => router.push(`/admin/residents/${reviewer.user_id}`)}
+                    />
+                  ))}
+                </>
+              )}
+            </TabsContent>
 
-          {/* AR 포인트 (학원 + AR 사용일 때만) */}
-          {arTab && (
-            <TabsContent value="ar" className="mt-0">
-              <CardContent className="pt-5 space-y-4">
+            {/* 젤리 랭킹 */}
+            <TabsContent value="jelly" className="sheet p-3 sm:p-5">
+              {jellyRanking.length === 0 ? (
+                <RankEmpty>해당 기간에 젤리 적립 기록이 없습니다.</RankEmpty>
+              ) : (
+                <>
+                  <RankHead name="이름" sub="동/호수" value="획득 젤리" />
+                  {jellyRanking.map((item, i) => (
+                    <RankRow
+                      key={item.user_id}
+                      rank={i + 1}
+                      name={item.name}
+                      sub={item.dong_ho}
+                      value={item.earned}
+                      unit="젤리"
+                      onClick={() => router.push(`/admin/residents/${item.user_id}`)}
+                    />
+                  ))}
+                </>
+              )}
+            </TabsContent>
+
+            {/* AR 포인트 (학원 + AR 사용일 때만) */}
+            {arTab && (
+              <TabsContent value="ar" className="sheet space-y-4 p-3 sm:p-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="text-sm font-medium">반</label>
+                  <label className="text-sm font-semibold" htmlFor="ar-group">반</label>
                   <select
-                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                    id="ar-group"
+                    className="h-10 rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-brand"
                     value={arGroup}
                     onChange={(e) => setArGroup(e.target.value)}
                   >
@@ -505,71 +431,34 @@ export default function AdminRankingsPage() {
                   <span className="text-xs text-muted-foreground">선생님이 AR 퀴즈 통과를 체크한 날 기준 ({period.start} ~ {period.end}, 한국 시간 기준) · 퇴원생 제외</span>
                 </div>
                 {arError ? (
-                  <p className="text-sm text-destructive text-center py-8">{arError}</p>
+                  <RankEmpty danger>{arError}</RankEmpty>
                 ) : arRanking.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">
-                    {isArPending ? "불러오는 중..." : "해당 기간에 AR 퀴즈 통과 기록이 없습니다."}
-                  </p>
+                  <RankEmpty>{isArPending ? "불러오는 중..." : "해당 기간에 AR 퀴즈 통과 기록이 없습니다."}</RankEmpty>
                 ) : (
-                  <>
-                    <div className="hidden md:block">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="w-16">순위</TableHead>
-                            <TableHead>이름</TableHead>
-                            <TableHead>반</TableHead>
-                            <TableHead className="text-right">통과 권수</TableHead>
-                            <TableHead className="text-right">단어 수</TableHead>
-                            <TableHead className="text-right">포인트</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {arRanking.map((item, i) => (
-                            <TableRow
-                              key={item.user_id}
-                              className="cursor-pointer hover:bg-muted/50"
-                              onClick={() => router.push(`/admin/residents/${item.user_id}`)}
-                            >
-                              <TableCell>{getRankBadge(i + 1)}</TableCell>
-                              <TableCell className="font-medium text-primary">{item.name}</TableCell>
-                              <TableCell className="text-muted-foreground">{item.group}</TableCell>
-                              <TableCell className="text-right">{item.passed}권</TableCell>
-                              <TableCell className="text-right text-muted-foreground">{item.words.toLocaleString()}</TableCell>
-                              <TableCell className="text-right font-semibold text-sky-700 dark:text-sky-300">{item.points.toFixed(1)}pt</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                    <div className="md:hidden space-y-2">
-                      {arRanking.map((item, i) => (
-                        <div
-                          key={item.user_id}
-                          className="border rounded-lg p-3 flex items-center justify-between cursor-pointer hover:bg-muted/50"
-                          onClick={() => router.push(`/admin/residents/${item.user_id}`)}
-                        >
-                          <div className="flex items-center gap-3">
-                            {getRankBadge(i + 1)}
-                            <div>
-                              <p className="text-sm font-medium text-primary">{item.name}</p>
-                              <p className="text-xs text-muted-foreground">
-                                {item.group} · {item.passed}권
-                              </p>
-                            </div>
-                          </div>
-                          <span className="font-semibold text-sky-700 dark:text-sky-300">{item.points.toFixed(1)}pt</span>
-                        </div>
-                      ))}
-                    </div>
-                  </>
+                  <div>
+                    <RankHead name="이름" sub="반" cols={["통과 권수", "단어 수"]} value="포인트" />
+                    {arRanking.map((item, i) => (
+                      <RankRow
+                        key={item.user_id}
+                        rank={i + 1}
+                        name={item.name}
+                        sub={item.group}
+                        cols={[
+                          { label: "통과 권수", value: `${item.passed}권` },
+                          { label: "단어 수", value: item.words.toLocaleString() },
+                        ]}
+                        value={item.points.toFixed(1)}
+                        unit="pt"
+                        onClick={() => router.push(`/admin/residents/${item.user_id}`)}
+                      />
+                    ))}
+                  </div>
                 )}
-              </CardContent>
-            </TabsContent>
-          )}
-          </Card>
-        </Tabs>
-      )}
+              </TabsContent>
+            )}
+          </Tabs>
+        )}
+      </div>
     </div>
   );
 }

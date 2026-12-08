@@ -1,16 +1,13 @@
 "use client";
 
 import { useState, useEffect, useTransition } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/ui/pager";
 import { Input } from "@/components/ui/input";
 import {
-  BookDown,
   Loader2,
   AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
   Search,
   X,
 } from "lucide-react";
@@ -80,143 +77,131 @@ export default function AdminReturnsPage() {
     load(1, { start: "", end: "", q: "" });
   }
 
+  const statusBadge = (item: ReturnedItem) =>
+    item.was_overdue ? (
+      <Badge variant="destructive" className="shrink-0 text-xs">
+        <AlertTriangle className="mr-1 size-3" />
+        {item.overdue_days}일 연체
+      </Badge>
+    ) : (
+      <Badge variant="success" className="shrink-0 text-xs">정상</Badge>
+    );
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl md:text-2xl font-bold flex items-center gap-2">
-          <BookDown className="size-6" />
-          반납 내역
-        </h1>
-        {loaded && (
-          <Badge variant="secondary" className="text-base px-3 py-1">{totalCount}건</Badge>
-        )}
+    <div>
+      <div className="page-head">
+        <div className="flex items-center gap-3">
+          <h1 className="page-title">반납 내역</h1>
+          {loaded && <Badge variant="secondary">{totalCount}건</Badge>}
+        </div>
       </div>
 
-      {/* 필터 */}
-      <Card>
-        <CardContent className="pt-6 space-y-3">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">반납일 시작</label>
-              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-9 w-40" />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">반납일 종료</label>
-              <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="h-9 w-40" />
-            </div>
-            <Button variant="outline" size="sm" onClick={() => load(1)}>조회</Button>
-            <Button variant="ghost" size="sm" onClick={resetFilter}>전체 보기</Button>
-          </div>
+      <div className="space-y-4">
+        {/* 찾기: 검색 + 기간 */}
+        <div className="panel space-y-3 p-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <Search className="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="대여자 이름 / 동호수 / 도서명 / 바코드 검색"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") load(1); }}
-              className="pl-9 h-9"
+              className="h-12 pr-11 pl-11"
             />
             {query && (
-              <button onClick={() => { setQuery(""); load(1, { q: "" }); }} className="absolute right-2 top-1/2 -translate-y-1/2 p-1">
+              <button onClick={() => { setQuery(""); load(1, { q: "" }); }} className="icon-btn absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-full hover:bg-secondary">
                 <X className="size-4 text-muted-foreground" />
               </button>
             )}
           </div>
-        </CardContent>
-      </Card>
+          <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2 sm:flex sm:flex-wrap">
+            <div className="min-w-0">
+              <label className="field-label text-xs!">반납일 시작</label>
+              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full sm:w-44" />
+            </div>
+            <div className="min-w-0">
+              <label className="field-label text-xs!">반납일 종료</label>
+              <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full sm:w-44" />
+            </div>
+            <div className="col-span-2 flex gap-2">
+              <Button onClick={() => load(1)}>조회</Button>
+              <Button variant="ghost" onClick={resetFilter}>전체 보기</Button>
+            </div>
+          </div>
+        </div>
 
-      {isLoading && !loaded ? (
-        <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
-      ) : items.length === 0 ? (
-        <Card><CardContent className="p-8 text-center text-muted-foreground">반납 내역이 없습니다.</CardContent></Card>
-      ) : (
-        <>
-          {/* Desktop table */}
-          <Card className="hidden md:block">
-            <CardContent className="p-0">
+        {isLoading && !loaded ? (
+          <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+        ) : items.length === 0 ? (
+          <div className="empty"><p>반납 내역이 없습니다.</p></div>
+        ) : (
+          <>
+            {/* Desktop table */}
+            <div className="sheet hidden overflow-x-auto px-4 py-1 md:block">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b bg-muted/50">
-                    <th className="text-left p-3 font-medium">도서명</th>
-                    <th className="text-left p-3 font-medium w-28">바코드</th>
-                    <th className="text-left p-3 font-medium w-32">대출자</th>
-                    <th className="text-left p-3 font-medium w-36">반납 일시</th>
-                    <th className="text-left p-3 font-medium w-24">반납기한</th>
-                    <th className="text-left p-3 font-medium w-20">상태</th>
-                    <th className="text-left p-3 font-medium w-24">처리자</th>
+                  <tr className="border-b border-line">
+                    <th className="text-left text-[0.8125rem] font-bold">도서명</th>
+                    <th className="w-36 text-left text-[0.8125rem] font-bold">대출자</th>
+                    <th className="w-48 text-left text-[0.8125rem] font-bold">반납 일시</th>
+                    <th className="w-28 text-left text-[0.8125rem] font-bold">반납기한</th>
+                    <th className="w-32 text-left text-[0.8125rem] font-bold">처리자</th>
+                    <th className="w-28 text-right text-[0.8125rem] font-bold">상태</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((item) => (
-                    <tr key={item.id} className="border-b last:border-0 hover:bg-muted/30">
-                      <td className="p-3 font-medium truncate max-w-[250px]">{item.book_title}</td>
-                      <td className="p-3 text-muted-foreground font-mono text-xs">{item.book_barcode}</td>
-                      <td className="p-3">
+                    <tr key={item.id} className="border-b border-hairline last:border-0 hover:bg-secondary/70">
+                      <td className="max-w-[320px]">
+                        <div className="truncate font-semibold">{item.book_title}</div>
+                        <div className="font-mono text-xs text-muted-foreground">{item.book_barcode}</div>
+                      </td>
+                      <td>
                         <div>{item.borrower_name}</div>
                         <div className="text-xs text-muted-foreground">{item.borrower_dong_ho}</div>
                       </td>
-                      <td className="p-3 text-muted-foreground">{formatDate(item.returned_at)}</td>
-                      <td className="p-3 text-muted-foreground">{formatShortDate(item.due_date)}</td>
-                      <td className="p-3">
-                        {item.was_overdue ? (
-                          <Badge variant="destructive" className="text-xs">
-                            <AlertTriangle className="size-3 mr-1" />
-                            {item.overdue_days}일 연체
-                          </Badge>
-                        ) : (
-                          <Badge variant="secondary" className="text-xs">정상</Badge>
-                        )}
-                      </td>
-                      <td className="p-3 text-muted-foreground">{item.returned_by_name ?? "-"}</td>
+                      <td className="whitespace-nowrap text-muted-foreground tabular-nums">{formatDate(item.returned_at)}</td>
+                      <td className="text-muted-foreground tabular-nums">{formatShortDate(item.due_date)}</td>
+                      <td className="whitespace-nowrap text-muted-foreground">{item.returned_by_name ?? "-"}</td>
+                      <td className="text-right">{statusBadge(item)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* Mobile cards */}
-          <div className="md:hidden space-y-2">
-            {items.map((item) => (
-              <Card key={item.id}>
-                <CardContent className="p-4 space-y-2">
+            {/* Mobile list */}
+            <div className="sheet px-4 md:hidden">
+              {items.map((item) => (
+                <div key={item.id} className="border-b border-hairline py-3 last:border-0">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-medium truncate">{item.book_title}</p>
+                      <p className="truncate font-semibold">{item.book_title}</p>
                       <p className="text-sm text-muted-foreground">{item.borrower_name} ({item.borrower_dong_ho})</p>
                     </div>
-                    {item.was_overdue ? (
-                      <Badge variant="destructive" className="shrink-0 text-xs">
-                        <AlertTriangle className="size-3 mr-1" />
-                        {item.overdue_days}일 연체
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary" className="shrink-0 text-xs">정상</Badge>
-                    )}
+                    {statusBadge(item)}
                   </div>
-                  <div className="flex items-center justify-between text-sm text-muted-foreground">
+                  <div className="mt-1 flex items-center justify-between gap-2 text-sm text-muted-foreground">
                     <span>반납: {formatDate(item.returned_at)}</span>
                     {item.returned_by_name && <span>처리: {item.returned_by_name}</span>}
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2">
-              <Button variant="outline" size="sm" disabled={page <= 1 || isLoading} onClick={() => load(page - 1)}>
-                <ChevronLeft className="size-4" />
-              </Button>
-              <span className="text-sm text-muted-foreground">{page} / {totalPages}</span>
-              <Button variant="outline" size="sm" disabled={page >= totalPages || isLoading} onClick={() => load(page + 1)}>
-                <ChevronRight className="size-4" />
-              </Button>
+                </div>
+              ))}
             </div>
-          )}
-        </>
-      )}
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <Pager
+                page={page}
+                totalPages={totalPages}
+                onPrev={() => load(page - 1)}
+                onNext={() => load(page + 1)}
+                busy={isLoading} className="pt-2"
+              />
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

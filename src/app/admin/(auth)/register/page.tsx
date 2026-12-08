@@ -41,13 +41,13 @@ export default function AdminRegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <ShieldCheck className="size-6 text-primary" />
+          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full border border-line bg-brand-soft">
+            <ShieldCheck className="size-6 text-black" strokeWidth={1.75} />
           </div>
-          <CardTitle className="text-xl">관리자 가입 신청</CardTitle>
+          <CardTitle className="text-2xl font-extrabold tracking-[-0.045em]">관리자 가입 신청</CardTitle>
           <p className="text-sm text-muted-foreground">
             가입 후 기존 관리자의 승인이 필요합니다
           </p>
@@ -55,7 +55,7 @@ export default function AdminRegisterPage() {
         <CardContent>
           {success ? (
             <div className="py-6 text-center space-y-4">
-              <CheckCircle2 className="size-12 mx-auto text-green-600" />
+              <CheckCircle2 className="size-12 mx-auto text-ink-ok" />
               <div className="space-y-1">
                 <p className="font-semibold text-lg">가입 신청이 완료되었습니다</p>
                 <p className="text-sm text-muted-foreground">
@@ -73,8 +73,8 @@ export default function AdminRegisterPage() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="rounded-lg bg-destructive/10 px-4 py-3 text-center">
-                  <p className="text-sm text-destructive">{error}</p>
+                <div className="rounded-lg tone-danger px-4 py-3 text-center">
+                  <p className="text-sm text-black">{error}</p>
                 </div>
               )}
               <div>

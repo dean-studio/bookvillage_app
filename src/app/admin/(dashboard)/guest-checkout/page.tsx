@@ -127,12 +127,12 @@ function candidateToPerson(c: GuestCandidate): Person {
 
 function MemberBadge({ isGuest }: { isGuest: boolean | null }) {
   if (isGuest === null) {
-    return <Badge variant="outline" className="h-6 text-sm border-sky-400 text-sky-600">신규</Badge>;
+    return <Badge variant="info" className="h-6 text-sm">신규</Badge>;
   }
   return isGuest ? (
-    <Badge variant="outline" className="h-6 text-sm border-amber-400 text-amber-600">비회원</Badge>
+    <Badge variant="warning" className="h-6 text-sm">비회원</Badge>
   ) : (
-    <Badge variant="outline" className="h-6 text-sm border-primary/50 text-primary">회원</Badge>
+    <Badge variant="secondary" className="h-6 text-sm">회원</Badge>
   );
 }
 
@@ -142,9 +142,9 @@ function CandidateChip({ c, onSelect }: { c: GuestCandidate; onSelect: () => voi
     <button
       type="button"
       onClick={onSelect}
-      className="flex w-full min-h-14 items-center gap-3 rounded-2xl border bg-background px-4 py-2.5 text-left transition-colors hover:border-primary hover:bg-primary/5 active:bg-primary/10 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex min-h-14 w-full items-center gap-3 rounded-[14px] border border-line bg-card px-4! py-2.5! text-left transition-colors hover:bg-accent active:bg-accent focus-visible:ring-[3px] focus-visible:ring-brand focus-visible:outline-none"
     >
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-brand-soft text-black">
         <User className="size-5" />
       </div>
       <div className="min-w-0 flex-1">
@@ -159,7 +159,7 @@ function CandidateChip({ c, onSelect }: { c: GuestCandidate; onSelect: () => voi
           {c.rental_count > 0 && <span className="ml-auto text-sm">{c.rental_count}회 대출</span>}
         </div>
       </div>
-      <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
+      <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
     </button>
   );
 }
@@ -167,7 +167,7 @@ function CandidateChip({ c, onSelect }: { c: GuestCandidate; onSelect: () => voi
 // 각 단계 하단에 고정되는 버튼 영역 (폰에서는 화면 바닥에 붙음)
 function StickyBar({ children }: { children: React.ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-5 border-t bg-background/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:mx-0 md:rounded-xl md:border md:px-3 md:py-3">
+    <div className="sticky bottom-0 z-10 -mx-5 border-t border-line bg-background px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:mx-0 md:rounded-[14px] md:border md:px-3 md:py-3">
       <div className="flex gap-2">{children}</div>
     </div>
   );
@@ -175,8 +175,8 @@ function StickyBar({ children }: { children: React.ReactNode }) {
 
 function StepTitle({ n, children, extra }: { n: number; children: React.ReactNode; extra?: React.ReactNode }) {
   return (
-    <CardTitle className="flex items-center gap-2.5 text-xl sm:text-[22px]">
-      <Badge className="size-7 shrink-0 rounded-full p-0 text-sm flex items-center justify-center">{n}</Badge>
+    <CardTitle className="flex items-center gap-2.5 text-xl font-extrabold tracking-[-0.035em] sm:text-[22px]">
+      <span className="num flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-brand text-xl text-brand-foreground">{n}</span>
       {children}
       {extra}
     </CardTitle>
@@ -449,25 +449,25 @@ export default function GuestCheckoutPage() {
   const contactSkipped = step !== "contact" && person !== null && person.id !== null && draftId === null;
 
   const progress = (
-    <ol className="flex items-center gap-0.5 text-sm">
+    <ol className="flex items-center gap-1 text-sm">
       {STEPS.map((s, i) => {
         const done = i < stepIndex || (s.key === "contact" && contactSkipped && stepIndex > 1);
         const active = i === stepIndex;
         return (
-          <li key={s.key} className="flex items-center gap-0.5">
-            {i > 0 && <ChevronRight className="size-3.5 text-muted-foreground/50" />}
+          <li key={s.key} className="flex items-center gap-1">
+            {i > 0 && <span className="h-px w-3 bg-line sm:w-5" />}
             <span
-              className={`flex items-center gap-1.5 rounded-full px-2 py-1 ${
+              className={`flex items-center gap-1.5 rounded-full border py-1 pr-3 pl-1 ${
                 active
-                  ? "bg-primary text-primary-foreground font-semibold"
+                  ? "border-line bg-primary font-bold text-primary-foreground"
                   : done
-                    ? "text-primary"
-                    : "text-muted-foreground"
-              }`}
+                    ? "border-line bg-card font-semibold"
+                    : "border-panel-border bg-panel text-muted-foreground max-sm:pr-1"
+              } ${done ? "max-sm:pr-1" : ""}`}
             >
               <span
-                className={`flex size-5 items-center justify-center rounded-full text-xs ${
-                  active ? "bg-primary-foreground/20" : done ? "bg-primary/10" : "bg-muted"
+                className={`num flex size-6 items-center justify-center rounded-full text-sm ${
+                  active ? "bg-brand text-brand-foreground" : done ? "bg-pastel-sage text-black" : "bg-card"
                 }`}
               >
                 {done ? <Check className="size-3" /> : i + 1}
@@ -483,30 +483,30 @@ export default function GuestCheckoutPage() {
 
   // --- 선택된 사람 요약 핀 ---
   const personPill = person && step !== "done" && step !== "who" && (
-    <div className="flex items-center gap-1 rounded-2xl border bg-muted/40 py-1.5 pl-2 pr-1.5">
+    <div className="flex items-center gap-1 rounded-[14px] border-[1.5px] border-line bg-accent py-1.5 pr-1.5 pl-2 text-accent-foreground">
       <button
         type="button"
         onClick={changePerson}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left text-base hover:bg-background"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[10px] px-2! text-left text-base hover:bg-card hover:text-card-foreground"
         title="다른 사람으로 바꾸기"
       >
-        <User className="size-5 text-primary shrink-0" />
-        <span className="font-semibold shrink-0">{person.name}</span>
-        <span className="truncate text-muted-foreground">
+        <User className="size-5 shrink-0" />
+        <span className="shrink-0 text-lg font-extrabold">{person.name}</span>
+        <span className="truncate">
           {person.dongHo}
           <span className="hidden sm:inline"> · {maskPhone(person.phone)}</span>
         </span>
         <MemberBadge isGuest={person.isGuest} />
       </button>
-      <Button variant="ghost" size="icon" className="size-11 rounded-xl" onClick={editPerson} aria-label="이름·연락처 수정">
+      <Button variant="outline" size="icon" className="icon-btn size-11" onClick={editPerson} aria-label="이름·연락처 수정">
         <Pencil className="size-5" />
       </Button>
     </div>
   );
 
   const errorBox = error && (
-    <div className="flex items-center gap-2 text-base text-destructive bg-destructive/10 rounded-lg p-3">
-      <AlertCircle className="size-5 shrink-0" />
+    <div className="tone-danger flex items-center gap-3 rounded-[14px] border-[1.5px] p-4 text-lg font-bold">
+      <AlertCircle className="size-6 shrink-0" />
       {error}
     </div>
   );
@@ -518,48 +518,50 @@ export default function GuestCheckoutPage() {
     const okCount = outcomes.filter((o) => o.success).length;
     const allOk = okCount === outcomes.length;
     return (
-      <div className="space-y-5 max-w-2xl">
-        <h1 className="text-xl md:text-2xl font-bold">비회원 대출</h1>
-        {progress}
-        <Card className={allOk ? "border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950" : "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950"}>
-          <CardContent className="py-8 space-y-4">
-            <div className="text-center space-y-2">
+      <div className="max-w-2xl space-y-5">
+        <div className="page-head mb-0!">
+          <h1 className="page-title">비회원 대출</h1>
+          {progress}
+        </div>
+        <div className={`rounded-[14px] border-[1.5px] ${allOk ? "tone-ok" : "tone-warn"}`}>
+          <div className="space-y-4 p-5 md:p-6">
+            <div className="space-y-2 text-center">
               {allOk ? (
-                <CheckCircle2 className="size-14 mx-auto text-green-600" />
+                <CheckCircle2 className="mx-auto size-12" strokeWidth={1.75} />
               ) : (
-                <AlertCircle className="size-14 mx-auto text-amber-600" />
+                <AlertCircle className="mx-auto size-12" strokeWidth={1.75} />
               )}
-              <p className="font-semibold text-xl">
+              <p className="text-2xl font-extrabold tracking-[-0.035em]">
                 {okCount}권 대출 완료
                 {okCount < outcomes.length && ` · ${outcomes.length - okCount}권 실패`}
               </p>
-              <p className="text-base text-muted-foreground flex items-center justify-center gap-1.5 flex-wrap">
-                <span className="font-medium text-foreground">{person.name}</span>
+              <p className="flex flex-wrap items-center justify-center gap-1.5 text-base">
+                <span className="font-bold">{person.name}</span>
                 <span>({person.dongHo})</span>
                 <MemberBadge isGuest={person.isGuest} />
               </p>
-              <p className="text-[15px] text-muted-foreground">대출일 {rentedAt}</p>
+              <p className="text-[15px]">대출일 {rentedAt}</p>
             </div>
             <div className="space-y-2">
               {outcomes.map((o, i) => (
                 <div
                   key={i}
-                  className={`flex items-center gap-2 rounded-lg border p-3 text-base ${
-                    o.success ? "bg-background" : "border-destructive/40 bg-destructive/5"
+                  className={`flex items-center gap-2 rounded-[10px] border border-line p-3 text-base ${
+                    o.success ? "bg-card text-card-foreground" : "bg-pastel-pink font-semibold text-black"
                   }`}
                 >
                   {o.success ? (
-                    <Check className="size-5 text-green-600 shrink-0" />
+                    <Check className="size-5 shrink-0 text-ink-ok" />
                   ) : (
-                    <AlertCircle className="size-5 text-destructive shrink-0" />
+                    <AlertCircle className="size-5 shrink-0" />
                   )}
                   <span className="flex-1 min-w-0 truncate">{o.title}</span>
-                  {!o.success && <span className="text-sm text-destructive shrink-0">{o.error}</span>}
+                  {!o.success && <span className="shrink-0 text-sm">{o.error}</span>}
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
         <StickyBar>
           <Button variant="outline" onClick={() => resetForNext(false)} className="h-14 px-5 text-base">
             처음으로
@@ -575,18 +577,17 @@ export default function GuestCheckoutPage() {
   }
 
   return (
-    <div className="space-y-5 max-w-2xl">
-      <div>
-        <h1 className="text-xl md:text-2xl font-bold flex items-center gap-2">
-          <UserPlus className="size-6" />
-          비회원 대출
-        </h1>
-        <p className="text-[15px] text-muted-foreground mt-1">
-          종이에 적고 간 대출 기록을 옮겨 적습니다. 동호수만 입력하면 다녀간 분은 바로 찾아 채워집니다.
-        </p>
+    <div className="max-w-2xl space-y-5">
+      <div className="page-head mb-0!">
+        <div>
+          <h1 className="page-title">비회원 대출</h1>
+          <p className="page-desc">
+            종이에 적고 간 대출 기록을 옮겨 적습니다. 동호수만 입력하면 다녀간 분은 바로 찾아 채워집니다.
+          </p>
+        </div>
+        {progress}
       </div>
 
-      {progress}
       {personPill}
       {errorBox}
 
@@ -598,8 +599,8 @@ export default function GuestCheckoutPage() {
               <StepTitle n={1}>누가 빌리나요?</StepTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-base text-muted-foreground">동/호수</label>
+              <div>
+                <label className="field-label text-base!">동/호수</label>
                 <div className="relative">
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-5 text-muted-foreground" />
                   <Input
@@ -609,20 +610,20 @@ export default function GuestCheckoutPage() {
                     value={whoQuery}
                     onChange={(e) => setWhoQuery(e.target.value)}
                     onKeyDown={handleWhoKeyDown}
-                    className="h-14 pl-11 text-xl md:text-xl"
+                    className="h-14 pl-11 text-xl!"
                   />
                   {whoSearching && (
                     <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 size-5 animate-spin text-muted-foreground" />
                   )}
                 </div>
-                <p className="text-[15px] leading-snug text-muted-foreground">
+                <p className="mt-1.5 text-[15px] leading-snug text-muted-foreground">
                   101-211, 101 211, 101동211호 모두 됩니다. 동만 쳐도 그 동 이용자가 나옵니다.
                 </p>
               </div>
 
               {whoCandidates.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-[15px] font-medium text-muted-foreground">
+                  <p className="text-[15px] font-bold">
                     다녀간 분 {whoCandidates.length}명 · 눌러서 선택
                   </p>
                   <div className="flex flex-col gap-2">
@@ -635,7 +636,7 @@ export default function GuestCheckoutPage() {
 
               {whoHasDigits && !whoSearching && whoCandidates.length === 0 && (
                 <p className="text-base text-muted-foreground">
-                  <span className="font-medium text-foreground">{normalizeDongHo(whoQuery)}</span>로 다녀간 기록이 없습니다. 아래 버튼으로 새로 등록하세요.
+                  <span className="font-bold text-foreground">{normalizeDongHo(whoQuery)}</span>로 다녀간 기록이 없습니다. 아래 버튼으로 새로 등록하세요.
                 </p>
               )}
             </CardContent>
@@ -669,8 +670,8 @@ export default function GuestCheckoutPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-base text-muted-foreground">이름</label>
+                <div>
+                  <label className="field-label text-base!">이름</label>
                   <Input
                     autoFocus
                     placeholder="예: 홍길동"
@@ -682,21 +683,21 @@ export default function GuestCheckoutPage() {
                         phoneInputRef.current?.focus();
                       }
                     }}
-                    className="h-14 text-lg md:text-lg"
+                    className="h-14 text-lg!"
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-base text-muted-foreground">동/호수</label>
+                <div>
+                  <label className="field-label text-base!">동/호수</label>
                   <Input
                     placeholder="예: 101동 211호"
                     value={draftDongHo}
                     onChange={(e) => setDraftDongHo(e.target.value)}
                     onBlur={() => setDraftDongHo((v) => normalizeDongHo(v))}
-                    className="h-14 text-lg md:text-lg"
+                    className="h-14 text-lg!"
                   />
                 </div>
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label className="text-base text-muted-foreground">전화번호</label>
+                <div className="sm:col-span-2">
+                  <label className="field-label text-base!">전화번호</label>
                   <Input
                     ref={phoneInputRef}
                     inputMode="numeric"
@@ -709,17 +710,17 @@ export default function GuestCheckoutPage() {
                         commitDraft();
                       }
                     }}
-                    className="h-14 font-mono text-lg md:text-lg"
+                    className="h-14 font-mono text-lg!"
                   />
-                  <p className="text-[15px] leading-snug text-muted-foreground">
+                  <p className="mt-1.5 text-[15px] leading-snug text-muted-foreground">
                     뒷자리 몇 개만 쳐도 이미 다녀간 분이면 아래에 나옵니다. 누르면 전부 채워집니다.
                   </p>
                 </div>
               </div>
 
               {phoneCandidates.length > 0 && (
-                <div className="space-y-2 rounded-xl border bg-muted/30 p-3">
-                  <p className="text-[15px] font-medium text-muted-foreground">이 번호로 다녀간 분</p>
+                <div className="panel space-y-2 p-3">
+                  <p className="text-[15px] font-bold">이 번호로 다녀간 분</p>
                   <div className="flex flex-col gap-2">
                     {phoneCandidates.map((c) => (
                       <CandidateChip key={c.id} c={c} onSelect={() => selectCandidate(c)} />
@@ -761,15 +762,15 @@ export default function GuestCheckoutPage() {
             <CardContent className="space-y-4">
               {/* 담은 도서 */}
               {cart.length > 0 && (
-                <div className="rounded-xl border bg-muted/30 p-3 space-y-1">
-                  <p className="text-[15px] font-medium text-muted-foreground">담은 도서</p>
+                <div className="space-y-1 rounded-[14px] border border-line bg-brand-soft p-3 text-black">
+                  <p className="text-[15px] font-bold">담은 도서</p>
                   {cart.map((b) => (
                     <div key={b.id} className="flex items-center gap-2 text-base min-h-11">
-                      <BookOpen className="size-5 text-primary shrink-0" />
+                      <BookOpen className="size-5 shrink-0" />
                       <span className="flex-1 min-w-0 truncate">{b.title}</span>
                       <button
                         onClick={() => toggleCart(b)}
-                        className="flex size-11 items-center justify-center -mr-2 text-muted-foreground hover:text-destructive"
+                        className="icon-btn -mr-2 flex size-11 items-center justify-center rounded-full hover:bg-card hover:text-ink-danger"
                         aria-label="빼기"
                       >
                         <X className="size-5" />
@@ -793,7 +794,7 @@ export default function GuestCheckoutPage() {
                           handleBookSubmit();
                         }
                       }}
-                      className="h-14 pl-11 text-lg md:text-lg"
+                      className="h-14 pl-11 text-lg!"
                     />
                 </div>
                 <Button className="h-14 w-full text-base" disabled={!bookQuery.trim() || isSearching} onClick={handleBookSubmit}>
@@ -803,7 +804,7 @@ export default function GuestCheckoutPage() {
               </div>
 
               {flash && (
-                <div className="flex items-center gap-2 text-base text-green-700 bg-green-50 dark:bg-green-950 dark:text-green-300 rounded-lg p-3">
+                <div className="tone-ok flex items-center gap-2 rounded-[14px] p-3 text-base font-semibold">
                   <Check className="size-5 shrink-0" />
                   <span className="min-w-0 truncate">{flash}</span>
                 </div>
@@ -830,23 +831,23 @@ export default function GuestCheckoutPage() {
                             setDetail(b);
                           }
                         }}
-                        className={`flex items-start gap-3 border rounded-xl p-3 cursor-pointer transition-colors hover:bg-muted/40 active:bg-muted/60 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
-                          disabled ? "opacity-60 bg-muted/30" : selected ? "border-primary/50 bg-primary/5" : ""
+                        className={`flex cursor-pointer items-start gap-3 rounded-[14px] border p-3 transition-colors hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-brand focus-visible:outline-none ${
+                          disabled ? "border-panel-border bg-panel opacity-60" : selected ? "border-[1.5px] border-line bg-accent text-accent-foreground" : "border-panel-border"
                         }`}
                       >
                         {b.cover_image ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={b.cover_image} alt="" className="w-16 h-[5.5rem] object-cover rounded shrink-0 bg-muted" />
+                          <img src={b.cover_image} alt="" className="h-[5.5rem] w-16 shrink-0 rounded-md border border-line bg-secondary object-cover" />
                         ) : (
-                          <div className="w-16 h-[5.5rem] rounded shrink-0 bg-muted flex items-center justify-center">
-                            <BookOpen className="size-5 text-muted-foreground/40" />
+                          <div className="flex h-[5.5rem] w-16 shrink-0 items-center justify-center rounded-md border border-line bg-panel">
+                            <BookOpen className="size-5 text-muted-foreground" />
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <p className="font-medium text-base leading-snug line-clamp-2">{b.title}</p>
+                          <p className="line-clamp-2 text-base leading-snug font-semibold">{b.title}</p>
                           <p className="text-[15px] text-muted-foreground truncate">{b.author}</p>
                           <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                            <Badge variant={b.is_available ? "default" : "outline"} className={!b.is_available ? "bg-black text-white border-black" : ""}>
+                            <Badge variant={b.is_available ? "success" : "info"}>
                               {b.is_available ? "대출 가능" : "대출 중"}
                             </Badge>
                             {b.location_group && (
@@ -854,7 +855,7 @@ export default function GuestCheckoutPage() {
                             )}
                           </div>
                           <Button
-                            variant={selected ? "secondary" : "default"}
+                            variant={selected ? "outline" : "default"}
                             className="mt-2.5 h-11 w-full text-base"
                             disabled={disabled}
                             onClick={(e) => {
@@ -891,7 +892,7 @@ export default function GuestCheckoutPage() {
           <Dialog open={detail !== null} onOpenChange={(o) => !o && setDetail(null)}>
             <DialogContent
               showCloseButton={false}
-              className="gap-0 p-0 overflow-hidden text-base max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:max-w-full max-sm:rounded-b-none max-sm:rounded-t-2xl sm:max-w-md"
+              className="gap-0 overflow-hidden p-0! text-base max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:border-b-0 sm:max-w-md"
             >
               {detail && (() => {
                 const selected = inCart(detail.id);
@@ -899,26 +900,26 @@ export default function GuestCheckoutPage() {
                 return (
                   <>
                     <div className="max-h-[75vh] overflow-y-auto p-5 pb-4 space-y-4">
-                      <div className="mx-auto h-1.5 w-10 rounded-full bg-muted-foreground/30 sm:hidden -mt-2" />
+                      <div className="mx-auto -mt-2 h-1.5 w-10 rounded-full bg-muted-foreground/50 sm:hidden" />
                       <div className="flex justify-center">
                         {detail.cover_image ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={detail.cover_image} alt="" className="h-52 w-36 rounded-lg object-cover bg-muted shadow-md" />
+                          <img src={detail.cover_image} alt="" className="h-52 w-36 rounded-md border border-line bg-secondary object-cover" />
                         ) : (
-                          <div className="h-52 w-36 rounded-lg bg-muted flex items-center justify-center">
-                            <BookOpen className="size-10 text-muted-foreground/40" />
+                          <div className="flex h-52 w-36 items-center justify-center rounded-md border border-line bg-panel">
+                            <BookOpen className="size-10 text-muted-foreground" strokeWidth={1.5} />
                           </div>
                         )}
                       </div>
                       <DialogHeader className="gap-1 text-center">
-                        <DialogTitle className="text-xl leading-snug font-semibold">{detail.title}</DialogTitle>
+                        <DialogTitle className="text-xl leading-snug font-extrabold">{detail.title}</DialogTitle>
                         <DialogDescription className="text-base">
                           {detail.author}
                           {detail.publisher && <span className="text-muted-foreground"> · {detail.publisher}</span>}
                         </DialogDescription>
                       </DialogHeader>
                       <div className="flex items-center justify-center gap-2 flex-wrap">
-                        <Badge variant={detail.is_available ? "default" : "outline"} className={`h-6 text-sm ${!detail.is_available ? "bg-black text-white border-black" : ""}`}>
+                        <Badge variant={detail.is_available ? "success" : "info"} className="h-6 text-sm">
                           {detail.is_available ? "대여 가능" : "대출 중"}
                         </Badge>
                         {(detail.location_group || detail.location_detail) && (
@@ -937,13 +938,13 @@ export default function GuestCheckoutPage() {
                         </p>
                       )}
                     </div>
-                    <div className="flex gap-2 border-t bg-muted/50 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                    <div className="flex gap-2 border-t border-line bg-secondary p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
                       <Button variant="outline" className="h-14 px-5 text-base" onClick={() => setDetail(null)}>
                         닫기
                       </Button>
                       <Button
                         className="h-14 flex-1 text-base"
-                        variant={selected ? "secondary" : "default"}
+                        variant={selected ? "outline" : "default"}
                         disabled={disabled}
                         onClick={() => {
                           toggleCart(detail);
@@ -976,15 +977,15 @@ export default function GuestCheckoutPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               {/* 대출자 */}
-              <div className="rounded-xl border p-3 space-y-1">
+              <div className="panel space-y-1 p-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-[15px] font-medium text-muted-foreground">대출자</p>
-                  <Button variant="ghost" className="h-10 px-3 text-base" onClick={editPerson}>
+                  <p className="text-[15px] font-bold">대출자</p>
+                  <Button variant="outline" size="sm" className="bg-card text-base" onClick={editPerson}>
                     <Pencil className="size-4" />수정
                   </Button>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap text-base">
-                  <span className="font-semibold text-lg">{person.name}</span>
+                  <span className="text-xl font-extrabold">{person.name}</span>
                   <span>{person.dongHo}</span>
                   <MemberBadge isGuest={person.isGuest} />
                 </div>
@@ -995,20 +996,20 @@ export default function GuestCheckoutPage() {
               </div>
 
               {/* 도서 */}
-              <div className="rounded-xl border p-3 space-y-1">
+              <div className="panel space-y-1 p-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-[15px] font-medium text-muted-foreground">도서 {cart.length}권</p>
-                  <Button variant="ghost" className="h-10 px-3 text-base" onClick={() => setStep("books")}>
+                  <p className="text-[15px] font-bold">도서 {cart.length}권</p>
+                  <Button variant="outline" size="sm" className="bg-card text-base" onClick={() => setStep("books")}>
                     <Plus className="size-4" />더 담기
                   </Button>
                 </div>
                 {cart.map((b) => (
                   <div key={b.id} className="flex items-center gap-2 text-base min-h-11">
-                    <BookOpen className="size-5 text-primary shrink-0" />
+                    <BookOpen className="size-5 shrink-0" />
                     <span className="flex-1 min-w-0 truncate">{b.title}</span>
                     <button
                       onClick={() => toggleCart(b)}
-                      className="flex size-11 items-center justify-center -mr-2 text-muted-foreground hover:text-destructive"
+                      className="icon-btn -mr-2 flex size-11 items-center justify-center rounded-full hover:bg-card hover:text-ink-danger"
                       aria-label="빼기"
                     >
                       <X className="size-5" />
@@ -1021,8 +1022,8 @@ export default function GuestCheckoutPage() {
               </div>
 
               {/* 대출일 */}
-              <div className="rounded-xl border p-3 space-y-1.5">
-                <label className="text-[15px] font-medium text-muted-foreground flex items-center gap-1">
+              <div className="panel space-y-1.5 p-3">
+                <label className="flex items-center gap-1 text-[15px] font-bold">
                   <CalendarDays className="size-4" />
                   대출일
                 </label>
@@ -1031,9 +1032,9 @@ export default function GuestCheckoutPage() {
                   value={rentedAt}
                   max={todayKST()}
                   onChange={(e) => setRentedAt(e.target.value)}
-                  className="h-14 text-lg md:text-lg"
+                  className="h-14 text-lg!"
                 />
-                <p className="text-[15px] leading-snug text-muted-foreground">
+                <p className="mt-1.5 text-[15px] leading-snug text-muted-foreground">
                   종이 기록을 옮길 때 실제 빌려간 날짜로 바꾸세요. 다음 사람에게도 유지됩니다.
                 </p>
               </div>
@@ -1045,7 +1046,7 @@ export default function GuestCheckoutPage() {
             </Button>
             <Button
               autoFocus
-              className="h-14 flex-1 text-base shadow-lg"
+              className="h-14 flex-1 text-base"
               disabled={cart.length === 0 || !rentedAt || isPending}
               onClick={handleCheckout}
             >

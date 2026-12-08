@@ -5,12 +5,6 @@ import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Table,
   TableBody,
   TableCell,
@@ -20,10 +14,6 @@ import {
 } from "@/components/ui/table";
 import {
   ChevronLeft,
-  User,
-  Phone,
-  Home,
-  Calendar,
   Loader2,
   BookOpen,
   AlertTriangle,
@@ -35,7 +25,6 @@ import {
   Printer,
   RefreshCw,
   Pencil,
-  StickyNote,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { getResidentDetail } from "@/app/actions/rentals";
@@ -155,10 +144,12 @@ export default function AdminResidentDetailPage() {
   if (!data) {
     return (
       <div className="space-y-4">
-        <Button variant="ghost" onClick={() => router.back()}>
-          <ChevronLeft className="size-4 mr-1" /> 뒤로
+        <Button variant="ghost" className="-ml-3" onClick={() => router.back()}>
+          <ChevronLeft className="mr-1 size-4" /> 뒤로
         </Button>
-        <p className="text-center text-muted-foreground py-8">회원 정보를 찾을 수 없습니다.</p>
+        <div className="empty">
+          <p>회원 정보를 찾을 수 없습니다.</p>
+        </div>
       </div>
     );
   }
@@ -228,402 +219,382 @@ export default function AdminResidentDetailPage() {
     }
   }
 
+  const overdueCount = active_rentals.filter((r) => r.is_overdue).length;
+  const msgClass = (type: "success" | "error") =>
+    `text-sm font-semibold ${type === "success" ? "text-ink-ok" : "text-ink-danger"}`;
+
   return (
-    <div className="space-y-6">
-      <Button variant="ghost" onClick={() => router.back()}>
-        <ChevronLeft className="size-4 mr-1" /> 뒤로
+    <div>
+      <Button variant="ghost" className="mb-2 -ml-3" onClick={() => router.back()}>
+        <ChevronLeft className="mr-1 size-4" /> 뒤로
       </Button>
 
-      {/* 회원 정보 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <User className="size-5" />
-            회원 정보
-            {isCardMember && !editing && (
-              <Button size="sm" variant="outline" className="ml-auto" onClick={startEdit}>
-                <Pencil className="size-4 mr-1" />
-                수정
-              </Button>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {editing ? (
-            <div className="space-y-4 max-w-xl">
-              {([
-                ["name", "이름", 20],
-                ["group", "반(소속)", 20],
-                ["contact_phone", "보호자 휴대폰 (선택)", 20],
-              ] as const).map(([key, label, max]) => (
-                <div key={key} className="space-y-1.5">
-                  <label className="text-sm font-medium">{label}</label>
-                  <Input
-                    className="h-12 text-lg"
-                    value={form[key]}
-                    maxLength={max}
-                    inputMode={key === "contact_phone" ? "tel" : undefined}
-                    onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-                  />
-                </div>
-              ))}
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">메모 (선택)</label>
-                <textarea
-                  className="w-full min-h-24 rounded-md border bg-transparent px-3 py-2 text-lg focus:outline-none focus:ring-2 focus:ring-ring"
-                  value={form.memo}
-                  maxLength={500}
-                  onChange={(e) => setForm((f) => ({ ...f, memo: e.target.value }))}
-                />
-              </div>
-              {editMsg && <p className="text-sm text-destructive">{editMsg}</p>}
-              <div className="flex gap-2">
-                <Button onClick={handleSaveInfo} disabled={isSaving}>
-                  {isSaving && <Loader2 className="size-4 mr-1 animate-spin" />}
-                  저장
-                </Button>
-                <Button variant="outline" onClick={() => setEditing(false)} disabled={isSaving}>
-                  취소
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex items-center gap-2">
-                <User className="size-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">이름</p>
-                  <p className="font-semibold">{profile.name}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Home className="size-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">{isCardMember ? "반(소속)" : "동/호수"}</p>
-                  <p className="font-semibold">{profile.dong_ho}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="size-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">{isCardMember ? "카드 코드" : "연락처"}</p>
-                  <p className="font-mono">{isFamilyMember ? "-" : profile.phone_number}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Calendar className="size-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">가입일</p>
-                  <p>{new Date(profile.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}</p>
-                </div>
-              </div>
-              {isCardMember && (
-                <>
-                  <div className="flex items-center gap-2">
-                    <Phone className="size-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-sm text-muted-foreground">보호자 휴대폰</p>
-                      <p className="font-mono">{profile.contact_phone || "-"}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2 col-span-2">
-                    <StickyNote className="size-4 text-muted-foreground mt-1" />
-                    <div className="min-w-0">
-                      <p className="text-sm text-muted-foreground">메모</p>
-                      <p className="whitespace-pre-wrap break-words">{profile.memo || "-"}</p>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* 학원 정보 (학원 모드에서만 그려짐) */}
-      <AcademyStudentCard userId={userId} />
-
-      {/* QR 회원카드 */}
-      {isCardMember && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <QrCode className="size-4" />
-              QR 회원카드
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex flex-wrap items-center gap-4">
-              <QrCodeSvg value={profile.phone_number} className="size-32 rounded border bg-white p-1" />
-              <div className="space-y-2">
-                <Button onClick={() => router.push(`/admin/residents/cards?ids=${profile.id}`)}>
-                  <Printer className="size-4 mr-1" />
-                  카드 인쇄
-                </Button>
-                <p className="text-sm text-muted-foreground">같은 카드를 다시 인쇄합니다. 기존 카드도 계속 사용할 수 있어요.</p>
-              </div>
-            </div>
-            <div className="border-t pt-3 space-y-2">
-              {!reissueConfirm ? (
-                <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setReissueConfirm(true)}>
-                  <RefreshCw className="size-4 mr-1" />
-                  카드 재발급 (분실 시)
-                </Button>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
-                  <span className="text-sm">새 코드로 재발급하면 <b>기존 카드는 사용할 수 없습니다.</b> 진행할까요?</span>
-                  <Button size="sm" variant="destructive" onClick={handleReissue} disabled={isCardAction}>
-                    {isCardAction && <Loader2 className="size-4 mr-1 animate-spin" />}
-                    재발급
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => setReissueConfirm(false)} disabled={isCardAction}>
-                    취소
-                  </Button>
-                </div>
-              )}
-              {cardMsg && (
-                <p className={`text-sm ${cardMsg.type === "success" ? "text-green-600" : "text-destructive"}`}>{cardMsg.text}</p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* 비밀번호(PIN) 재설정 */}
-      {!isCardMember && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <KeyRound className="size-4" />
-              비밀번호(PIN) 재설정
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              비밀번호는 암호화되어 저장되므로 조회할 수 없습니다. 주민이 비밀번호를 잊은 경우 새 PIN 4자리로 재설정해 주세요.
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                inputMode="numeric"
-                maxLength={4}
-                placeholder="새 PIN 4자리"
-                value={newPin}
-                onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                className="w-40 font-mono tracking-widest text-lg"
-              />
-              <Button onClick={handleResetPin} disabled={isPinAction || newPin.length !== 4}>
-                {isPinAction ? <Loader2 className="size-4 mr-1 animate-spin" /> : <KeyRound className="size-4 mr-1" />}
-                재설정
-              </Button>
-            </div>
-            {pinMsg && (
-              <p className={`text-sm ${pinMsg.type === "success" ? "text-green-600" : "text-destructive"}`}>
-                {pinMsg.text}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* 현재 대출 중 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <BookOpen className="size-4" />
-            대출 중
-            <Badge variant="secondary" className="ml-1">{active_rentals.length}권</Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {active_rentals.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">대출 중인 도서가 없습니다.</p>
-          ) : (
-            <div className="space-y-2">
-              {active_rentals.map((r) => (
-                <div
-                  key={r.id}
-                  className="border rounded-lg p-3 flex items-center justify-between cursor-pointer hover:bg-muted/50"
-                  onClick={() => router.push(`/admin/books/${r.book.id}`)}
-                >
-                  <div className="min-w-0">
-                    <p className="font-medium truncate">{r.book.title}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {r.book.barcode} · 대출: {new Date(r.rented_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
-                    </p>
-                  </div>
-                  <Badge variant={r.is_overdue ? "destructive" : "outline"} className="shrink-0 ml-2">
-                    {r.is_overdue ? (
-                      <><AlertTriangle className="size-3 mr-1" />연체</>
-                    ) : (
-                      `~${new Date(r.due_date).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "short", day: "numeric" })}`
-                    )}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* 젤리 현황 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Candy className="size-4 text-yellow-500" />
-            젤리
-            {jellyBalance !== null && (
-              <Badge variant="outline" className="border-yellow-500 text-yellow-600 ml-1">
-                {jellyBalance} 젤리
+      {/* 머리: 누구인지 + 지금 상태 */}
+      <div className="page-head">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-muted-foreground">회원 정보</p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="page-title break-all">{profile.name}</h1>
+            <span className="text-lg font-semibold text-muted-foreground">{profile.dong_ho}</span>
+            {isCardMember && <Badge variant="outline">QR</Badge>}
+            <Badge variant={active_rentals.length > 0 ? "info" : "muted"}>
+              대출 중 {active_rentals.length}권
+            </Badge>
+            {overdueCount > 0 && (
+              <Badge variant="destructive">
+                <AlertTriangle className="mr-0.5 size-3" />
+                연체 {overdueCount}권
               </Badge>
             )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!isJellyLoaded ? (
-            <Button variant="outline" className="w-full" onClick={loadJelly} disabled={isJellyLoading}>
-              {isJellyLoading ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Candy className="size-4 mr-2" />}
-              젤리 현황 보기
-            </Button>
-          ) : (
-            <div className="space-y-4">
-              {/* Give/Deduct */}
-              <div className="space-y-3">
-                <div className="flex gap-2">
-                  <Input
-                    type="number"
-                    placeholder="수량"
-                    value={jellyAmount}
-                    onChange={(e) => setJellyAmount(e.target.value)}
-                    className="w-28 h-11"
-                    min={1}
-                  />
-                  <Input
-                    placeholder="사유 (필수)"
-                    value={jellyDesc}
-                    onChange={(e) => setJellyDesc(e.target.value)}
-                    className="flex-1 h-11"
-                  />
-                </div>
-                {(!jellyAmount || !jellyDesc.trim()) && (
-                  <p className="text-xs text-muted-foreground">수량과 사유를 모두 입력해야 지급/차감이 가능합니다.</p>
-                )}
-                <div className="flex gap-2">
-                  <Button onClick={handleJellyGive} disabled={isJellyAction || !jellyAmount || !jellyDesc.trim()} className="flex-1 h-11">
-                    <Plus className="size-4 mr-1.5" />
-                    지급
-                  </Button>
-                  <Button variant="destructive" onClick={handleJellyDeduct} disabled={isJellyAction || !jellyAmount || !jellyDesc.trim()} className="flex-1 h-11">
-                    <Minus className="size-4 mr-1.5" />
-                    차감
-                  </Button>
-                </div>
-                {jellyMsg && (
-                  <p className={`text-sm font-medium ${jellyMsg.type === "success" ? "text-green-600" : "text-destructive"}`}>
-                    {jellyMsg.text}
-                  </p>
-                )}
-              </div>
+          </div>
+        </div>
+        {isCardMember && !editing && (
+          <Button variant="outline" onClick={startEdit}>
+            <Pencil className="mr-1 size-4" />
+            수정
+          </Button>
+        )}
+      </div>
 
-              {/* History */}
-              {jellyHistory.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">젤리 이력이 없습니다.</p>
+      <div className="space-y-8">
+        {/* 회원 정보 */}
+        {editing ? (
+          <div className="sheet max-w-xl space-y-4 p-5">
+            {([
+              ["name", "이름", 20],
+              ["group", "반(소속)", 20],
+              ["contact_phone", "보호자 휴대폰 (선택)", 20],
+            ] as const).map(([key, label, max]) => (
+              <div key={key}>
+                <label className="field-label">{label}</label>
+                <Input
+                  className="h-12 text-lg!"
+                  value={form[key]}
+                  maxLength={max}
+                  inputMode={key === "contact_phone" ? "tel" : undefined}
+                  onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                />
+              </div>
+            ))}
+            <div>
+              <label className="field-label">메모 (선택)</label>
+              <textarea
+                className="min-h-24 w-full rounded-lg border border-input bg-card px-3 py-2 text-lg! outline-none focus-visible:ring-[3px] focus-visible:ring-brand"
+                value={form.memo}
+                maxLength={500}
+                onChange={(e) => setForm((f) => ({ ...f, memo: e.target.value }))}
+              />
+            </div>
+            {editMsg && <p className="text-sm font-semibold text-ink-danger">{editMsg}</p>}
+            <div className="flex gap-2">
+              <Button onClick={handleSaveInfo} disabled={isSaving}>
+                {isSaving && <Loader2 className="mr-1 size-4 animate-spin" />}
+                저장
+              </Button>
+              <Button variant="outline" onClick={() => setEditing(false)} disabled={isSaving}>
+                취소
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <dl className="sheet grid grid-cols-2 gap-x-4 gap-y-4 p-4 md:grid-cols-4 md:p-5">
+            <div className="min-w-0">
+              <dt className="text-sm text-muted-foreground">이름</dt>
+              <dd className="font-bold break-all">{profile.name}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-sm text-muted-foreground">{isCardMember ? "반(소속)" : "동/호수"}</dt>
+              <dd className="font-bold break-all">{profile.dong_ho}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-sm text-muted-foreground">{isCardMember ? "카드 코드" : "연락처"}</dt>
+              <dd className="font-mono break-all">{isFamilyMember ? "-" : profile.phone_number}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-sm text-muted-foreground">가입일</dt>
+              <dd className="tabular-nums">{new Date(profile.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}</dd>
+            </div>
+            {isCardMember && (
+              <>
+                <div className="min-w-0">
+                  <dt className="text-sm text-muted-foreground">보호자 휴대폰</dt>
+                  <dd className="font-mono break-all">{profile.contact_phone || "-"}</dd>
+                </div>
+                <div className="col-span-2 min-w-0 md:col-span-3">
+                  <dt className="text-sm text-muted-foreground">메모</dt>
+                  <dd className="break-words whitespace-pre-wrap">{profile.memo || "-"}</dd>
+                </div>
+              </>
+            )}
+          </dl>
+        )}
+
+        <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_400px]">
+          {/* 왼쪽: 대출 현황 → 이력 */}
+          <div className="min-w-0 space-y-8">
+            {/* 현재 대출 중 */}
+            <section className="space-y-3">
+              <h2 className="section-title flex items-center gap-2">
+                <BookOpen className="size-4" />
+                대출 중
+                <Badge variant="secondary">{active_rentals.length}권</Badge>
+              </h2>
+              {active_rentals.length === 0 ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">대출 중인 도서가 없습니다.</p>
               ) : (
-                <div className="space-y-2 max-h-60 overflow-y-auto">
-                  {jellyHistory.map((h) => (
-                    <div key={h.id} className="border rounded-lg p-2.5 flex items-center justify-between">
+                <div className="sheet px-4">
+                  {active_rentals.map((r) => (
+                    <div
+                      key={r.id}
+                      className="list-row cursor-pointer"
+                      onClick={() => router.push(`/admin/books/${r.book.id}`)}
+                    >
                       <div className="min-w-0">
-                        <p className="text-sm font-medium">{jellyReasonLabel(h.reason)}</p>
-                        {(h.book_title || h.description) && (
-                          <p className="text-xs text-muted-foreground truncate">{h.book_title || h.description}</p>
-                        )}
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(h.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "short", day: "numeric", hour: "numeric", minute: "numeric" })}
+                        <p className="truncate font-semibold">{r.book.title}</p>
+                        <p className="truncate text-sm text-muted-foreground">
+                          {r.book.barcode} · 대출: {new Date(r.rented_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
                         </p>
                       </div>
-                      <span className={`text-sm font-bold shrink-0 ml-2 ${h.amount > 0 ? "text-yellow-600" : "text-destructive"}`}>
-                        {h.amount > 0 ? "+" : ""}{h.amount}
-                      </span>
+                      <Badge variant={r.is_overdue ? "destructive" : "info"} className="shrink-0">
+                        {r.is_overdue ? (
+                          <><AlertTriangle className="mr-1 size-3" />연체</>
+                        ) : (
+                          `~${new Date(r.due_date).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "short", day: "numeric" })}`
+                        )}
+                      </Badge>
                     </div>
                   ))}
                 </div>
               )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            </section>
 
-      {/* 반납 이력 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            대출 이력
-            <span className="text-sm font-normal text-muted-foreground">
-              (최근 {past_rentals.length}건)
-            </span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {past_rentals.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">반납 이력이 없습니다.</p>
-          ) : (
-            <>
-              <div className="hidden md:block">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>도서명</TableHead>
-                      <TableHead>바코드</TableHead>
-                      <TableHead>대출일</TableHead>
-                      <TableHead>반납예정일</TableHead>
-                      <TableHead className="text-right">반납일</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+            {/* 반납 이력 */}
+            <section className="space-y-3">
+              <h2 className="section-title">
+                대출 이력
+                <span className="ml-1.5 text-sm font-normal text-muted-foreground">
+                  (최근 {past_rentals.length}건)
+                </span>
+              </h2>
+              {past_rentals.length === 0 ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">반납 이력이 없습니다.</p>
+              ) : (
+                <>
+                  <div className="sheet hidden px-4 py-1 md:block">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>도서명</TableHead>
+                          <TableHead>대출일</TableHead>
+                          <TableHead>반납예정일</TableHead>
+                          <TableHead className="text-right">반납일</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {past_rentals.map((r) => (
+                          <TableRow
+                            key={r.id}
+                            className="cursor-pointer"
+                            onClick={() => router.push(`/admin/books/${r.book.id}`)}
+                          >
+                            <TableCell className="max-w-[320px]">
+                              <div className="truncate font-semibold">{r.book.title}</div>
+                              <div className="font-mono text-xs text-muted-foreground">{r.book.barcode}</div>
+                            </TableCell>
+                            <TableCell className="text-muted-foreground tabular-nums">
+                              {new Date(r.rented_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
+                            </TableCell>
+                            <TableCell className="text-muted-foreground tabular-nums">
+                              {new Date(r.due_date).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {r.returned_at ? new Date(r.returned_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "-"}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <div className="sheet px-4 md:hidden">
                     {past_rentals.map((r) => (
-                      <TableRow
+                      <div
                         key={r.id}
-                        className="cursor-pointer"
+                        className="cursor-pointer space-y-1 border-b border-hairline py-3 last:border-0"
                         onClick={() => router.push(`/admin/books/${r.book.id}`)}
                       >
-                        <TableCell className="font-medium">{r.book.title}</TableCell>
-                        <TableCell className="text-muted-foreground font-mono text-sm">{r.book.barcode}</TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {new Date(r.rented_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {new Date(r.due_date).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {r.returned_at ? new Date(r.returned_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "-"}
-                        </TableCell>
-                      </TableRow>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-semibold">{r.book.title}</span>
+                          <span className="shrink-0 text-xs text-muted-foreground">
+                            반납: {r.returned_at ? new Date(r.returned_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "-"}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {r.book.barcode} · {new Date(r.rented_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })} ~ {new Date(r.due_date).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
+                        </p>
+                      </div>
                     ))}
-                  </TableBody>
-                </Table>
-              </div>
-              <div className="md:hidden space-y-2">
-                {past_rentals.map((r) => (
-                  <div
-                    key={r.id}
-                    className="border rounded-lg p-3 space-y-1 cursor-pointer hover:bg-muted/50"
-                    onClick={() => router.push(`/admin/books/${r.book.id}`)}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium truncate">{r.book.title}</span>
-                      <span className="text-xs text-muted-foreground shrink-0 ml-2">
-                        반납: {r.returned_at ? new Date(r.returned_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "-"}
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {r.book.barcode} · {new Date(r.rented_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })} ~ {new Date(r.due_date).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
-                    </p>
                   </div>
-                ))}
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+                </>
+              )}
+            </section>
+          </div>
+
+          {/* 오른쪽: 학원 정보 · 카드/비밀번호 · 젤리 */}
+          <div className="min-w-0 space-y-8">
+            {/* 학원 정보 (학원 모드에서만 그려짐) */}
+            <AcademyStudentCard userId={userId} />
+
+            {/* QR 회원카드 */}
+            {isCardMember && (
+              <section className="space-y-3">
+                <h2 className="section-title flex items-center gap-2">
+                  <QrCode className="size-4" />
+                  QR 회원카드
+                </h2>
+                <div className="sheet space-y-3 p-4">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <QrCodeSvg value={profile.phone_number} className="size-32 rounded-md border border-line bg-white p-1" />
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <Button onClick={() => router.push(`/admin/residents/cards?ids=${profile.id}`)}>
+                        <Printer className="mr-1 size-4" />
+                        카드 인쇄
+                      </Button>
+                      <p className="text-sm text-muted-foreground">같은 카드를 다시 인쇄합니다. 기존 카드도 계속 사용할 수 있어요.</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2 border-t border-hairline pt-3">
+                    {!reissueConfirm ? (
+                      <Button size="sm" variant="ghost" className="-ml-2 text-muted-foreground" onClick={() => setReissueConfirm(true)}>
+                        <RefreshCw className="mr-1 size-4" />
+                        카드 재발급 (분실 시)
+                      </Button>
+                    ) : (
+                      <div className="tone-danger flex flex-wrap items-center gap-2 rounded-[14px] p-3">
+                        <span className="text-sm">새 코드로 재발급하면 <b>기존 카드는 사용할 수 없습니다.</b> 진행할까요?</span>
+                        <Button size="sm" variant="destructive" className="bg-card" onClick={handleReissue} disabled={isCardAction}>
+                          {isCardAction && <Loader2 className="mr-1 size-4 animate-spin" />}
+                          재발급
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setReissueConfirm(false)} disabled={isCardAction}>
+                          취소
+                        </Button>
+                      </div>
+                    )}
+                    {cardMsg && <p className={msgClass(cardMsg.type)}>{cardMsg.text}</p>}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* 비밀번호(PIN) 재설정 */}
+            {!isCardMember && (
+              <section className="space-y-3">
+                <h2 className="section-title flex items-center gap-2">
+                  <KeyRound className="size-4" />
+                  비밀번호(PIN) 재설정
+                </h2>
+                <div className="sheet space-y-3 p-4">
+                  <p className="text-sm text-muted-foreground">
+                    비밀번호는 암호화되어 저장되므로 조회할 수 없습니다. 주민이 비밀번호를 잊은 경우 새 PIN 4자리로 재설정해 주세요.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Input
+                      inputMode="numeric"
+                      maxLength={4}
+                      placeholder="새 PIN 4자리"
+                      value={newPin}
+                      onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                      className="w-40 font-mono text-lg! tracking-widest placeholder:font-sans placeholder:text-base placeholder:tracking-normal"
+                    />
+                    <Button variant="outline" onClick={handleResetPin} disabled={isPinAction || newPin.length !== 4}>
+                      {isPinAction ? <Loader2 className="mr-1 size-4 animate-spin" /> : <KeyRound className="mr-1 size-4" />}
+                      재설정
+                    </Button>
+                  </div>
+                  {pinMsg && <p className={msgClass(pinMsg.type)}>{pinMsg.text}</p>}
+                </div>
+              </section>
+            )}
+
+            {/* 젤리 현황 */}
+            <section className="space-y-3">
+              <h2 className="section-title flex items-center gap-2">
+                <Candy className="size-4 fill-brand" />
+                젤리
+                {jellyBalance !== null && (
+                  <Badge variant="brand">{jellyBalance} 젤리</Badge>
+                )}
+              </h2>
+              {!isJellyLoaded ? (
+                <Button variant="outline" className="w-full" onClick={loadJelly} disabled={isJellyLoading}>
+                  {isJellyLoading ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Candy className="mr-2 size-4" />}
+                  젤리 현황 보기
+                </Button>
+              ) : (
+                <div className="space-y-4">
+                  {/* Give/Deduct */}
+                  <div className="panel space-y-3 p-4">
+                    <div className="flex gap-2">
+                      <Input
+                        type="number"
+                        placeholder="수량"
+                        value={jellyAmount}
+                        onChange={(e) => setJellyAmount(e.target.value)}
+                        className="h-11 w-24 shrink-0"
+                        min={1}
+                      />
+                      <Input
+                        placeholder="사유 (필수)"
+                        value={jellyDesc}
+                        onChange={(e) => setJellyDesc(e.target.value)}
+                        className="h-11 min-w-0 flex-1"
+                      />
+                    </div>
+                    {(!jellyAmount || !jellyDesc.trim()) && (
+                      <p className="text-xs text-muted-foreground">수량과 사유를 모두 입력해야 지급/차감이 가능합니다.</p>
+                    )}
+                    <div className="flex gap-2">
+                      <Button onClick={handleJellyGive} disabled={isJellyAction || !jellyAmount || !jellyDesc.trim()} className="h-11 flex-1">
+                        <Plus className="mr-1.5 size-4" />
+                        지급
+                      </Button>
+                      <Button variant="destructive" onClick={handleJellyDeduct} disabled={isJellyAction || !jellyAmount || !jellyDesc.trim()} className="h-11 flex-1">
+                        <Minus className="mr-1.5 size-4" />
+                        차감
+                      </Button>
+                    </div>
+                    {jellyMsg && <p className={msgClass(jellyMsg.type)}>{jellyMsg.text}</p>}
+                  </div>
+
+                  {/* History */}
+                  {jellyHistory.length === 0 ? (
+                    <p className="py-4 text-center text-sm text-muted-foreground">젤리 이력이 없습니다.</p>
+                  ) : (
+                    <div className="sheet max-h-60 overflow-y-auto px-4">
+                      {jellyHistory.map((h) => (
+                        <div key={h.id} className="list-row">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold">{jellyReasonLabel(h.reason)}</p>
+                            {(h.book_title || h.description) && (
+                              <p className="truncate text-xs text-muted-foreground">{h.book_title || h.description}</p>
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(h.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "short", day: "numeric", hour: "numeric", minute: "numeric" })}
+                            </p>
+                          </div>
+                          <span className={`num shrink-0 text-lg ${h.amount > 0 ? "" : "text-ink-danger"}`}>
+                            {h.amount > 0 ? "+" : ""}{h.amount}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

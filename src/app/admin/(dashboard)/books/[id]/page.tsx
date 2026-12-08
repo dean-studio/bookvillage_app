@@ -6,12 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -166,7 +160,7 @@ export default function AdminBookDetailPage() {
   if (isLoading && !book) {
     return (
       <div className="flex justify-center py-12">
-        <Loader2 className="size-8 animate-spin text-muted-foreground" />
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -175,159 +169,118 @@ export default function AdminBookDetailPage() {
     return (
       <div className="space-y-4">
         <Button variant="ghost" onClick={() => router.back()}>
-          <ChevronLeft className="size-4 mr-1" />
+          <ChevronLeft className="size-4" />
           뒤로
         </Button>
-        <p className="text-center text-muted-foreground py-8">도서를 찾을 수 없습니다.</p>
+        <div className="empty">
+          <BookOpen className="size-8" strokeWidth={1.5} />
+          <p className="font-semibold text-foreground">도서를 찾을 수 없습니다.</p>
+        </div>
       </div>
     );
   }
 
+  const isFeatured =
+    !!book.featured_until &&
+    new Date(book.featured_until) >= new Date(new Date().toISOString().split("T")[0]);
+  const hasAr =
+    arEnabled &&
+    (book.ar_level != null ||
+      book.ar_points != null ||
+      book.ar_quiz_no != null ||
+      book.ar_interest ||
+      book.word_count != null ||
+      book.lexile);
+
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-5xl">
       {/* 상단 네비 */}
-      <Button variant="ghost" onClick={() => router.back()}>
-        <ChevronLeft className="size-4 mr-1" />
+      <Button variant="ghost" className="mb-2 -ml-3" onClick={() => router.back()}>
+        <ChevronLeft className="size-4" />
         뒤로
       </Button>
+      <div className="page-head">
+        <h1 className="page-title">도서 정보</h1>
+        <Button variant="outline" size="sm" onClick={openEdit}>
+          <Pencil className="size-4" />
+          정보 수정
+        </Button>
+      </div>
 
-      {/* 도서 정보 */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg">도서 정보</CardTitle>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={openEdit}>
-                <Pencil className="size-4 mr-1" />
-                정보 수정
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-destructive hover:text-destructive"
-                onClick={() => { setDeleteError(""); setDeleteOpen(true); }}
-              >
-                <Trash2 className="size-4 mr-1" />
-                삭제
-              </Button>
-            </div>
+      {/* 머리 묶음: 표지 + 제목 + 상태 + 주요 행동 */}
+      <div className="sheet flex flex-col gap-5 p-5 sm:flex-row sm:gap-6 sm:p-6">
+        {book.cover_image ? (
+          <img
+            src={book.cover_image}
+            alt={book.title}
+            className="h-40 w-28 shrink-0 rounded-md border border-line bg-secondary object-cover sm:h-52 sm:w-36"
+          />
+        ) : (
+          <div className="flex h-40 w-28 shrink-0 items-center justify-center rounded-md border border-line bg-panel sm:h-52 sm:w-36">
+            <BookOpen className="size-8 text-muted-foreground" strokeWidth={1.5} />
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex gap-4">
-            {book.cover_image ? (
-              <img
-                src={book.cover_image}
-                alt={book.title}
-                className="w-24 h-36 object-cover rounded shrink-0"
-              />
-            ) : (
-              <div className="w-24 h-36 bg-muted rounded shrink-0 flex items-center justify-center">
-                <BookOpen className="size-8 text-muted-foreground" />
-              </div>
-            )}
-            <div className="space-y-1.5 min-w-0">
-              <h2 className="text-xl font-bold">{book.title}</h2>
-              <p className="text-muted-foreground">{book.author}</p>
-              {book.publisher && (
-                <p className="text-sm text-muted-foreground">출판사: {book.publisher}</p>
-              )}
-              <Badge variant={book.is_available ? "default" : "secondary"}>
-                {book.is_available ? "대출 가능" : "대출 중"}
+        )}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={book.is_available ? "success" : "info"}>
+              {book.is_available ? "대출 가능" : "대출 중"}
+            </Badge>
+            {isFeatured && (
+              <Badge variant="brand">
+                <Sparkles className="size-3" />
+                신작 지정 (~
+                {new Date(book.featured_until!).toLocaleDateString("ko-KR", {
+                  month: "short",
+                  day: "numeric",
+                })}
+                )
               </Badge>
-              {book.avg_rating !== null && (
-                <p className="text-sm">
-                  {"★".repeat(Math.round(book.avg_rating))}{" "}
-                  <span className="text-muted-foreground">
-                    {book.avg_rating.toFixed(1)} ({book.review_count}개 리뷰)
-                  </span>
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* 상세 정보 그리드 */}
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div>
-              <p className="text-muted-foreground">바코드</p>
-              <p className="font-mono">{book.barcode}</p>
-            </div>
-            {book.isbn && (
-              <div>
-                <p className="text-muted-foreground">ISBN</p>
-                <p className="font-mono">{book.isbn}</p>
-              </div>
-            )}
-            <div>
-              <p className="text-muted-foreground flex items-center gap-1">
-                <MapPin className="size-3" />
-                서가 위치
-              </p>
-              <p className="font-semibold">
-                {book.location_group}{book.location_detail ? ` > ${book.location_detail}` : ""}
-              </p>
-            </div>
-            {book.created_at && (
-              <div>
-                <p className="text-muted-foreground">등록일</p>
-                <p>
-                  {new Date(book.created_at).toLocaleDateString("ko-KR")}
-                </p>
-              </div>
-            )}
-            {book.created_by_name && (
-              <div>
-                <p className="text-muted-foreground">등록자</p>
-                <p className="font-medium">{book.created_by_name}</p>
-              </div>
             )}
           </div>
-
-          {arEnabled && (book.ar_level != null || book.ar_points != null || book.ar_quiz_no != null || book.ar_interest || book.word_count != null || book.lexile) && (
-            <div className="space-y-1.5">
-              <p className="text-sm text-muted-foreground">AR 정보</p>
-              <ArBadge book={book} />
-              {(book.ar_interest || book.word_count != null || book.lexile) && (
-                <p className="text-xs text-muted-foreground">
-                  {[
-                    book.ar_interest ? `Interest ${AR_INTEREST_LABELS[book.ar_interest] ?? book.ar_interest}` : null,
-                    book.word_count != null ? `${Number(book.word_count).toLocaleString()} words` : null,
-                    book.lexile ? `Lexile ${book.lexile}` : null,
-                  ].filter(Boolean).join(" · ")}
-                </p>
-              )}
-            </div>
+          <h2 className="mt-2 text-2xl font-extrabold leading-snug tracking-[-0.04em] sm:text-[1.75rem]">
+            {book.title}
+          </h2>
+          <p className="mt-1 text-muted-foreground">{book.author}</p>
+          {book.publisher && (
+            <p className="text-sm text-muted-foreground">출판사: {book.publisher}</p>
+          )}
+          {book.avg_rating !== null && (
+            <p className="mt-1 text-sm">
+              {"★".repeat(Math.round(book.avg_rating))}{" "}
+              <span className="text-muted-foreground">
+                {book.avg_rating.toFixed(1)} ({book.review_count}개 리뷰)
+              </span>
+            </p>
           )}
 
-          {book.description && (
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">설명</p>
-              <p className="text-sm">{book.description}</p>
+          <div className="mt-4 flex items-center gap-2 rounded-[14px] border border-panel-border bg-panel px-4 py-3">
+            <MapPin className="size-5 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">서가 위치</p>
+              <p className="font-bold">
+                {book.location_group}
+                {book.location_detail ? ` > ${book.location_detail}` : ""}
+              </p>
             </div>
-          )}
+          </div>
 
           {/* 신작 지정 */}
-          <div className="flex items-center gap-2 pt-2 border-t">
-            {book.featured_until && new Date(book.featured_until) >= new Date(new Date().toISOString().split('T')[0]) ? (
-              <>
-                <Badge variant="outline" className="border-yellow-500 text-yellow-600">
-                  <Sparkles className="size-3 mr-1" />
-                  신작 지정 (~{new Date(book.featured_until).toLocaleDateString("ko-KR", { month: "short", day: "numeric" })})
-                </Badge>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={isFeaturing}
-                  onClick={() => {
-                    startFeaturing(async () => {
-                      const result = await unsetBookFeatured(bookId);
-                      if (result.success) setBook((prev) => prev ? { ...prev, featured_until: null } : prev);
-                    });
-                  }}
-                >
-                  {isFeaturing ? <Loader2 className="size-3 animate-spin" /> : "해제"}
-                </Button>
-              </>
+          <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-auto sm:pt-4">
+            {isFeatured ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isFeaturing}
+                onClick={() => {
+                  startFeaturing(async () => {
+                    const result = await unsetBookFeatured(bookId);
+                    if (result.success) setBook((prev) => (prev ? { ...prev, featured_until: null } : prev));
+                  });
+                }}
+              >
+                {isFeaturing ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                신작 지정 해제
+              </Button>
             ) : (
               <Button
                 size="sm"
@@ -339,35 +292,31 @@ export default function AdminBookDetailPage() {
                     if (result.success) {
                       const until = new Date();
                       until.setDate(until.getDate() + 14);
-                      setBook((prev) => prev ? { ...prev, featured_until: until.toISOString().split('T')[0] } : prev);
+                      setBook((prev) =>
+                        prev ? { ...prev, featured_until: until.toISOString().split("T")[0] } : prev
+                      );
                     }
                   });
                 }}
               >
-                {isFeaturing ? <Loader2 className="size-3 mr-1 animate-spin" /> : <Sparkles className="size-3 mr-1" />}
+                {isFeaturing ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
                 신작 지정
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      {/* 대출 이력 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <History className="size-4" />
+      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        {/* 대출 이력 */}
+        <section className="min-w-0">
+          <h2 className="section-title flex items-center gap-2">
+            <History className="size-5" />
             대출 이력
-            <span className="text-sm font-normal text-muted-foreground">
-              ({rentals.length}건)
-            </span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+            <span className="text-sm font-normal text-muted-foreground">({rentals.length}건)</span>
+          </h2>
           {rentals.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-6">
-              대출 이력이 없습니다.
-            </p>
+            <p className="py-10 text-center text-muted-foreground">대출 이력이 없습니다.</p>
           ) : (
             <>
               {/* Desktop table */}
@@ -386,23 +335,23 @@ export default function AdminBookDetailPage() {
                     {rentals.map((r) => (
                       <TableRow key={r.id}>
                         <TableCell
-                          className="font-medium text-primary cursor-pointer hover:underline"
+                          className="cursor-pointer font-semibold underline-offset-4 hover:underline"
                           onClick={() => r.user_id && router.push(`/admin/residents/${r.user_id}`)}
                         >
                           {r.user.name} ({r.user.dong_ho})
                         </TableCell>
                         <TableCell className="text-muted-foreground">{r.user.dong_ho}</TableCell>
-                        <TableCell className="text-muted-foreground">
+                        <TableCell className="tabular-nums text-muted-foreground">
                           {new Date(r.rented_at).toLocaleDateString("ko-KR")}
                         </TableCell>
-                        <TableCell className="text-muted-foreground">
+                        <TableCell className="tabular-nums text-muted-foreground">
                           {new Date(r.due_date).toLocaleDateString("ko-KR")}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right tabular-nums">
                           {r.returned_at ? (
                             new Date(r.returned_at).toLocaleDateString("ko-KR")
                           ) : (
-                            <Badge variant="secondary">대출 중</Badge>
+                            <Badge variant="info">대출 중</Badge>
                           )}
                         </TableCell>
                       </TableRow>
@@ -411,34 +360,117 @@ export default function AdminBookDetailPage() {
                 </Table>
               </div>
               {/* Mobile cards */}
-              <div className="md:hidden space-y-2">
+              <div className="md:hidden">
                 {rentals.map((r) => (
-                  <div key={r.id} className="border rounded-lg p-3 space-y-1">
-                    <div className="flex items-center justify-between">
+                  <div key={r.id} className="list-row">
+                    <div className="min-w-0">
                       <span
-                        className="text-sm font-medium text-primary cursor-pointer hover:underline"
+                        className="cursor-pointer font-semibold underline-offset-4 hover:underline"
                         onClick={() => r.user_id && router.push(`/admin/residents/${r.user_id}`)}
                       >
                         {r.user.name} ({r.user.dong_ho})
                       </span>
-                      {r.returned_at ? (
-                        <span className="text-xs text-muted-foreground">
-                          반납: {new Date(r.returned_at).toLocaleDateString("ko-KR")}
-                        </span>
-                      ) : (
-                        <Badge variant="secondary" className="text-xs">대출 중</Badge>
-                      )}
+                      <p className="text-xs tabular-nums text-muted-foreground">
+                        {r.user.dong_ho} · {new Date(r.rented_at).toLocaleDateString("ko-KR")} ~{" "}
+                        {new Date(r.due_date).toLocaleDateString("ko-KR")}
+                      </p>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {r.user.dong_ho} · {new Date(r.rented_at).toLocaleDateString("ko-KR")} ~ {new Date(r.due_date).toLocaleDateString("ko-KR")}
-                    </p>
+                    {r.returned_at ? (
+                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                        반납: {new Date(r.returned_at).toLocaleDateString("ko-KR")}
+                      </span>
+                    ) : (
+                      <Badge variant="info" className="shrink-0">
+                        대출 중
+                      </Badge>
+                    )}
                   </div>
                 ))}
               </div>
             </>
           )}
-        </CardContent>
-      </Card>
+        </section>
+
+        {/* 부가 정보 */}
+        <aside className="min-w-0 space-y-8">
+          <section>
+            <h2 className="section-title">상세 정보</h2>
+            <div>
+              <div className="list-row">
+                <span className="text-sm text-muted-foreground">바코드</span>
+                <span className="font-mono text-sm">{book.barcode}</span>
+              </div>
+              {book.isbn && (
+                <div className="list-row">
+                  <span className="text-sm text-muted-foreground">ISBN</span>
+                  <span className="font-mono text-sm">{book.isbn}</span>
+                </div>
+              )}
+              {book.created_at && (
+                <div className="list-row">
+                  <span className="text-sm text-muted-foreground">등록일</span>
+                  <span className="text-sm tabular-nums">
+                    {new Date(book.created_at).toLocaleDateString("ko-KR")}
+                  </span>
+                </div>
+              )}
+              {book.created_by_name && (
+                <div className="list-row">
+                  <span className="text-sm text-muted-foreground">등록자</span>
+                  <span className="text-sm font-semibold">{book.created_by_name}</span>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {hasAr && (
+            <section>
+              <h2 className="section-title">AR 정보</h2>
+              <div className="space-y-1.5 pt-3">
+                <ArBadge book={book} />
+                {(book.ar_interest || book.word_count != null || book.lexile) && (
+                  <p className="text-xs text-muted-foreground">
+                    {[
+                      book.ar_interest
+                        ? `Interest ${AR_INTEREST_LABELS[book.ar_interest] ?? book.ar_interest}`
+                        : null,
+                      book.word_count != null ? `${Number(book.word_count).toLocaleString()} words` : null,
+                      book.lexile ? `Lexile ${book.lexile}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
+
+          {book.description && (
+            <section>
+              <h2 className="section-title">설명</h2>
+              <p className="pt-3 text-sm leading-relaxed">{book.description}</p>
+            </section>
+          )}
+
+          {/* 관리: 삭제는 주요 행동과 떨어뜨려 맨 아래 */}
+          <section>
+            <h2 className="section-title">관리</h2>
+            <div className="pt-3">
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => {
+                  setDeleteError("");
+                  setDeleteOpen(true);
+                }}
+              >
+                <Trash2 className="size-4" />
+                삭제
+              </Button>
+            </div>
+          </section>
+        </aside>
+      </div>
 
       {/* 도서 삭제 다이얼로그 */}
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
@@ -449,16 +481,16 @@ export default function AdminBookDetailPage() {
           {(() => {
             const rented = rentals.some((r) => !r.returned_at);
             const cancel = (
-              <Button variant="outline" className="flex-1 h-12" onClick={() => setDeleteOpen(false)} disabled={isDeleting}>
+              <Button variant="outline" className="h-12 flex-1" onClick={() => setDeleteOpen(false)} disabled={isDeleting}>
                 {rented && !lostDeleteAllowed ? "닫기" : "취소"}
               </Button>
             );
             return (
-              <div className="space-y-4 mt-2">
+              <div className="mt-2 space-y-4">
                 {rented ? (
-                  <div className="flex items-start gap-2 rounded-lg border border-destructive/50 bg-destructive/10 p-4">
-                    <AlertCircle className="size-5 text-destructive shrink-0 mt-0.5" />
-                    <p className="text-base text-destructive">
+                  <div className="tone-danger flex items-start gap-2 rounded-[14px] p-4">
+                    <AlertCircle className="mt-0.5 size-5 shrink-0" />
+                    <p className="text-base">
                       {lostDeleteAllowed ? (
                         <>
                           &quot;{book.title}&quot;은(는) 지금 대출 중이에요.
@@ -473,12 +505,12 @@ export default function AdminBookDetailPage() {
                 ) : (
                   <p className="text-lg text-muted-foreground">&quot;{book.title}&quot;을(를) 정말 삭제하시겠습니까?</p>
                 )}
-                {deleteError && <p className="text-sm text-destructive">{deleteError}</p>}
+                {deleteError && <p className="text-sm text-ink-danger">{deleteError}</p>}
                 <div className="flex gap-3">
                   {cancel}
                   {(!rented || lostDeleteAllowed) && (
-                    <Button variant="destructive" className="flex-1 h-12" onClick={() => handleDelete(rented)} disabled={isDeleting}>
-                      {isDeleting ? <Loader2 className="size-4 mr-1 animate-spin" /> : <Trash2 className="size-4 mr-1" />}
+                    <Button variant="destructive" className="h-12 flex-1" onClick={() => handleDelete(rented)} disabled={isDeleting}>
+                      {isDeleting ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
                       {rented ? "분실 처리 후 삭제" : "삭제"}
                     </Button>
                   )}
@@ -492,84 +524,109 @@ export default function AdminBookDetailPage() {
       {/* 도서 정보 수정 다이얼로그 */}
       <input ref={editFileRef} type="file" accept="image/*" className="hidden" onChange={handleEditUpload} />
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-xl">도서 정보 수정</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="flex gap-4">
               {/* 표지 */}
-              <div className="flex flex-col items-center gap-2 shrink-0">
+              <div className="flex shrink-0 flex-col items-center gap-2">
                 {ef.cover_image ? (
                   <div className="relative">
-                    <img src={ef.cover_image} alt="" className="w-24 h-32 object-cover rounded border" />
-                    <button type="button" className="absolute -top-2 -right-2 bg-background border rounded-full p-0.5" onClick={() => setEf((p) => ({ ...p, cover_image: "" }))}>
+                    <img src={ef.cover_image} alt="" className="h-32 w-24 rounded-md border border-line bg-secondary object-cover" />
+                    <button
+                      type="button"
+                      className="icon-btn absolute -right-2 -top-2 flex size-7 items-center justify-center rounded-full border border-line bg-card"
+                      onClick={() => setEf((p) => ({ ...p, cover_image: "" }))}
+                    >
                       <X className="size-3.5" />
                     </button>
                   </div>
                 ) : (
-                  <button type="button" onClick={() => editFileRef.current?.click()} disabled={isUploading}
-                    className="w-24 h-32 rounded border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-1 hover:border-primary/50 transition-colors">
-                    {isUploading ? <Loader2 className="size-5 animate-spin text-muted-foreground" /> : (<><Camera className="size-5 text-muted-foreground" /><span className="text-[10px] text-muted-foreground">표지</span></>)}
+                  <button
+                    type="button"
+                    onClick={() => editFileRef.current?.click()}
+                    disabled={isUploading}
+                    className="icon-btn flex h-32 w-24 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-panel-border bg-panel transition-colors hover:border-line"
+                  >
+                    {isUploading ? (
+                      <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                    ) : (
+                      <>
+                        <Camera className="size-5 text-muted-foreground" />
+                        <span className="text-[10px] text-muted-foreground">표지</span>
+                      </>
+                    )}
                   </button>
                 )}
                 {ef.cover_image && (
-                  <Button variant="ghost" size="sm" className="text-xs h-7" onClick={() => editFileRef.current?.click()} disabled={isUploading}>변경</Button>
+                  <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => editFileRef.current?.click()} disabled={isUploading}>
+                    변경
+                  </Button>
                 )}
               </div>
               {/* 기본 정보 */}
-              <div className="flex-1 space-y-2.5 min-w-0">
-                <div className="space-y-1">
-                  <label className="text-sm font-medium">도서명 *</label>
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <div>
+                  <label className="field-label">도서명 *</label>
                   <Input value={ef.title} onChange={(e) => setEf((p) => ({ ...p, title: e.target.value }))} className="h-10" />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-sm font-medium">저자</label>
+                <div>
+                  <label className="field-label">저자</label>
                   <Input value={ef.author} onChange={(e) => setEf((p) => ({ ...p, author: e.target.value }))} className="h-10" />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-sm font-medium">출판사</label>
+                <div>
+                  <label className="field-label">출판사</label>
                   <Input value={ef.publisher} onChange={(e) => setEf((p) => ({ ...p, publisher: e.target.value }))} className="h-10" />
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-sm font-medium">서가</label>
+              <div>
+                <label className="field-label">서가</label>
                 <select
                   value={ef.location_group}
                   onChange={(e) => setEf((p) => ({ ...p, location_group: e.target.value }))}
-                  className="w-full h-10 rounded-md border bg-background px-3 text-sm"
+                  className="h-10 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-brand"
                 >
                   <option value="">선택 안 함</option>
-                  {shelfNames.map((n) => <option key={n} value={n}>{n}</option>)}
+                  {shelfNames.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
                   {ef.location_group && !shelfNames.includes(ef.location_group) && (
                     <option value={ef.location_group}>{ef.location_group}</option>
                   )}
                 </select>
               </div>
-              <div className="space-y-1">
-                <label className="text-sm font-medium">상세 위치</label>
+              <div>
+                <label className="field-label">상세 위치</label>
                 <Input value={ef.location_detail} onChange={(e) => setEf((p) => ({ ...p, location_detail: e.target.value }))} className="h-10" placeholder="예: A-3" />
               </div>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-sm font-medium">설명</label>
-              <textarea value={ef.description} onChange={(e) => setEf((p) => ({ ...p, description: e.target.value }))} className="w-full min-h-24 rounded-md border bg-background px-3 py-2 text-sm" />
+            <div>
+              <label className="field-label">설명</label>
+              <textarea
+                value={ef.description}
+                onChange={(e) => setEf((p) => ({ ...p, description: e.target.value }))}
+                className="min-h-24 w-full rounded-lg border border-input bg-card px-3 py-2 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-brand"
+              />
             </div>
 
-            {arEnabled && (
-              <ArFieldsEditor value={arValues} onChange={setArValues} title={ef.title} />
-            )}
+            {arEnabled && <ArFieldsEditor value={arValues} onChange={setArValues} title={ef.title} />}
 
-            {editError && <p className="text-sm text-destructive">{editError}</p>}
+            {editError && <p className="text-sm text-ink-danger">{editError}</p>}
 
             <div className="flex gap-3">
-              <Button variant="outline" className="flex-1 h-11" onClick={() => setEditOpen(false)} disabled={isSaving}>취소</Button>
-              <Button className="flex-1 h-11 font-semibold" onClick={handleSaveEdit} disabled={isSaving || !ef.title.trim()}>
-                {isSaving ? <Loader2 className="size-4 mr-1 animate-spin" /> : null}저장
+              <Button variant="outline" className="h-11 flex-1" onClick={() => setEditOpen(false)} disabled={isSaving}>
+                취소
+              </Button>
+              <Button className="h-11 flex-1 font-semibold" onClick={handleSaveEdit} disabled={isSaving || !ef.title.trim()}>
+                {isSaving ? <Loader2 className="size-4 animate-spin" /> : null}저장
               </Button>
             </div>
           </div>

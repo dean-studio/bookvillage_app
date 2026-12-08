@@ -5,8 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { GraduationCap, Loader2, Save, Search, ChevronLeft, ChevronRight, AlertCircle } from "lucide-react";
+import { GraduationCap, Loader2, Save, Search, ChevronLeft, ChevronRight, AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { getBooksMissingAr, saveArBatch, type ArMissingGroup } from "@/app/actions/academy";
 import { ArFindLink } from "@/components/ar-fields";
 import { AR_INTERESTS, EMPTY_AR, hasAnyArValue, validateArValues, type ArValues } from "@/lib/ar";
@@ -145,161 +144,188 @@ function ArMissingView() {
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold flex items-center gap-2">
-        <GraduationCap className="size-6" />
-        AR 정보 입력
-      </h1>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+    <div>
+      <div className="page-head">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="page-title">AR 정보 입력</h1>
+          </div>
+          <p className="page-desc flex flex-wrap items-center gap-2">
             AR 레벨이 비어 있는 책
             <Badge variant="secondary">
               {meta.totalGroups}종 · {meta.totalBooks}권
             </Badge>
-            <form
-              className="ml-auto flex items-center gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!confirmLeave()) return;
-                setPage(1);
-                setAppliedQuery(query.trim());
+          </p>
+        </div>
+        <form
+          className="flex w-full items-center gap-2 sm:w-auto"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!confirmLeave()) return;
+            setPage(1);
+            setAppliedQuery(query.trim());
+          }}
+        >
+          <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
+            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input className="pl-10" placeholder="제목·저자·바코드·ISBN" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+          <Button variant="outline" type="submit" className="shrink-0" aria-label="검색">
+            <Search className="size-4" />
+          </Button>
+        </form>
+      </div>
+
+      <div className="space-y-4">
+        <p className="panel p-3 text-sm text-muted-foreground">
+          칸 사이는 Tab, 아래 줄 같은 칸은 Enter로 이동합니다. 같은 ISBN 책(복본)은 한 줄로 묶어 함께 저장합니다. AR 찾기를 누르면 제목이 복사되고 AR BookFinder가 열립니다.
+        </p>
+        {meta.truncated && (
+          <p className="tone-warn flex items-start gap-2 rounded-[14px] p-3 text-sm font-semibold">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            책이 많아 앞쪽 10,000권만 보여 줍니다. 검색으로 좁혀 주세요.
+          </p>
+        )}
+
+        {msg && (
+          <p
+            className={cn(
+              "flex items-start gap-2 rounded-[14px] p-3 text-sm font-semibold",
+              msg.type === "success" ? "tone-ok" : "tone-danger",
+            )}
+          >
+            {msg.type === "error" ? <AlertCircle className="mt-0.5 size-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 size-4 shrink-0" />}
+            {msg.text}
+          </p>
+        )}
+
+        {isLoading && groups.length === 0 ? (
+          <div className="flex justify-center py-8">
+            <Loader2 className="size-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : groups.length === 0 ? (
+          <div className="empty">
+            <GraduationCap className="size-8" strokeWidth={1.5} />
+            <p className="font-semibold text-foreground">{appliedQuery ? "검색 결과가 없습니다." : "AR 정보가 비어 있는 책이 없습니다."}</p>
+          </div>
+        ) : (
+          <div className="sheet overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line">
+                  <th className="!px-3 !py-2.5 text-left text-[0.8125rem] font-bold">책</th>
+                  {COLS.map((c) => (
+                    <th key={c.key} className="!px-1 !py-2.5 text-left text-[0.8125rem] font-bold whitespace-nowrap">
+                      {c.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((g, rowIdx) => {
+                  const key = rowKey(g);
+                  const v = edits[key] ?? EMPTY_AR;
+                  const err = rowErrors[key];
+                  return (
+                    <tr
+                      key={key}
+                      className={cn(
+                        "border-b border-hairline align-top last:border-b-0",
+                        err && "bg-pastel-pink/25",
+                        hasAnyArValue(v) && !err && "bg-accent",
+                      )}
+                    >
+                      <td className="min-w-56 !px-3 !py-2">
+                        <Link href={`/admin/books/${g.ids[0]}`} className="font-semibold hover:underline" tabIndex={-1}>
+                          {g.title}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">
+                          {[g.author, g.isbn, g.shelf].filter(Boolean).join(" · ")}
+                          {g.ids.length > 1 && <span className="ml-1 font-semibold text-foreground">· 복본 {g.ids.length}권</span>}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <ArFindLink title={g.title} />
+                          {err && <span className="text-xs font-semibold text-ink-danger">{err}</span>}
+                        </div>
+                      </td>
+                      {COLS.map((c, colIdx) => (
+                        <td key={c.key} className="!px-1 !py-2">
+                          {c.key === "ar_interest" ? (
+                            <select
+                              data-ar-row={rowIdx}
+                              data-ar-col={colIdx}
+                              className={cn("h-10 rounded-lg border border-input bg-card px-1 outline-none focus-visible:ring-[3px] focus-visible:ring-brand", c.width)}
+                              value={v.ar_interest}
+                              onChange={(e) => setCell(key, "ar_interest", e.target.value)}
+                              onKeyDown={(e) => handleEnter(e, rowIdx, colIdx)}
+                            >
+                              <option value="">-</option>
+                              {AR_INTERESTS.map((i) => (
+                                <option key={i} value={i}>
+                                  {i}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <Input
+                              data-ar-row={rowIdx}
+                              data-ar-col={colIdx}
+                              className={cn("px-2 tabular-nums", c.width)}
+                              placeholder={c.placeholder}
+                              inputMode={c.inputMode}
+                              value={v[c.key]}
+                              maxLength={c.key === "lexile" ? 10 : 12}
+                              onChange={(e) => setCell(key, c.key, e.target.value)}
+                              onKeyDown={(e) => handleEnter(e, rowIdx, colIdx)}
+                            />
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* 저장 줄: 긴 표를 내려도 화면 아래에 붙어 있다 */}
+        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-3 border-t border-line bg-background px-1 py-3">
+          <Button onClick={handleSave} disabled={isSaving || dirtyKeys.length === 0}>
+            {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+            한 번에 저장 ({dirtyKeys.length}줄)
+          </Button>
+          <div className="ml-auto flex items-center gap-3">
+            <Button
+              size="icon"
+              variant="outline"
+              className="icon-btn size-11"
+              aria-label="이전 쪽"
+              disabled={page <= 1 || isLoading}
+              onClick={() => {
+                if (confirmLeave()) setPage((p) => p - 1);
               }}
             >
-              <Input className="h-9 w-56" placeholder="제목·저자·바코드·ISBN" value={query} onChange={(e) => setQuery(e.target.value)} />
-              <Button size="sm" variant="outline" type="submit">
-                <Search className="size-4" />
-              </Button>
-            </form>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            칸 사이는 Tab, 아래 줄 같은 칸은 Enter로 이동합니다. 같은 ISBN 책(복본)은 한 줄로 묶어 함께 저장합니다. AR 찾기를 누르면 제목이 복사되고 AR BookFinder가 열립니다.
-          </p>
-          {meta.truncated && <p className="text-sm text-amber-600">책이 많아 앞쪽 10,000권만 보여 줍니다. 검색으로 좁혀 주세요.</p>}
-
-          {msg && (
-            <p className={cn("flex items-center gap-1.5 text-sm", msg.type === "success" ? "text-green-600" : "text-destructive")}>
-              {msg.type === "error" && <AlertCircle className="size-4" />}
-              {msg.text}
-            </p>
-          )}
-
-          {isLoading && groups.length === 0 ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="size-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : groups.length === 0 ? (
-            <p className="py-6 text-center text-muted-foreground">{appliedQuery ? "검색 결과가 없습니다." : "AR 정보가 비어 있는 책이 없습니다."}</p>
-          ) : (
-            <div className="overflow-x-auto rounded-md border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted">
-                  <tr>
-                    <th className="px-2 py-2 text-left font-medium">책</th>
-                    {COLS.map((c) => (
-                      <th key={c.key} className="px-1 py-2 text-left font-medium whitespace-nowrap">
-                        {c.label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {groups.map((g, rowIdx) => {
-                    const key = rowKey(g);
-                    const v = edits[key] ?? EMPTY_AR;
-                    const err = rowErrors[key];
-                    return (
-                      <tr key={key} className={cn("border-t align-top", err && "bg-destructive/5", hasAnyArValue(v) && !err && "bg-primary/5")}>
-                        <td className="px-2 py-1.5 min-w-56">
-                          <Link href={`/admin/books/${g.ids[0]}`} className="font-medium hover:underline" tabIndex={-1}>
-                            {g.title}
-                          </Link>
-                          <p className="text-xs text-muted-foreground">
-                            {[g.author, g.isbn, g.shelf].filter(Boolean).join(" · ")}
-                            {g.ids.length > 1 && <span className="ml-1 font-medium text-foreground">· 복본 {g.ids.length}권</span>}
-                          </p>
-                          <div className="flex items-center gap-2">
-                            <ArFindLink title={g.title} />
-                            {err && <span className="text-xs text-destructive">{err}</span>}
-                          </div>
-                        </td>
-                        {COLS.map((c, colIdx) => (
-                          <td key={c.key} className="px-1 py-1.5">
-                            {c.key === "ar_interest" ? (
-                              <select
-                                data-ar-row={rowIdx}
-                                data-ar-col={colIdx}
-                                className={cn("h-9 rounded-md border bg-background px-1", c.width)}
-                                value={v.ar_interest}
-                                onChange={(e) => setCell(key, "ar_interest", e.target.value)}
-                                onKeyDown={(e) => handleEnter(e, rowIdx, colIdx)}
-                              >
-                                <option value="">-</option>
-                                {AR_INTERESTS.map((i) => (
-                                  <option key={i} value={i}>
-                                    {i}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <Input
-                                data-ar-row={rowIdx}
-                                data-ar-col={colIdx}
-                                className={cn("h-9 px-2", c.width)}
-                                placeholder={c.placeholder}
-                                inputMode={c.inputMode}
-                                value={v[c.key]}
-                                maxLength={c.key === "lexile" ? 10 : 12}
-                                onChange={(e) => setCell(key, c.key, e.target.value)}
-                                onKeyDown={(e) => handleEnter(e, rowIdx, colIdx)}
-                              />
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={handleSave} disabled={isSaving || dirtyKeys.length === 0}>
-              {isSaving ? <Loader2 className="size-4 mr-1 animate-spin" /> : <Save className="size-4 mr-1" />}
-              한 번에 저장 ({dirtyKeys.length}줄)
+              <ChevronLeft className="size-4" />
             </Button>
-            <div className="ml-auto flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page <= 1 || isLoading}
-                onClick={() => {
-                  if (confirmLeave()) setPage((p) => p - 1);
-                }}
-              >
-                <ChevronLeft className="size-4" />
-              </Button>
-              <span className="text-sm text-muted-foreground">
-                {page} / {meta.totalPages}
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page >= meta.totalPages || isLoading}
-                onClick={() => {
-                  if (confirmLeave()) setPage((p) => p + 1);
-                }}
-              >
-                <ChevronRight className="size-4" />
-              </Button>
-            </div>
+            <span className="text-sm font-semibold tabular-nums">
+              {page} / {meta.totalPages}
+            </span>
+            <Button
+              size="icon"
+              variant="outline"
+              className="icon-btn size-11"
+              aria-label="다음 쪽"
+              disabled={page >= meta.totalPages || isLoading}
+              onClick={() => {
+                if (confirmLeave()) setPage((p) => p + 1);
+              }}
+            >
+              <ChevronRight className="size-4" />
+            </Button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

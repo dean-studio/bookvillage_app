@@ -1,15 +1,13 @@
 "use client";
 
 import { useState, useEffect, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Globe, Loader2, Save } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ImageIcon, Loader2 } from "lucide-react";
 import { getLibrarySettings, updateLibrarySetting, uploadOgImage } from "@/app/actions/settings";
+import { LoadingBlock, ManageHead, SaveNote, SettingRow } from "../_parts";
 
 export default function OgSettingsPage() {
-  const router = useRouter();
   const [ogTitle, setOgTitle] = useState("");
   const [ogDescription, setOgDescription] = useState("");
   const [ogImageUrl, setOgImageUrl] = useState("");
@@ -59,128 +57,114 @@ export default function OgSettingsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" onClick={() => router.push("/admin/manage")}>
-          <ArrowLeft className="size-4 mr-1" />
-          관리
-        </Button>
-        <h1 className="text-2xl font-bold">OG 메타데이터</h1>
-      </div>
+    <div>
+      <ManageHead title="OG 메타데이터" />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Globe className="size-4" />
-            공유 시 표시되는 정보
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {!loaded ? (
-            <div className="flex items-center justify-center py-4">
-              <Loader2 className="size-4 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
-            <>
-              <div className="flex items-end gap-2">
-                <div className="flex-1 space-y-1.5">
-                  <label className="text-sm font-medium">OG 제목</label>
+      <div className="grid max-w-6xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Card>
+          <CardHeader>
+            <CardTitle>공유 시 표시되는 정보</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {!loaded ? (
+              <LoadingBlock />
+            ) : (
+              <>
+                <SettingRow
+                  wide
+                  label={<label htmlFor="og-title">OG 제목</label>}
+                  onSave={() => handleSave("og_title", ogTitle)}
+                  saving={savingKey === "og_title"}
+                  disabled={savingKey !== null}
+                  note={msg?.key === "og_title" && <SaveNote type={msg.type} text={msg.text} />}
+                >
                   <Input
+                    id="og-title"
                     type="text"
                     placeholder="예: 성남 중앙힐스테이트2차 도서관"
                     value={ogTitle}
                     onChange={(e) => setOgTitle(e.target.value)}
-                    className="max-w-xs"
+                    className="min-w-0 flex-1"
                   />
-                </div>
-                <Button
-                  size="sm"
-                  onClick={() => handleSave("og_title", ogTitle)}
-                  disabled={savingKey !== null}
-                >
-                  {savingKey === "og_title" ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4 mr-1" />}
-                  저장
-                </Button>
-              </div>
-              {msg?.key === "og_title" && (
-                <p className={`text-xs ${msg.type === "success" ? "text-green-600" : "text-destructive"}`}>
-                  {msg.text}
-                </p>
-              )}
+                </SettingRow>
 
-              <div className="flex items-end gap-2">
-                <div className="flex-1 space-y-1.5">
-                  <label className="text-sm font-medium">OG 설명</label>
+                <SettingRow
+                  wide
+                  label={<label htmlFor="og-desc">OG 설명</label>}
+                  onSave={() => handleSave("og_description", ogDescription)}
+                  saving={savingKey === "og_description"}
+                  disabled={savingKey !== null}
+                  note={msg?.key === "og_description" && <SaveNote type={msg.type} text={msg.text} />}
+                >
                   <Input
+                    id="og-desc"
                     type="text"
                     placeholder="아파트 스마트 작은도서관"
                     value={ogDescription}
                     onChange={(e) => setOgDescription(e.target.value)}
-                    className="max-w-md"
+                    className="min-w-0 flex-1"
                   />
-                </div>
-                <Button
-                  size="sm"
-                  onClick={() => handleSave("og_description", ogDescription)}
-                  disabled={savingKey !== null}
-                >
-                  {savingKey === "og_description" ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4 mr-1" />}
-                  저장
-                </Button>
-              </div>
-              {msg?.key === "og_description" && (
-                <p className={`text-xs ${msg.type === "success" ? "text-green-600" : "text-destructive"}`}>
-                  {msg.text}
-                </p>
-              )}
+                </SettingRow>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">OG 이미지</label>
-                {ogImageUrl && (
-                  <div className="flex items-center gap-3 p-3 border rounded-lg bg-muted/30">
-                    <img src={ogImageUrl} alt="OG 이미지" className="max-h-20 object-contain" />
-                  </div>
-                )}
-                <div className="flex items-center gap-2">
+                <SettingRow
+                  wide
+                  label="OG 이미지"
+                  hint="최대 2MB, 1200x630px 권장. 비어있으면 로고 이미지 사용"
+                  onSave={() => handleSave("og_image_url", ogImageUrl)}
+                  saving={savingKey === "og_image_url"}
+                  disabled={savingKey !== null}
+                  note={
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleOgImageUpload}
+                          disabled={isUploadingOgImage}
+                          className="max-w-xs"
+                        />
+                        {isUploadingOgImage && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
+                      </div>
+                      {msg?.key === "og_image_url" && <SaveNote type={msg.type} text={msg.text} />}
+                    </div>
+                  }
+                >
                   <Input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleOgImageUpload}
-                    disabled={isUploadingOgImage}
-                    className="max-w-xs"
+                    type="text"
+                    placeholder="또는 URL 직접 입력"
+                    value={ogImageUrl}
+                    onChange={(e) => setOgImageUrl(e.target.value)}
+                    className="min-w-0 flex-1"
                   />
-                  {isUploadingOgImage && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
-                </div>
-                <p className="text-xs text-muted-foreground">최대 2MB, 1200x630px 권장. 비어있으면 로고 이미지 사용</p>
-                <div className="flex items-end gap-2">
-                  <div className="flex-1">
-                    <Input
-                      type="text"
-                      placeholder="또는 URL 직접 입력"
-                      value={ogImageUrl}
-                      onChange={(e) => setOgImageUrl(e.target.value)}
-                      className="max-w-md"
-                    />
-                  </div>
-                  <Button
-                    size="sm"
-                    onClick={() => handleSave("og_image_url", ogImageUrl)}
-                    disabled={savingKey !== null}
-                  >
-                    {savingKey === "og_image_url" ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4 mr-1" />}
-                    저장
-                  </Button>
-                </div>
+                </SettingRow>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 지금 입력한 값이 공유했을 때 어떻게 보이는지 (화면 표시만) */}
+        <Card variant="panel">
+          <CardHeader>
+            <CardTitle>미리보기</CardTitle>
+            <CardDescription>카카오톡·문자로 주소를 보냈을 때 보이는 모습이에요.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="sheet overflow-hidden">
+              <div className="flex aspect-[1200/630] items-center justify-center border-b border-line bg-secondary">
+                {ogImageUrl ? (
+                  <img src={ogImageUrl} alt="OG 이미지" className="size-full object-cover" />
+                ) : (
+                  <ImageIcon className="size-8 text-muted-foreground" strokeWidth={1.5} />
+                )}
               </div>
-              {msg?.key === "og_image_url" && (
-                <p className={`text-xs ${msg.type === "success" ? "text-green-600" : "text-destructive"}`}>
-                  {msg.text}
-                </p>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+              <div className="p-3">
+                <p className="truncate font-bold">{ogTitle || "OG 제목"}</p>
+                <p className="line-clamp-2 text-sm text-muted-foreground">{ogDescription || "OG 설명"}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

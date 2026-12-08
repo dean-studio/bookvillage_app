@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRightLeft, Loader2, ScanBarcode, Undo2, AlertTriangle, CheckCircle2, Camera, Volume2, VolumeX, X } from "lucide-react";
+import { Loader2, ScanBarcode, Undo2, AlertTriangle, CheckCircle2, Camera, Volume2, VolumeX, X } from "lucide-react";
 import { CameraScan } from "@/components/camera-scan";
 import { ScanNoticeBanner } from "@/components/scan-notice";
 import {
@@ -63,9 +62,9 @@ function groupShelves(shelves: Shelf[]): { title: string; items: Shelf[] }[] {
 function Cover({ src }: { src: string | null }) {
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className="w-9 h-12 object-cover rounded shrink-0 bg-muted" />
+    <img src={src} alt="" className="h-12 w-9 shrink-0 rounded-[5px] border border-line bg-secondary object-cover" />
   ) : (
-    <div className="w-9 h-12 rounded shrink-0 bg-muted" />
+    <div className="h-12 w-9 shrink-0 rounded-[5px] border border-line bg-panel" />
   );
 }
 
@@ -169,39 +168,55 @@ export default function ShelfMovePage() {
   }
 
   return (
-    <div className="space-y-6 pb-24">
-      <h1 className="text-2xl font-bold flex items-center gap-2">
-        <ArrowRightLeft className="size-6" />
-        책장 이동
-      </h1>
+    <div className="pb-24">
+      <div className="page-head">
+        <h1 className="page-title">책장 이동</h1>
+        {shelf && (
+          <p className="flex items-baseline gap-1">
+            <span className="text-sm font-semibold text-muted-foreground">담은 책</span>
+            <span className="num text-4xl">{toMove.length}</span>
+            <span className="text-sm font-semibold">권</span>
+          </p>
+        )}
+      </div>
 
-      {/* 1. 책장 선택 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">1. 옮길 책장을 고르세요</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <div className="space-y-10">
+        {/* 1. 책장 선택 */}
+        <section>
+          <h2 className="section-title flex items-center gap-3">
+            <span className="num text-3xl">1</span>
+            <span>옮길 책장을 고르세요</span>
+          </h2>
           {!shelves ? (
-            <div className="flex justify-center py-6"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+            <div className="flex justify-center py-8">
+              <Loader2 className="size-5 animate-spin text-muted-foreground" />
+            </div>
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-5 pt-4">
               {groupShelves(shelves).map((sec) => (
                 <section key={sec.title} className="space-y-2">
-                  <h3 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                  <h3 className="flex items-center gap-2 text-sm font-bold">
+                    <span className="pd" />
                     {sec.title}
-                    <span className="font-normal">{sec.items.reduce((n, s) => n + s.count, 0)}권</span>
+                    <span className="font-normal tabular-nums text-muted-foreground">
+                      {sec.items.reduce((n, s) => n + s.count, 0)}권
+                    </span>
                   </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                     {sec.items.map((s) => (
                       <button
                         key={s.name}
-                        onClick={() => { setShelf(s.name); setCameraOn(false); setShelfQuery(""); }}
-                        className={`text-left rounded-lg border-2 px-3 py-2 transition-colors ${
-                          shelf === s.name ? "border-primary bg-primary/10" : "border-border hover:border-primary/40"
+                        onClick={() => {
+                          setShelf(s.name);
+                          setCameraOn(false);
+                          setShelfQuery("");
+                        }}
+                        className={`sheet !px-3.5 py-2.5 text-left transition-colors ${
+                          shelf === s.name ? "border-[1.5px] bg-accent" : "hover:bg-secondary"
                         }`}
                       >
-                        <p className="font-semibold">{s.name}</p>
-                        <p className="text-xs text-muted-foreground">{s.count}권</p>
+                        <p className="font-bold leading-snug">{s.name}</p>
+                        <p className="text-xs tabular-nums text-muted-foreground">{s.count}권</p>
                       </button>
                     ))}
                   </div>
@@ -209,225 +224,268 @@ export default function ShelfMovePage() {
               ))}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </section>
 
-      {/* 2. 바코드 연속 스캔 → 대기 목록 */}
-      {shelf && (
-        <Card className="border-primary/50">
-          <CardHeader>
-            <CardTitle className="flex flex-wrap items-baseline gap-2 text-base">
-              2. 옮길 책 바코드를 찍어 <span className="text-xl text-primary">{shelf}</span> 목록에 담으세요
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <form
-              className="flex gap-2 max-w-xl"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const code = barcode;
-                setBarcode("");
-                void scan.enqueue(code);
-                inputRef.current?.focus();
-              }}
-            >
-              <Input
-                ref={inputRef}
-                value={barcode}
-                onChange={(e) => setBarcode(e.target.value)}
-                placeholder="바코드 스캔 / 입력 후 Enter"
-                className="h-14 text-xl font-mono"
-                autoComplete="off"
-              />
-              <Button type="submit" className="h-14 px-6" disabled={!barcode.trim()}>
-                {scan.busy ? <Loader2 className="size-5 animate-spin" /> : <ScanBarcode className="size-5" />}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-14 px-4"
-                onClick={() => setSoundOn((v) => !v)}
-                title={soundOn ? "소리 끄기" : "소리 켜기"}
+        {shelf && (
+          <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:gap-8">
+            {/* 2. 바코드 연속 스캔 → 대기 목록 */}
+            <section className="min-w-0 space-y-4">
+              <h2 className="section-title flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="num text-3xl">2</span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  옮길 책 바코드를 찍어
+                  <span className="rounded-full border border-line bg-brand px-3 py-0.5 text-lg text-brand-foreground">
+                    {shelf}
+                  </span>
+                  목록에 담으세요
+                </span>
+              </h2>
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const code = barcode;
+                  setBarcode("");
+                  void scan.enqueue(code);
+                  inputRef.current?.focus();
+                }}
               >
-                {soundOn ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
-              </Button>
-            </form>
+                <Input
+                  ref={inputRef}
+                  value={barcode}
+                  onChange={(e) => setBarcode(e.target.value)}
+                  placeholder="바코드 스캔 / 입력 후 Enter"
+                  className="h-14 min-w-0 flex-1 font-mono text-xl"
+                  autoComplete="off"
+                />
+                <Button type="submit" className="h-14 shrink-0 px-5" disabled={!barcode.trim()}>
+                  {scan.busy ? <Loader2 className="size-5 animate-spin" /> : <ScanBarcode className="size-5" />}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-14 shrink-0 !px-4"
+                  onClick={() => setSoundOn((v) => !v)}
+                  title={soundOn ? "소리 끄기" : "소리 켜기"}
+                >
+                  {soundOn ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
+                </Button>
+              </form>
 
-            {scan.notice && <ScanNoticeBanner notice={scan.notice} />}
+              {scan.notice && <ScanNoticeBanner notice={scan.notice} />}
 
-            {cameraOn ? (
-              <CameraScan key={shelf} onScan={scan.enqueue} onClose={() => setCameraOn(false)} />
-            ) : (
-              <Button variant="outline" className="h-12 w-full sm:w-auto" onClick={() => setCameraOn(true)}>
-                <Camera className="size-5 mr-2" />휴대폰 카메라로 찍기
-              </Button>
-            )}
-            <p className="text-sm text-muted-foreground">
-              리더기나 카메라로 연속해서 찍으면 아래 목록에 쌓여요. 입력칸을 누르지 않아도 리더기로 찍으면 바로 들어가요.
-              다 찍었으면 <b className="text-foreground">[옮기기]</b>를 누르세요.
-            </p>
+              {cameraOn ? (
+                <CameraScan key={shelf} onScan={scan.enqueue} onClose={() => setCameraOn(false)} />
+              ) : (
+                <Button variant="outline" size="lg" className="w-full sm:w-auto" onClick={() => setCameraOn(true)}>
+                  <Camera className="size-5" />
+                  휴대폰 카메라로 찍기
+                </Button>
+              )}
 
-            {/* 대기 목록 */}
-            {scan.items.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-semibold">옮길 목록 <Badge variant="secondary">{toMove.length}권</Badge></p>
-                  {errorCount > 0 && (
-                    <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={scan.clearErrors}>
-                      오류 {errorCount}건 지우기
+              {/* 대기 목록 */}
+              {scan.items.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="flex items-center gap-2 font-bold">
+                      옮길 목록 <Badge>{toMove.length}권</Badge>
+                    </p>
+                    {errorCount > 0 && (
+                      <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={scan.clearErrors}>
+                        오류 {errorCount}건 지우기
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="ml-auto text-muted-foreground"
+                      onClick={scan.clear}
+                      disabled={committing}
+                    >
+                      목록 비우기
                     </Button>
-                  )}
-                  <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground" onClick={scan.clear} disabled={committing}>
-                    목록 비우기
-                  </Button>
+                  </div>
+                  <div className="sheet max-h-[50vh] overflow-y-auto">
+                    {scan.items.map((it) =>
+                      it.state === "loading" ? (
+                        <div key={it.key} className="flex items-center gap-3 border-b border-hairline p-3 last:border-b-0">
+                          <Loader2 className="size-5 shrink-0 animate-spin text-muted-foreground" />
+                          <span className="font-mono text-sm text-muted-foreground">{it.barcode}</span>
+                        </div>
+                      ) : it.state === "error" ? (
+                        <div
+                          key={it.key}
+                          className="flex items-center gap-3 border-b border-hairline bg-pastel-pink/25 p-3 last:border-b-0"
+                        >
+                          <AlertTriangle className="size-5 shrink-0 text-ink-danger" />
+                          <p className="min-w-0 flex-1 text-sm font-semibold">{it.error}</p>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="icon-btn size-10 shrink-0"
+                            onClick={() => scan.remove(it.key)}
+                            aria-label="빼기"
+                          >
+                            <X className="size-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div
+                          key={it.key}
+                          className={`flex items-center gap-3 border-b border-hairline p-3 last:border-b-0 ${
+                            it.data.from === shelf ? "opacity-50" : ""
+                          }`}
+                        >
+                          <Cover src={it.data.book.cover_image} />
+                          <div className="min-w-0 flex-1">
+                            <p className="line-clamp-1 font-semibold">{it.data.book.title}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {it.data.from === shelf ? (
+                                `이미 ${shelf}에 있어요`
+                              ) : (
+                                <>
+                                  {it.data.from} → <b className="text-foreground">{shelf}</b>
+                                </>
+                              )}
+                            </p>
+                          </div>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="icon-btn size-10 shrink-0"
+                            onClick={() => scan.remove(it.key)}
+                            aria-label="목록에서 빼기"
+                          >
+                            <X className="size-4" />
+                          </Button>
+                        </div>
+                      )
+                    )}
+                  </div>
                 </div>
-                <div className="rounded-lg border divide-y max-h-[50vh] overflow-y-auto">
-                  {scan.items.map((it) =>
-                    it.state === "loading" ? (
-                      <div key={it.key} className="flex items-center gap-3 p-3">
-                        <Loader2 className="size-5 animate-spin text-muted-foreground shrink-0" />
-                        <span className="font-mono text-sm text-muted-foreground">{it.barcode}</span>
-                      </div>
-                    ) : it.state === "error" ? (
-                      <div key={it.key} className="flex items-center gap-3 p-3 bg-destructive/5">
-                        <AlertTriangle className="size-5 text-destructive shrink-0" />
-                        <p className="min-w-0 flex-1 text-sm text-destructive">{it.error}</p>
-                        <Button size="icon-sm" variant="ghost" onClick={() => scan.remove(it.key)} aria-label="빼기"><X className="size-4" /></Button>
-                      </div>
-                    ) : (
-                      <div key={it.key} className={`flex items-center gap-3 p-3 ${it.data.from === shelf ? "opacity-50" : ""}`}>
-                        <Cover src={it.data.book.cover_image} />
+              )}
+
+              <p className="panel p-4 text-sm leading-relaxed text-muted-foreground">
+                리더기나 카메라로 연속해서 찍으면 아래 목록에 쌓여요. 입력칸을 누르지 않아도 리더기로 찍으면 바로
+                들어가요. 다 찍었으면 <b className="text-foreground">[옮기기]</b>를 누르세요.
+              </p>
+
+              {/* 옮긴 기록 (되돌리기) */}
+              {history.length > 0 && (
+                <div className="space-y-2 pt-4">
+                  <h3 className="flex items-center gap-2 font-bold">
+                    옮긴 기록 <Badge variant="success">{movedCount}권</Badge>
+                  </h3>
+                  <div className="sheet max-h-[50vh] overflow-y-auto">
+                    {history.map((h) => (
+                      <div
+                        key={h.key}
+                        className={`flex items-center gap-3 border-b border-hairline p-3 last:border-b-0 ${
+                          h.undone ? "opacity-50" : ""
+                        }`}
+                      >
+                        <Cover src={h.book.cover_image} />
                         <div className="min-w-0 flex-1">
-                          <p className="font-medium line-clamp-1">{it.data.book.title}</p>
+                          <p className="line-clamp-1 font-semibold">{h.book.title}</p>
                           <p className="text-sm text-muted-foreground">
-                            {it.data.from === shelf ? `이미 ${shelf}에 있어요` : <>{it.data.from} → <b className="text-foreground">{shelf}</b></>}
+                            {h.undone ? (
+                              `되돌림 · ${h.from}에 그대로`
+                            ) : (
+                              <span className="inline-flex items-center gap-1">
+                                <CheckCircle2 className="size-3.5 text-ink-ok" />
+                                {h.from} → <b className="text-foreground">{h.to}</b>
+                              </span>
+                            )}
                           </p>
                         </div>
-                        <Button size="icon-sm" variant="ghost" onClick={() => scan.remove(it.key)} aria-label="목록에서 빼기"><X className="size-4" /></Button>
+                        {!h.undone && (
+                          <Button size="sm" variant="outline" className="shrink-0" onClick={() => handleUndo(h)}>
+                            <Undo2 className="size-4" />
+                            되돌리기
+                          </Button>
+                        )}
                       </div>
-                    )
-                  )}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* 고른 책장에 지금 있는 책 (이동 완료) */}
-      {shelf && (
-        <Card>
-          <CardHeader className="space-y-2">
-            <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-              {shelf}에 있는 책
-              {currentShelfBooks && <Badge variant="secondary">{currentShelfBooks.length}권</Badge>}
-            </CardTitle>
-            {currentShelfBooks && currentShelfBooks.length > 0 && (
-              <Input
-                value={shelfQuery}
-                onChange={(e) => setShelfQuery(e.target.value)}
-                placeholder="제목·바코드 찾기"
-                className="max-w-xs"
-              />
-            )}
-          </CardHeader>
-          <CardContent>
-            {!filteredShelfBooks ? (
-              <div className="flex justify-center py-6"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
-            ) : filteredShelfBooks.length === 0 ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">
-                {q ? "찾는 책이 없어요." : "아직 이 책장으로 옮긴 책이 없어요."}
-              </p>
-            ) : (
-              <ul className="max-h-[60vh] divide-y overflow-y-auto rounded-lg border text-sm">
-                {filteredShelfBooks.map((b) => (
-                  <li key={b.id} className="flex items-center gap-3 px-3 py-2">
-                    <Cover src={b.cover_image} />
-                    <span className="min-w-0 flex-1 line-clamp-2">{b.title}</span>
-                    <span className="shrink-0 font-mono text-muted-foreground">{b.barcode}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* 옮긴 기록 (되돌리기) */}
-      {history.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">옮긴 기록 <Badge variant="secondary">{movedCount}권</Badge></CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-lg border divide-y max-h-[50vh] overflow-y-auto">
-              {history.map((h) => (
-                <div key={h.key} className={`flex items-center gap-3 p-3 ${h.undone ? "opacity-50" : ""}`}>
-                  <Cover src={h.book.cover_image} />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium line-clamp-1">{h.book.title}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {h.undone ? (
-                        `되돌림 · ${h.from}에 그대로`
-                      ) : (
-                        <span className="inline-flex items-center gap-1">
-                          <CheckCircle2 className="size-3.5 text-green-600" />
-                          {h.from} → <b className="text-foreground">{h.to}</b>
-                        </span>
-                      )}
-                    </p>
+                    ))}
                   </div>
-                  {!h.undone && (
-                    <Button size="sm" variant="ghost" onClick={() => handleUndo(h)}>
-                      <Undo2 className="size-4 mr-1" />되돌리기
-                    </Button>
-                  )}
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+              )}
+            </section>
 
-      {/* 아직 안 찍은 책 (예전 책장 이름에 남은 책) */}
-      {unscanned && unscanned.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-              아직 안 찍은 책
-              <Badge variant="secondary">{unscanned.reduce((n, g) => n + g.books.length, 0)}권</Badge>
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              지금 배치도에 없는 예전 책장 이름에 남아 있는 책이에요. 책장마다 다 찍은 뒤에도 남아 있으면 분실·다른 칸·폐기 확인이 필요해요.
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {unscanned.map((g) => (
-              <details key={g.group} className="rounded-lg border">
-                <summary className="flex cursor-pointer items-center gap-2 p-3 font-medium">
-                  {g.group || "(책장 없음)"}
-                  <Badge variant="outline">{g.books.length}권</Badge>
-                </summary>
-                <ul className="max-h-80 divide-y overflow-y-auto border-t text-sm">
-                  {g.books.map((b) => (
-                    <li key={b.id} className="flex items-center gap-2 px-3 py-2">
-                      <span className="min-w-0 flex-1 truncate">{b.title}</span>
-                      <span className="shrink-0 font-mono text-muted-foreground">{b.barcode}</span>
+            {/* 고른 책장에 지금 있는 책 (이동 완료) */}
+            <section className="min-w-0 space-y-3">
+              <h2 className="section-title flex flex-wrap items-center gap-2">
+                {shelf}에 있는 책
+                {currentShelfBooks && <Badge variant="secondary">{currentShelfBooks.length}권</Badge>}
+              </h2>
+              {currentShelfBooks && currentShelfBooks.length > 0 && (
+                <Input
+                  value={shelfQuery}
+                  onChange={(e) => setShelfQuery(e.target.value)}
+                  placeholder="제목·바코드 찾기"
+                />
+              )}
+              {!filteredShelfBooks ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                </div>
+              ) : filteredShelfBooks.length === 0 ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                  {q ? "찾는 책이 없어요." : "아직 이 책장으로 옮긴 책이 없어요."}
+                </p>
+              ) : (
+                <ul className="sheet max-h-[60vh] overflow-y-auto text-sm">
+                  {filteredShelfBooks.map((b) => (
+                    <li key={b.id} className="flex items-center gap-3 border-b border-hairline px-3 py-2 last:border-b-0">
+                      <Cover src={b.cover_image} />
+                      <span className="line-clamp-2 min-w-0 flex-1">{b.title}</span>
+                      <span className="shrink-0 font-mono text-xs text-muted-foreground">{b.barcode}</span>
                     </li>
                   ))}
                 </ul>
-              </details>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* 아직 안 찍은 책 (예전 책장 이름에 남은 책) */}
+        {unscanned && unscanned.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="section-title flex flex-wrap items-center gap-2">
+              아직 안 찍은 책
+              <Badge variant="warning">{unscanned.reduce((n, g) => n + g.books.length, 0)}권</Badge>
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              지금 배치도에 없는 예전 책장 이름에 남아 있는 책이에요. 책장마다 다 찍은 뒤에도 남아 있으면 분실·다른
+              칸·폐기 확인이 필요해요.
+            </p>
+            <div className="space-y-2">
+              {unscanned.map((g) => (
+                <details key={g.group} className="sheet overflow-hidden">
+                  <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-4 py-3 font-semibold hover:bg-secondary">
+                    {g.group || "(책장 없음)"}
+                    <Badge variant="outline">{g.books.length}권</Badge>
+                  </summary>
+                  <ul className="max-h-80 overflow-y-auto border-t border-line text-sm">
+                    {g.books.map((b) => (
+                      <li key={b.id} className="flex items-center gap-2 border-b border-hairline px-4 py-2 last:border-b-0">
+                        <span className="min-w-0 flex-1 truncate">{b.title}</span>
+                        <span className="shrink-0 font-mono text-xs text-muted-foreground">{b.barcode}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
 
       {/* 하단 고정: 옮기기 */}
       {shelf && toMove.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:left-60">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:left-60">
           <div className="mx-auto flex max-w-3xl items-center gap-3">
             <p className="flex-1 text-sm sm:text-base">
-              <b className="text-lg">{toMove.length}권</b>을 <b className="text-primary">{shelf}</b>(으)로 옮길까요?
+              <b className="text-lg">{toMove.length}권</b>을 <b>{shelf}</b>(으)로 옮길까요?
               {scan.busy && <span className="ml-2 text-muted-foreground">확인 중…</span>}
             </p>
             <Button className="h-12 px-6 text-base font-bold" onClick={handleCommit} disabled={committing || scan.busy}>

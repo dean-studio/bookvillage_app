@@ -4,12 +4,6 @@ import { useState, useEffect, useTransition, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -193,36 +187,35 @@ function DraggableItem({
       {...attributes}
       onPointerDown={handlePointerDown}
       onClick={handleClick}
-      className={`absolute rounded-md border-2 flex flex-col items-center justify-center gap-0.5 select-none transition-shadow hover:shadow-lg ${
-        draggable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
-      } ${isDragging ? "opacity-30" : ""} ${isSelected ? "ring-2 ring-primary ring-offset-2" : ""} ${
-        isLabel ? "border-dashed" : ""
+      className={`absolute flex flex-col items-center justify-center gap-0.5 rounded-lg border select-none transition-transform ${
+        draggable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer hover:-translate-y-0.5"
+      } ${isDragging ? "opacity-30" : ""} ${isSelected ? "ring-2 ring-foreground ring-offset-2 ring-offset-card" : ""} ${
+        isLabel ? "border-dashed border-muted-foreground/60" : "border-[1.5px] border-line"
       }`}
       style={{
         left: shelf.position_x * CELL_SIZE,
         top: shelf.position_y * CELL_SIZE,
         width: shelf.width * CELL_SIZE - 4,
         height: shelf.height * CELL_SIZE - 4,
-        backgroundColor: isLabel ? shelf.color + "10" : shelf.color + "20",
-        borderColor: shelf.color,
+        // 책장의 지정 색(사용자 데이터)을 파스텔 면으로, 외곽선은 검정
+        backgroundColor: isLabel
+          ? `color-mix(in srgb, ${shelf.color} 10%, var(--card))`
+          : `color-mix(in srgb, ${shelf.color} 34%, #fff)`,
         margin: 2,
       }}
     >
-      {draggable && <GripVertical className="size-3 text-muted-foreground absolute top-0.5 right-0.5 opacity-40" />}
+      {draggable && <GripVertical className={`absolute right-0.5 top-0.5 size-3 opacity-50 ${isLabel ? "text-muted-foreground" : "text-black"}`} />}
       {isLabel && iconName !== "none" && (
-        <IconComp className="size-4" style={{ color: shelf.color }} />
+        <IconComp className="size-4 text-muted-foreground" />
       )}
       <span
-        className={`max-w-full px-1 text-center break-keep leading-tight ${shelf.font_size > 0 ? "" : isLabel ? "text-[10px]" : "text-xs"} ${shelf.font_bold ? "font-bold" : isLabel ? "" : "font-semibold"}`}
-        style={{
-          color: shelf.color,
-          ...(shelf.font_size > 0 ? { fontSize: shelf.font_size } : {}),
-        }}
+        className={`max-w-full px-1 text-center break-keep leading-tight ${shelf.font_size > 0 ? "" : isLabel ? "text-[10px]" : "text-xs"} ${shelf.font_bold ? "font-bold" : isLabel ? "" : "font-bold"} ${isLabel ? "text-muted-foreground" : "text-black"}`}
+        style={shelf.font_size > 0 ? { fontSize: shelf.font_size } : undefined}
       >
         {displayText}
       </span>
       {!isLabel && (
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-[10px] tabular-nums text-black/70">
           {shelf.book_count}권
         </span>
       )}
@@ -237,9 +230,8 @@ function DraggableItem({
           onClick={(e) => e.stopPropagation()}
         >
           <svg
-            className="w-3 h-3 absolute bottom-0.5 right-0.5 opacity-50"
+            className={`absolute bottom-0.5 right-0.5 h-3 w-3 opacity-70 ${isLabel ? "text-muted-foreground" : "text-black"}`}
             viewBox="0 0 12 12"
-            style={{ color: shelf.color }}
           >
             <path
               d="M10 2L2 10M10 6L6 10M10 10L10 10"
@@ -263,30 +255,28 @@ function ItemOverlay({ shelf }: { shelf: Shelf }) {
 
   return (
     <div
-      className={`rounded-md border-2 flex flex-col items-center justify-center gap-0.5 select-none shadow-xl ${
-        isLabel ? "border-dashed" : ""
+      className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border select-none ${
+        isLabel ? "border-dashed border-muted-foreground/60" : "border-2 border-line"
       }`}
       style={{
         width: shelf.width * CELL_SIZE - 4,
         height: shelf.height * CELL_SIZE - 4,
-        backgroundColor: isLabel ? shelf.color + "30" : shelf.color + "40",
-        borderColor: shelf.color,
+        backgroundColor: isLabel
+          ? `color-mix(in srgb, ${shelf.color} 22%, var(--card))`
+          : `color-mix(in srgb, ${shelf.color} 50%, #fff)`,
       }}
     >
       {isLabel && iconName !== "none" && (
-        <IconComp className="size-4" style={{ color: shelf.color }} />
+        <IconComp className="size-4 text-muted-foreground" />
       )}
       <span
-        className={`max-w-full px-1 text-center break-keep leading-tight ${shelf.font_size > 0 ? "" : isLabel ? "text-[10px]" : "text-xs"} ${shelf.font_bold ? "font-bold" : isLabel ? "" : "font-semibold"}`}
-        style={{
-          color: shelf.color,
-          ...(shelf.font_size > 0 ? { fontSize: shelf.font_size } : {}),
-        }}
+        className={`max-w-full px-1 text-center break-keep leading-tight ${shelf.font_size > 0 ? "" : isLabel ? "text-[10px]" : "text-xs"} ${shelf.font_bold ? "font-bold" : isLabel ? "" : "font-bold"} ${isLabel ? "text-muted-foreground" : "text-black"}`}
+        style={shelf.font_size > 0 ? { fontSize: shelf.font_size } : undefined}
       >
         {displayText}
       </span>
       {!isLabel && (
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-[10px] tabular-nums text-black/70">
           {shelf.book_count}권
         </span>
       )}
@@ -611,49 +601,37 @@ export function ShelfGrid() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold">서재 관리</h1>
+    <div>
+      <div className="page-head">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="page-title">서재 관리</h1>
           {selectedIds.size > 0 && (
             <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="text-xs">
-                {selectedIds.size}개 선택
-              </Badge>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs h-7 text-destructive hover:text-destructive"
-                onClick={() => setDeleteConfirmOpen(true)}
-              >
-                <Trash2 className="size-3 mr-1" />
+              <Badge>{selectedIds.size}개 선택</Badge>
+              <Button variant="destructive" size="sm" onClick={() => setDeleteConfirmOpen(true)}>
+                <Trash2 className="size-4" />
                 삭제
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs h-7"
-                onClick={clearSelection}
-              >
+              <Button variant="ghost" size="sm" onClick={clearSelection}>
                 선택 해제
               </Button>
             </div>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant={editMode ? "default" : "outline"}
             onClick={() => { setEditMode(!editMode); clearSelection(); }}
           >
-            <Pencil className="size-4 mr-2" />
+            <Pencil className="size-4" />
             {editMode ? "편집 완료" : "편집"}
           </Button>
           <Button variant="outline" onClick={() => openCreateDialog("label")}>
-            <Tag className="size-4 mr-2" />
+            <Tag className="size-4" />
             라벨 추가
           </Button>
           <Button variant="outline" onClick={() => openCreateDialog("shelf")}>
-            <Plus className="size-4 mr-2" />
+            <Plus className="size-4" />
             서재 추가
           </Button>
         </div>
@@ -661,8 +639,8 @@ export function ShelfGrid() {
 
       <div className="flex gap-4">
         <div className="flex-1 min-w-0">
-          <Card>
-            <CardContent className="p-4 overflow-auto">
+          <div className={`sheet ${editMode ? "border-2 border-dashed" : ""}`}>
+            <div className="overflow-auto p-4">
               <DndContext
                 sensors={sensors}
                 onDragStart={handleDragStart}
@@ -672,7 +650,7 @@ export function ShelfGrid() {
                   {COL_LABELS.map((label) => (
                     <div
                       key={label}
-                      className="text-xs font-medium text-muted-foreground text-center"
+                      className="text-center text-xs font-semibold tabular-nums text-muted-foreground"
                       style={{ width: CELL_SIZE }}
                     >
                       {label}
@@ -685,7 +663,7 @@ export function ShelfGrid() {
                     {Array.from({ length: GRID_ROWS }, (_, i) => (
                       <div
                         key={i}
-                        className="text-xs font-medium text-muted-foreground flex items-center justify-center"
+                        className="flex items-center justify-center text-xs font-semibold tabular-nums text-muted-foreground"
                         style={{ height: CELL_SIZE }}
                       >
                         {i + 1}
@@ -695,7 +673,7 @@ export function ShelfGrid() {
 
                   <div
                     ref={gridContainerRef}
-                    className="relative border border-border rounded"
+                    className="relative rounded-lg border border-line bg-background"
                     style={{
                       width: GRID_COLS * CELL_SIZE,
                       height: GRID_ROWS * CELL_SIZE,
@@ -706,29 +684,11 @@ export function ShelfGrid() {
                       className="absolute inset-0 pointer-events-none"
                       style={{
                         backgroundImage:
-                          `linear-gradient(to right, hsl(var(--border)) 1px, transparent 1px),
-                           linear-gradient(to bottom, hsl(var(--border)) 1px, transparent 1px)`,
+                          `linear-gradient(to right, var(--hairline) 1px, transparent 1px),
+                           linear-gradient(to bottom, var(--hairline) 1px, transparent 1px)`,
                         backgroundSize: `${CELL_SIZE}px ${CELL_SIZE}px`,
                       }}
                     />
-                    <div className="absolute inset-0 pointer-events-none">
-                      {Array.from({ length: GRID_ROWS }, (_, row) =>
-                        Array.from({ length: GRID_COLS }, (_, col) => (
-                          <div
-                            key={`${row}-${col}`}
-                            className={(row + col) % 2 === 0 ? "bg-muted/30" : ""}
-                            style={{
-                              position: "absolute",
-                              left: col * CELL_SIZE,
-                              top: row * CELL_SIZE,
-                              width: CELL_SIZE,
-                              height: CELL_SIZE,
-                            }}
-                          />
-                        ))
-                      )}
-                    </div>
-
                     {shelves.map((shelf) => (
                       <DraggableItem
                         key={shelf.id}
@@ -751,17 +711,17 @@ export function ShelfGrid() {
 
                     {shelves.length === 0 && !isLoading && (
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="text-center text-muted-foreground space-y-2">
-                          <Library className="size-12 mx-auto opacity-30" />
-                          <p className="text-sm">서재가 없습니다</p>
+                        <div className="space-y-2 text-center text-muted-foreground">
+                          <Library className="mx-auto size-10" strokeWidth={1.5} />
+                          <p className="text-sm font-semibold text-foreground">서재가 없습니다</p>
                           <p className="text-xs">&quot;서재 추가&quot; 버튼으로 서재를 만들어주세요</p>
                         </div>
                       </div>
                     )}
 
                     {isLoading && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-background/50">
-                        <Loader2 className="size-6 animate-spin" />
+                      <div className="absolute inset-0 flex items-center justify-center bg-background/60">
+                        <Loader2 className="size-5 animate-spin text-muted-foreground" />
                       </div>
                     )}
                   </div>
@@ -772,7 +732,7 @@ export function ShelfGrid() {
                     <div className="relative">
                       <ItemOverlay shelf={activeShelf} />
                       {selectedIds.has(activeShelf.id) && selectedIds.size > 1 && (
-                        <div className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                        <div className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                           {selectedIds.size}
                         </div>
                       )}
@@ -780,8 +740,8 @@ export function ShelfGrid() {
                   ) : null}
                 </DragOverlay>
               </DndContext>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
 
       </div>
@@ -809,13 +769,13 @@ export function ShelfGrid() {
           </DialogHeader>
           <div className="space-y-4 mt-2">
             {createError && (
-              <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg p-3">
+              <div className="tone-danger flex items-center gap-2 rounded-[14px] p-3 text-sm font-semibold">
                 <AlertCircle className="size-4 shrink-0" />
                 {createError}
               </div>
             )}
-            <div className="space-y-2">
-              <label className="text-sm font-medium">
+            <div>
+              <label className="field-label">
                 {createType === "shelf" ? "서재 이름" : "라벨 텍스트"}
               </label>
               <Input
@@ -828,8 +788,8 @@ export function ShelfGrid() {
             </div>
 
             {createType === "label" && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">아이콘</label>
+              <div>
+                <label className="field-label">아이콘</label>
                 <div className="flex gap-1.5 flex-wrap">
                   {LABEL_ICONS.map((item) => {
                     const Icon = item.icon;
@@ -837,10 +797,10 @@ export function ShelfGrid() {
                       <button
                         key={item.name}
                         type="button"
-                        className={`w-8 h-8 rounded-md border flex items-center justify-center transition-all ${
+                        className={`icon-btn flex size-9 items-center justify-center rounded-lg border transition-all ${
                           newIcon === item.name
-                            ? "border-foreground bg-accent scale-110"
-                            : "border-border hover:bg-accent/50"
+                            ? "border-line bg-accent"
+                            : "border-panel-border bg-card hover:bg-secondary"
                         }`}
                         onClick={() => setNewIcon(item.name)}
                       >
@@ -852,18 +812,18 @@ export function ShelfGrid() {
               </div>
             )}
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium">폰트</label>
+            <div>
+              <label className="field-label">폰트</label>
               <div className="flex items-center gap-2">
                 <div className="flex gap-1 flex-wrap flex-1">
                   {FONT_SIZES.map((size) => (
                     <button
                       key={size}
                       type="button"
-                      className={`h-7 min-w-[2rem] px-1.5 rounded text-xs border transition-all ${
+                      className={`icon-btn h-8 min-w-[2.25rem] rounded-full border px-2 text-xs transition-all ${
                         newFontSize === size
-                          ? "border-foreground bg-accent font-bold"
-                          : "border-border hover:bg-accent/50"
+                          ? "border-line bg-primary font-bold text-primary-foreground"
+                          : "border-panel-border bg-card hover:bg-secondary"
                       }`}
                       onClick={() => setNewFontSize(size)}
                     >
@@ -873,10 +833,10 @@ export function ShelfGrid() {
                 </div>
                 <button
                   type="button"
-                  className={`h-7 w-8 rounded border text-sm font-bold transition-all ${
+                  className={`icon-btn h-8 w-9 shrink-0 self-start rounded-full border text-sm font-bold transition-all ${
                     newFontBold
-                      ? "border-foreground bg-accent"
-                      : "border-border hover:bg-accent/50"
+                      ? "border-line bg-primary text-primary-foreground"
+                      : "border-panel-border bg-card hover:bg-secondary"
                   }`}
                   onClick={() => setNewFontBold(!newFontBold)}
                 >
@@ -885,17 +845,17 @@ export function ShelfGrid() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium">색상</label>
+            <div>
+              <label className="field-label">색상</label>
               <div className="flex gap-1.5 flex-wrap">
                 {COLORS.map((color) => (
                   <button
                     key={color}
                     type="button"
-                    className={`w-7 h-7 rounded-md border-2 transition-all ${
+                    className={`icon-btn size-7 rounded-full border border-line transition-all ${
                       newColor === color
-                        ? "border-foreground scale-110"
-                        : "border-transparent"
+                        ? "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-card"
+                        : ""
                     }`}
                     style={{ backgroundColor: color }}
                     onClick={() => setNewColor(color)}
@@ -909,11 +869,11 @@ export function ShelfGrid() {
               disabled={isCreating || !newName.trim()}
             >
               {isCreating ? (
-                <Loader2 className="size-4 mr-2 animate-spin" />
+                <Loader2 className="size-4 animate-spin" />
               ) : createType === "shelf" ? (
-                <Plus className="size-4 mr-2" />
+                <Plus className="size-4 " />
               ) : (
-                <Tag className="size-4 mr-2" />
+                <Tag className="size-4 " />
               )}
               {createType === "shelf" ? "서재 추가" : "라벨 추가"}
             </Button>
@@ -937,8 +897,8 @@ export function ShelfGrid() {
           </DialogHeader>
           {editShelf && (
             <div className="space-y-4 mt-2">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">
+              <div>
+                <label className="field-label">
                   {editShelf.type === "label" ? "라벨 텍스트" : "서재 이름"}
                 </label>
                 <Input
@@ -950,8 +910,8 @@ export function ShelfGrid() {
               </div>
 
               {editShelf.type === "label" && (
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">아이콘</label>
+                <div>
+                  <label className="field-label">아이콘</label>
                   <div className="flex gap-1.5 flex-wrap">
                     {LABEL_ICONS.map((item) => {
                       const Icon = item.icon;
@@ -959,10 +919,10 @@ export function ShelfGrid() {
                         <button
                           key={item.name}
                           type="button"
-                          className={`w-8 h-8 rounded-md border flex items-center justify-center transition-all ${
+                          className={`icon-btn flex size-9 items-center justify-center rounded-lg border transition-all ${
                             editIcon === item.name
-                              ? "border-foreground bg-accent scale-110"
-                              : "border-border hover:bg-accent/50"
+                              ? "border-line bg-accent"
+                              : "border-panel-border bg-card hover:bg-secondary"
                           }`}
                           onClick={() => setEditIcon(item.name)}
                         >
@@ -974,18 +934,18 @@ export function ShelfGrid() {
                 </div>
               )}
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">폰트</label>
+              <div>
+                <label className="field-label">폰트</label>
                 <div className="flex items-center gap-2">
                   <div className="flex gap-1 flex-wrap flex-1">
                     {FONT_SIZES.map((size) => (
                       <button
                         key={size}
                         type="button"
-                        className={`h-7 min-w-[2rem] px-1.5 rounded text-xs border transition-all ${
+                        className={`icon-btn h-8 min-w-[2.25rem] rounded-full border px-2 text-xs transition-all ${
                           editFontSize === size
-                            ? "border-foreground bg-accent font-bold"
-                            : "border-border hover:bg-accent/50"
+                            ? "border-line bg-primary font-bold text-primary-foreground"
+                            : "border-panel-border bg-card hover:bg-secondary"
                         }`}
                         onClick={() => setEditFontSize(size)}
                       >
@@ -995,10 +955,10 @@ export function ShelfGrid() {
                   </div>
                   <button
                     type="button"
-                    className={`h-7 w-8 rounded border text-sm font-bold transition-all ${
+                    className={`icon-btn h-8 w-9 shrink-0 self-start rounded-full border text-sm font-bold transition-all ${
                       editFontBold
-                        ? "border-foreground bg-accent"
-                        : "border-border hover:bg-accent/50"
+                        ? "border-line bg-primary text-primary-foreground"
+                        : "border-panel-border bg-card hover:bg-secondary"
                     }`}
                     onClick={() => setEditFontBold(!editFontBold)}
                   >
@@ -1007,17 +967,17 @@ export function ShelfGrid() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">색상</label>
+              <div>
+                <label className="field-label">색상</label>
                 <div className="flex gap-1.5 flex-wrap">
                   {COLORS.map((color) => (
                     <button
                       key={color}
                       type="button"
-                      className={`w-7 h-7 rounded-md border-2 transition-all ${
+                      className={`icon-btn size-7 rounded-full border border-line transition-all ${
                         editColor === color
-                          ? "border-foreground scale-110"
-                          : "border-transparent"
+                          ? "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-card"
+                          : ""
                       }`}
                       style={{ backgroundColor: color }}
                       onClick={() => setEditColor(color)}
@@ -1036,7 +996,7 @@ export function ShelfGrid() {
                     router.push(`/admin/books/shelf/${encodeURIComponent(editShelf.name)}`);
                   }}
                 >
-                  <Library className="size-5 mr-2" />
+                  <Library className="size-5 " />
                   도서 관리
                 </Button>
               )}
@@ -1049,9 +1009,9 @@ export function ShelfGrid() {
                   disabled={isSavingEdit || !editName.trim()}
                 >
                   {isSavingEdit ? (
-                    <Loader2 className="size-4 mr-2 animate-spin" />
+                    <Loader2 className="size-4 animate-spin" />
                   ) : (
-                    <CheckCircle2 className="size-4 mr-2" />
+                    <CheckCircle2 className="size-4 " />
                   )}
                   저장
                 </Button>
@@ -1061,7 +1021,7 @@ export function ShelfGrid() {
                   onClick={() => handleDelete(editShelf.id)}
                   disabled={isLoading}
                 >
-                  <Trash2 className="size-4 mr-2" />
+                  <Trash2 className="size-4 " />
                   삭제
                 </Button>
               </div>
@@ -1093,7 +1053,7 @@ export function ShelfGrid() {
                 variant="destructive"
                 onClick={handleBatchDelete}
               >
-                <Trash2 className="size-4 mr-2" />
+                <Trash2 className="size-4 " />
                 {selectedIds.size}개 삭제
               </Button>
             </div>

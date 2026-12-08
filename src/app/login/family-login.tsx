@@ -56,7 +56,7 @@ export function FamilyLogin({ logoUrl, apartmentName }: { logoUrl: string; apart
     "h-[8.5vh] min-h-16 text-[clamp(1.6rem,4.5vw,2.8rem)] font-semibold transition-transform duration-75 active:scale-90 active:brightness-90";
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-dvh flex-col bg-background">
       <div className="flex w-full max-w-lg mx-auto flex-col items-center flex-1 px-6 py-[3vh] gap-[3vh]">
         <Link href="/" className="flex-shrink-0 active:opacity-70">
           <img src={logoUrl || "/logo.png"} alt={apartmentName || "도서관"} className="max-h-20 object-contain" />
@@ -64,7 +64,7 @@ export function FamilyLogin({ logoUrl, apartmentName }: { logoUrl: string; apart
 
         {!selected ? (
           <>
-            <p className="text-[clamp(1.6rem,4vw,2.4rem)] font-bold text-center">누가 책을 빌릴까요?</p>
+            <p className="text-[clamp(1.6rem,4vw,2.4rem)] font-extrabold tracking-[-0.045em] text-center">누가 책을 빌릴까요?</p>
             {members === null ? (
               <Loader2 className="size-8 animate-spin text-muted-foreground" />
             ) : members.length === 0 ? (
@@ -79,10 +79,10 @@ export function FamilyLogin({ logoUrl, apartmentName }: { logoUrl: string; apart
                   <button
                     key={m.id}
                     onClick={() => choose(m)}
-                    className="flex flex-col items-center gap-2 rounded-2xl border-2 bg-card p-[clamp(1rem,3vw,1.5rem)] transition-transform active:scale-95 hover:border-primary/60"
+                    className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-card p-[clamp(1rem,3vw,1.5rem)] transition-[transform,background-color] active:scale-95 hover:bg-accent"
                   >
-                    <span className="flex items-center justify-center rounded-full bg-primary/10 size-[clamp(3.5rem,12vw,5rem)]">
-                      <UserRound className="size-[clamp(2rem,7vw,3rem)] text-primary" />
+                    <span className="flex items-center justify-center rounded-full border border-line bg-brand-soft size-[clamp(3.5rem,12vw,5rem)]">
+                      <UserRound className="size-[clamp(2rem,7vw,3rem)] text-black" strokeWidth={1.75} />
                     </span>
                     <span className="text-[clamp(1.3rem,3.5vw,1.8rem)] font-bold break-all">{m.name}</span>
                   </button>
@@ -93,7 +93,7 @@ export function FamilyLogin({ logoUrl, apartmentName }: { logoUrl: string; apart
         ) : (
           <>
             <div className="text-center space-y-1">
-              <p className="text-[clamp(1.6rem,4vw,2.4rem)] font-bold">{selected.name}</p>
+              <p className="text-[clamp(1.6rem,4vw,2.4rem)] font-extrabold tracking-[-0.045em]">{selected.name}</p>
               <p className="text-[clamp(1rem,2.5vw,1.3rem)] text-muted-foreground">비밀번호 4자리를 눌러 주세요</p>
             </div>
 
@@ -111,7 +111,7 @@ export function FamilyLogin({ logoUrl, apartmentName }: { logoUrl: string; apart
                 {isPending ? (
                   <Loader2 className="size-7 animate-spin text-muted-foreground" />
                 ) : error ? (
-                  <p className="rounded-lg bg-destructive/10 px-4 py-2 text-[clamp(1rem,2.5vw,1.3rem)] text-destructive">{error}</p>
+                  <p className="rounded-lg tone-danger px-4 py-2 text-[clamp(1rem,2.5vw,1.3rem)] text-black">{error}</p>
                 ) : null}
               </div>
             </div>
