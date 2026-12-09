@@ -9,9 +9,19 @@
 <meta property="og:title" content="책빌리지 도입 가이드">
 <meta property="og:description" content="작은 도서관 대출·반납 관리 프로그램. 무료, 리더기 없이 휴대폰으로 시작, 설치 요청은 10분 정도.">
 <meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://dean-studio.github.io/bookvillage_app/start/">
+<meta property="og:site_name" content="책빌리지">
+<meta property="og:image" content="https://dean-studio.github.io/bookvillage_app/start/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="책빌리지 도입 가이드 — 바코드 리더기 없이 휴대폰으로 시작해요">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="책빌리지 도입 가이드">
+<meta name="twitter:image" content="https://dean-studio.github.io/bookvillage_app/start/img/og.png">
 <meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14171f" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="img/logo.png">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -54,7 +64,7 @@ strong{font-weight:700}
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:12px;height:52px}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--ink);text-decoration:none;flex:none;font-size:16px}
-.brand img{width:28px;height:28px;border-radius:7px}
+.brand svg{display:block;height:22px;width:auto}
 .topnav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px;flex:1;min-width:0;
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent)}
 .topnav::-webkit-scrollbar{display:none}
@@ -344,7 +354,7 @@ dialog.lb::backdrop{background:rgba(10,12,18,.9)}
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="img/logo.png" alt="" width="192" height="192">책빌리지</a>
+    <a class="brand" href="#top"><svg role="img" aria-label="책빌리지" xmlns="http://www.w3.org/2000/svg" viewBox="-30.0 -775.0 3060.0 805.0"><g transform="scale(1,-1)"><path d="M1561.25 725.0V556.25H1828.75V481.25H1561.25V46.25H2013.75V222.5H1743.75V315.0H2013.75V725.0ZM2305.0 725.0V555.5H2441.25C2454.375 423.0 2401.875 289.625 2291.25 211.25V12.5C2394.125 38.5 2479.625 119.75 2535.0 206.0C2590.375 119.75 2675.875 38.5 2778.75 12.5V211.25C2668.125 289.625 2615.625 423.0 2628.75 555.5H2765.0V725.0ZM836.25 353.75V256.25H1290.0V228.75H836.25V0.0H1498.75V116.25H1042.5V141.25H1498.75V353.75ZM811.25 725.0V381.25H1263.75V725.0H1085.0V661.25H987.5V725.0ZM596.25 725.0V592.5H563.75V725.0H408.75V303.75H563.75V433.75H596.25V303.75H753.75V725.0ZM55.0 281.25V131.25H547.5V0.0H753.75V281.25ZM113.75 745.0V682.5H0.0V543.75H103.75V543.5C86.25 499.25 42.75 465.25 0.0 445.0V289.25H11.25C85.0 304.5 151.0 347.25 198.75 405.25C239.0 362.5 292.0 316.75 352.5 307.5L389.75 447.5C353.0770568847656 468.9549255371094 309.6824035644531 504.10223388671875 298.81805419921875 543.75H377.5V682.5H290.0V745.0ZM2063.75 725.0V0.0L2153.125 57.5L2242.5 0.0V725.0ZM1318.75 725.0V381.25L1408.125 438.75L1497.5 381.25V725.0ZM987.5 560.0H1085.0V510.0H987.5Z" fill="currentColor"/><path d="M2821.25 725.0V0.0L2910.625 56.25L3000.0 0.0V725.0Z" fill="#31E992"/></g></svg></a>
     <nav class="topnav" aria-label="바로 가기">
       <a href="#types">유형별 사용법</a>
       <a href="#install">설치 요청</a>
