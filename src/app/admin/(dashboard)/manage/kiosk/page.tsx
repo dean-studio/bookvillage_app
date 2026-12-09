@@ -33,7 +33,7 @@ export default function KioskConnectPage() {
 
   useEffect(() => {
     getLibrarySettings().then((s) => {
-      setName(s.apartment_name || "");
+      setName([s.apartment_name, s.og_title].map((v) => (v ?? "").trim()).find(Boolean) ?? "");
       setOrigin(kioskLibraryOrigin(window.location.origin));
       setLoaded(true);
     });

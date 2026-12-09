@@ -14,12 +14,13 @@ export async function GET() {
   let name = ''
   try {
     const settings = await getPublicSettings()
-    name = settings.apartment_name || settings.og_title || ''
+    // 공백만 저장된 사이트(유치원)가 있어 trim 한 뒤 비면 다음 후보로
+    name = [settings.apartment_name, settings.og_title].map((v) => (v ?? '').trim()).find(Boolean) ?? ''
   } catch {
     // 이름을 못 읽어도 책빌리지 도서관이라는 것은 알려 준다
   }
   return NextResponse.json(
-    { app: 'bookvillage', name: name || process.env.NEXT_PUBLIC_APP_NAME || '' },
+    { app: 'bookvillage', name: name || (process.env.NEXT_PUBLIC_APP_NAME ?? '').trim() },
     { headers: { 'Cache-Control': 'no-store' } },
   )
 }
