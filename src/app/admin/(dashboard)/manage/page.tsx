@@ -54,6 +54,7 @@ import {
   LayoutGrid,
   QrCode,
   GraduationCap,
+  TabletSmartphone,
 } from "lucide-react";
 import { getBooks, getBookDeletions } from "@/app/actions/books";
 import { createQuiz } from "@/app/actions/quizzes";
@@ -68,6 +69,7 @@ type DeletionItem = { id: string; book_title: string; book_barcode: string; book
 const settingsMenu = [
   { href: "/admin/manage/site-type", icon: LayoutGrid, label: "사이트 유형", desc: "아파트, 학교, 마을, 유치원, 학원 선택" },
   { href: "/admin/manage/access", icon: QrCode, label: "로그인·대출 방식", desc: "QR 회원카드, 회원 가입, 홈 화면 리더기" },
+  { href: "/admin/manage/kiosk", icon: TabletSmartphone, label: "키오스크 연결", desc: "태블릿 키오스크 앱 연결 QR, 도서관 주소" },
   { href: "/admin/manage/site", icon: Building2, label: "사이트 기본정보", desc: "이름, 로고, 테마 설정" },
   { href: "/admin/manage/og", icon: Globe, label: "OG 메타데이터", desc: "공유 시 표시 제목/설명/이미지" },
   { href: "/admin/manage/library", icon: Settings, label: "도서관 설정", desc: "대출 권수, 기간, 신작 기준" },
@@ -78,7 +80,7 @@ const settingsMenu = [
 // 화면에서 묶어 보여 주는 순서: 처음 한 번 정하는 것 → 운영하면서 고치는 것
 const settingsGroups = [
   { title: "우리 도서관", hrefs: ["/admin/manage/site-type", "/admin/manage/site", "/admin/manage/og"] },
-  { title: "대출 규칙", hrefs: ["/admin/manage/access", "/admin/manage/library", "/admin/manage/jelly", "/admin/manage/ar"] },
+  { title: "대출 규칙", hrefs: ["/admin/manage/access", "/admin/manage/kiosk", "/admin/manage/library", "/admin/manage/jelly", "/admin/manage/ar"] },
 ].map((g) => ({ title: g.title, items: settingsMenu.filter((m) => g.hrefs.includes(m.href)) }));
 
 export default function AdminManagePage() {
