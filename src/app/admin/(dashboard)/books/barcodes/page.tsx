@@ -5,8 +5,12 @@ import JsBarcode from "jsbarcode";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Barcode as Printer, Plus, Trash2, Wand2, Loader2 } from "lucide-react";
+import { Barcode as Printer, Plus, Trash2, Wand2, Loader2, ImageIcon, Upload } from "lucide-react";
 import { generateBarcodes } from "@/app/actions/books";
+import { getPublicSettings, uploadBarcodeLogo, setBarcodeLogoMode } from "@/app/actions/settings";
+
+// 라벨 로고: 올린 라벨 로고(custom) → 없으면 사이트 로고(site) → "none" 이면 로고 없이
+type LogoMode = "custom" | "site" | "none";
 
 function BarcodeSvg({ value }: { value: string }) {
   const ref = useRef<SVGSVGElement>(null);
@@ -34,6 +38,63 @@ export default function BarcodesPage() {
   const [codes, setCodes] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [isGenerating, startGenerate] = useTransition();
+  const [siteLogo, setSiteLogo] = useState("/logo.png");
+  const [customLogo, setCustomLogo] = useState("");
+  const [logoMode, setLogoMode] = useState<LogoMode>("site");
+  const [logoMsg, setLogoMsg] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+  const [isSavingLogo, startSaveLogo] = useTransition();
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    getPublicSettings().then((s) => {
+      if (s.logo_url) setSiteLogo(s.logo_url);
+      if (s.barcode_logo_url === "none") setLogoMode("none");
+      else if (s.barcode_logo_url) {
+        setCustomLogo(s.barcode_logo_url);
+        setLogoMode("custom");
+      }
+    });
+  }, []);
+
+  const labelLogo = logoMode === "none" ? "" : logoMode === "custom" && customLogo ? customLogo : siteLogo;
+
+  function onPickLogo(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    // 서버 액션 요청 본문 기본 한도가 1MB 라서 미리 막는다
+    if (file.size > 1024 * 1024) {
+      setLogoMsg({ type: "error", text: "1MB 이하 이미지로 올려 주세요." });
+      return;
+    }
+    setLogoMsg(null);
+    const fd = new FormData();
+    fd.append("file", file);
+    startSaveLogo(async () => {
+      const r = await uploadBarcodeLogo(fd);
+      if (r.success && r.url) {
+        setCustomLogo(r.url);
+        setLogoMode("custom");
+        setLogoMsg({ type: "ok", text: "라벨 로고를 올렸습니다. 이제 바코드 위에 이 로고가 찍힙니다." });
+      } else {
+        setLogoMsg({ type: "error", text: r.error ?? "로고 업로드에 실패했습니다." });
+      }
+    });
+  }
+
+  function changeLogoMode(mode: "site" | "none") {
+    setLogoMsg(null);
+    startSaveLogo(async () => {
+      const r = await setBarcodeLogoMode(mode);
+      if (r.success) {
+        setCustomLogo("");
+        setLogoMode(mode);
+        setLogoMsg({ type: "ok", text: mode === "none" ? "로고 없이 바코드만 인쇄합니다." : "사이트 로고를 씁니다." });
+      } else {
+        setLogoMsg({ type: "error", text: r.error ?? "설정 저장에 실패했습니다." });
+      }
+    });
+  }
 
   function generateAuto() {
     setError("");
@@ -72,6 +133,58 @@ export default function BarcodesPage() {
           </Button>
         )}
       </div>
+
+      {/* 라벨 로고 */}
+      <Card className="mb-4 print:hidden">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <ImageIcon className="size-4" />
+            라벨 로고
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            바코드 위에 찍을 로고를 따로 올릴 수 있습니다. 올리지 않으면 사이트 로고(관리 → 사이트 기본정보)가 찍힙니다.
+            가로로 긴 PNG(배경 투명)가 잘 맞습니다. 1MB 이하.
+          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex h-24 w-48 items-center justify-center rounded-lg border border-line bg-white p-2">
+              {labelLogo ? (
+                <img src={labelLogo} alt="라벨 로고 미리보기" className="max-h-full max-w-full object-contain" />
+              ) : (
+                <span className="text-sm text-muted-foreground">로고 없음</span>
+              )}
+            </div>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">
+                지금:{" "}
+                {logoMode === "custom" && customLogo ? "올린 라벨 로고" : logoMode === "none" ? "로고 없이 바코드만" : "사이트 로고"}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickLogo} />
+                <Button size="sm" onClick={() => fileRef.current?.click()} disabled={isSavingLogo}>
+                  {isSavingLogo ? <Loader2 className="size-4 mr-1 animate-spin" /> : <Upload className="size-4 mr-1" />}
+                  로고 올리기
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => changeLogoMode("site")}
+                  disabled={isSavingLogo || (logoMode === "site" && !customLogo)}
+                >
+                  사이트 로고 쓰기
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => changeLogoMode("none")} disabled={isSavingLogo || logoMode === "none"}>
+                  로고 없이
+                </Button>
+              </div>
+            </div>
+          </div>
+          {logoMsg && (
+            <p className={`text-sm ${logoMsg.type === "error" ? "text-ink-danger" : "text-foreground font-semibold"}`}>{logoMsg.text}</p>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="mb-8 grid gap-4 lg:grid-cols-2 print:hidden">
         {/* 자동 생성 */}
@@ -150,7 +263,7 @@ export default function BarcodesPage() {
                 className="barcode-label flex flex-col items-center justify-center gap-2 rounded-lg border bg-white p-3"
                 style={{ minHeight: "180px" }}
               >
-                <img src="/logo.png" alt="" className="h-12 object-contain" />
+                {labelLogo && <img src={labelLogo} alt="" className="h-12 object-contain" />}
                 <BarcodeSvg value={code} />
               </div>
             ))}
