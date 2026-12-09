@@ -11,14 +11,15 @@ export default defineConfig({
   head: [
     ['meta', { name: 'theme-color', content: '#eab308' }],
     ['meta', { name: 'keywords', content: '도서관, 작은도서관, 도서관 프로그램, 도서관 관리, 도서 대여, 도서 대출, 도서관 대여 프로그램, 도서관 관리 시스템, 도서관 대출 반납, 바코드 대출, 셀프 대출, 독서 관리, 독서록, 독서 퀴즈, 아파트 도서관, 학교 도서관, 마을 도서관, library management, book rental, open source' }],
-    ['meta', { name: 'author', content: '딘스튜디오 (dean.kr)' }],
+    ['meta', { name: 'author', content: '딘웍스 (bookv.kr)' }],
     ['meta', { property: 'og:title', content: '책빌리지 - 작은도서관 도서 대여 관리 시스템' }],
-    ['meta', { property: 'og:description', content: '관리비 0원으로 운영하는 스마트 작은도서관 관리 시스템. 바코드 스캔 대출/반납, 도서 검색, 연체 관리, 독서 퀴즈, 독서록까지.' }],
+    ['meta', { property: 'og:description', content: '책빌리지 안내는 bookv.kr 로 옮겼습니다. 이 문서 사이트는 예전 자료입니다.' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:locale', content: 'ko_KR' }],
   ],
   themeConfig: {
     nav: [
+      { text: 'bookv.kr', link: 'https://bookv.kr' },
       { text: '소개', link: '/' },
       { text: '도입 가이드', link: 'https://dean-studio.github.io/bookvillage_app/start/', target: '_self' },
       { text: '기능 안내', link: '/features/rent' },
@@ -67,8 +68,8 @@ export default defineConfig({
       { icon: 'github', link: 'https://github.com/dean-studio/bookvillage_app' },
     ],
     footer: {
-      message: '스마트 작은도서관 관리 시스템',
-      copyright: '딘스튜디오 (dean.kr)',
+      message: '책빌리지 안내는 bookv.kr 로 옮겼어요',
+      copyright: '딘웍스 · bookv.kr',
     },
     search: {
       provider: 'local',

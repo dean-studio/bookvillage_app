@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>책빌리지 도입 가이드</title>
-<meta name="description" content="작은 도서관 대출·반납 관리 프로그램 책빌리지 도입 가이드. 무료이고, 바코드 리더기 없이 휴대폰만으로 시작할 수 있습니다. 설치 요청은 10분 정도면 됩니다.">
+<meta name="description" content="작은 도서관 대출·반납 관리 프로그램 책빌리지 도입 가이드. 바코드 리더기 없이 휴대폰만으로 시작할 수 있습니다. 요금·데모·도입 상담은 bookv.kr 에서 안내합니다.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="책빌리지 도입 가이드">
-<meta property="og:description" content="작은 도서관 대출·반납 관리 프로그램. 무료, 리더기 없이 휴대폰으로 시작, 설치 요청은 10분 정도.">
+<meta property="og:description" content="작은 도서관 대출·반납 관리 프로그램. 리더기 없이 휴대폰으로 시작. 요금·도입 상담은 bookv.kr.">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:url" content="https://dean-studio.github.io/bookvillage_app/start/">
 <meta property="og:site_name" content="책빌리지">
@@ -70,6 +70,14 @@ strong{font-weight:700}
 .topnav::-webkit-scrollbar{display:none}
 .topnav a{flex:none;padding:8px 10px;font-size:15px;font-weight:600;color:var(--ink2);text-decoration:none;border-radius:8px;white-space:nowrap}
 .topnav a:hover{color:var(--ink);background:var(--paper2)}
+
+.moved-bar{padding:9px 20px;background:var(--ink);color:var(--paper);font-size:14.5px;line-height:1.5;text-align:center}
+.moved-bar a{color:#31e992;font-weight:700;white-space:nowrap}
+.paths{display:grid;gap:14px}
+.paths .lane p{padding:12px 16px 0;color:var(--ink2);font-size:16px}
+.paths .lane .list{padding:10px 16px 0 30px;font-size:16px}
+.paths .cta{padding:0 16px 16px}
+@media (min-width:760px){.paths{grid-template-columns:1fr 1fr}}
 
 /* 첫 화면 */
 .hero{padding-top:28px;padding-bottom:8px}
@@ -352,12 +360,14 @@ dialog.lb::backdrop{background:rgba(10,12,18,.9)}
 </head>
 <body>
 
+<div class="moved-bar">책빌리지 소개·요금·도입 상담은 <strong>bookv.kr</strong> 로 옮겼어요. 이 페이지는 화면별 쓰는 법 안내입니다. <a href="https://bookv.kr">bookv.kr 에서 보기 →</a></div>
+
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#top"><svg role="img" aria-label="책빌리지" xmlns="http://www.w3.org/2000/svg" viewBox="-30.0 -775.0 3060.0 805.0"><g transform="scale(1,-1)"><path d="M1561.25 725.0V556.25H1828.75V481.25H1561.25V46.25H2013.75V222.5H1743.75V315.0H2013.75V725.0ZM2305.0 725.0V555.5H2441.25C2454.375 423.0 2401.875 289.625 2291.25 211.25V12.5C2394.125 38.5 2479.625 119.75 2535.0 206.0C2590.375 119.75 2675.875 38.5 2778.75 12.5V211.25C2668.125 289.625 2615.625 423.0 2628.75 555.5H2765.0V725.0ZM836.25 353.75V256.25H1290.0V228.75H836.25V0.0H1498.75V116.25H1042.5V141.25H1498.75V353.75ZM811.25 725.0V381.25H1263.75V725.0H1085.0V661.25H987.5V725.0ZM596.25 725.0V592.5H563.75V725.0H408.75V303.75H563.75V433.75H596.25V303.75H753.75V725.0ZM55.0 281.25V131.25H547.5V0.0H753.75V281.25ZM113.75 745.0V682.5H0.0V543.75H103.75V543.5C86.25 499.25 42.75 465.25 0.0 445.0V289.25H11.25C85.0 304.5 151.0 347.25 198.75 405.25C239.0 362.5 292.0 316.75 352.5 307.5L389.75 447.5C353.0770568847656 468.9549255371094 309.6824035644531 504.10223388671875 298.81805419921875 543.75H377.5V682.5H290.0V745.0ZM2063.75 725.0V0.0L2153.125 57.5L2242.5 0.0V725.0ZM1318.75 725.0V381.25L1408.125 438.75L1497.5 381.25V725.0ZM987.5 560.0H1085.0V510.0H987.5Z" fill="currentColor"/><path d="M2821.25 725.0V0.0L2910.625 56.25L3000.0 0.0V725.0Z" fill="#31E992"/></g></svg></a>
     <nav class="topnav" aria-label="바로 가기">
       <a href="#types">유형별 사용법</a>
-      <a href="#install">설치 요청</a>
+      <a href="#install">시작하는 법</a>
       <a href="#register">도서 등록</a>
       <a href="#lend">대여·반납</a>
       <a href="#reader">리더기</a>
@@ -381,19 +391,19 @@ dialog.lb::backdrop{background:rgba(10,12,18,.9)}
       <div class="duecard">
         <div class="duecard-head"><span>책빌리지 한눈에</span><b>대출 카드</b></div>
         <ul>
-          <li><span class="k">비용</span><span class="v"><span class="stamp">무료</span></span>
-            <span class="d">프로그램 사용·설치·운영 모두 무료입니다. 따로 드는 것은 책에 붙일 바코드 라벨지, 그리고 원하면 바코드 리더기·태블릿입니다.</span></li>
+          <li><span class="k">비용</span><span class="v">직접 설치 <span class="stamp">0원</span></span>
+            <span class="d">소스가 공개돼 직접 설치하면 무료입니다. 설치·업데이트·백업을 맡기시면 요금이 있습니다(<a href="https://bookv.kr/pricing">bookv.kr/pricing</a>). 그 밖에 바코드 라벨지, 원하면 바코드 리더기·태블릿이 듭니다.</span></li>
           <li><span class="k">기기</span><span class="v">휴대폰만으로 시작</span>
             <span class="d">바코드 리더기 없이 휴대폰만으로 시작할 수 있습니다.</span></li>
-          <li><span class="k">설치 요청</span><span class="v">10분 정도</span>
-            <span class="d">기관은 가입과 초대만 하면 됩니다. 나머지 설치는 저희가 합니다.</span></li>
+          <li><span class="k">시작</span><span class="v">맡기기 또는 직접 설치</span>
+            <span class="d">설치·운영을 저희에게 맡기거나, 공개된 소스로 직접 설치합니다.</span></li>
           <li><span class="k">주소·보관</span><span class="v">기관 전용</span>
-            <span class="d">기관마다 전용 주소를 하나씩 만들어 드립니다. 데이터는 기관이 직접 가입한 Supabase(데이터 보관 서비스, 무료) 계정에 보관됩니다.</span></li>
+            <span class="d">기관마다 전용 주소와 데이터 공간을 따로 둡니다. 다른 기관과 섞이지 않습니다.</span></li>
         </ul>
       </div>
 
       <div class="cta">
-        <a class="btn primary" href="#install">설치 요청하는 법</a>
+        <a class="btn primary" href="#install">시작하는 법</a>
         <a class="btn" href="#demo">미리 써 보기</a>
       </div>
     </div>
@@ -416,7 +426,7 @@ dialog.lb::backdrop{background:rgba(10,12,18,.9)}
     <h2>차례</h2>
     <ol>
       <li><a href="#types"><span class="n">01</span>우리 기관은 이렇게 씁니다<small>아파트·어린이집·학원·학교·교회·가정</small></a></li>
-      <li><a href="#install"><span class="n">02</span>설치 요청하는 법<small>10분 정도</small></a></li>
+      <li><a href="#install"><span class="n">02</span>시작하는 법<small>맡기기 또는 직접 설치</small></a></li>
       <li><a href="#setup"><span class="n">03</span>처음 준비<small>책장·권수·회원·라벨</small></a></li>
       <li><a class="key" href="#register"><span class="n">04</span>도서 등록, 책마다 어떻게?<small>가장 중요합니다</small></a></li>
       <li><a href="#lend"><span class="n">05</span>대여·반납 세 가지 방법</a></li>
@@ -590,78 +600,43 @@ dialog.lb::backdrop{background:rgba(10,12,18,.9)}
   </div>
 </section>
 
-<!-- 02 설치 요청 -->
+<!-- 02 시작하는 법 (2026-12-09: 무료 설치 대행 끝, 맡기기·직접 설치 두 길) -->
 <section id="install">
   <div class="wrap">
     <header class="sec-head">
       <div class="callno" aria-hidden="true"><span>BV</span><b>02</b></div>
       <div>
-        <h2>설치 요청하는 법</h2>
-        <p>기관 이름으로 가입해 데이터 보관 공간을 하나 만들고 저희를 초대하면 됩니다. 10분 정도 걸립니다. 기관 정보는 기관 계정에 보관됩니다.</p>
+        <h2>시작하는 법</h2>
+        <p>설치·운영을 저희에게 맡기거나, 공개된 소스로 직접 설치할 수 있습니다.</p>
       </div>
     </header>
 
-    <div class="lanes">
-      <div class="lane">
-        <h3>기관이 하는 일 <span>10분 정도</span></h3>
-        <ol>
-          <li><span class="num">1</span><div>
-            <h4>Supabase에 가입합니다</h4>
-            <p><a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a>에서 <span class="btn-name">Start your project</span>를 누르고 기관 메일로 가입합니다. Supabase는 데이터 보관 서비스이고 무료입니다.</p>
-          </div></li>
-          <li><span class="num">2</span><div>
-            <h4>조직(Organization)을 만듭니다</h4>
-            <div class="slips">
-              <div class="slip"><b>이름</b><span>기관 이름</span></div>
-              <div class="slip must"><b>요금제 Plan</b><span><strong>Free</strong></span></div>
-            </div>
-          </div></li>
-          <li><span class="num">3</span><div>
-            <h4><span class="btn-name">New project</span>로 프로젝트를 만듭니다</h4>
-            <div class="slips">
-              <div class="slip"><b>이름</b><span>아무거나 (예: <span class="mono">ourchurch-books</span>)</span></div>
-              <div class="slip"><b>Database Password</b><span>아무거나 정해 메모만 해 두세요. 저희에게 보내지 않아도 됩니다.</span></div>
-              <div class="slip must"><b>Region</b><span><strong>Northeast Asia (Seoul)</strong></span></div>
-            </div>
-          </div></li>
-          <li><span class="num">4</span><div>
-            <h4>저희를 초대합니다</h4>
-            <p>프로젝트가 다 만들어지면 조직 설정(Organization settings) → Team → <span class="btn-name">Invite</span>에서 초대합니다.</p>
-            <div class="slips">
-              <div class="slip"><b>초대할 메일</b><span class="mono"><strong>hckim@dean.kr</strong></span></div>
-              <div class="slip must"><b>역할 Role</b><span>꼭 <strong>Developer</strong></span></div>
-            </div>
-          </div></li>
-          <li><span class="num">5</span><div>
-            <h4>메일로 알려 주세요</h4>
-            <p><a href="mailto:hckim@dean.kr">hckim@dean.kr</a>로 아래 내용을 보내 주세요.</p>
-            <ul class="chips">
-              <li>기관 이름 (사이트에 보일 이름)</li>
-              <li>유형 (아파트/어린이집/학원/교회…)</li>
-              <li>책 권수 (전집 비중)</li>
-              <li>1인 대여 권수·기간</li>
-              <li>대여·반납을 누가 하는지</li>
-              <li>쓸 기기</li>
-              <li>로고 이미지 (있으면)</li>
-            </ul>
-          </div></li>
-        </ol>
-      </div>
-
-      <div class="arrow-down" aria-hidden="true"><span>초대를 받으면</span></div>
-
-      <div class="stack">
-        <div class="lane us">
-          <h3>저희가 하는 일 <span>딘웍스</span></h3>
-          <ol>
-            <li><span class="num">1</span><div><h4>설치</h4></div></li>
-            <li><span class="num">2</span><div><h4>전용 주소와 관리자 계정 전달</h4></div></li>
-            <li><span class="num">3</span><div><h4>쓰는 법 안내</h4></div></li>
-          </ol>
+    <div class="paths">
+      <div class="lane us">
+        <h3>맡기기 <span>딘웍스가 설치·운영</span></h3>
+        <p>설치, 업데이트, 백업, 문의 대응을 저희가 맡습니다. 쓰던 목록 옮기기와 우리 기관에 맞춘 설정도 함께 합니다.</p>
+        <ul class="list">
+          <li>요금: <a href="https://bookv.kr/pricing">bookv.kr/pricing</a></li>
+          <li>순서: <a href="https://bookv.kr/start">bookv.kr/start</a></li>
+        </ul>
+        <div class="cta">
+          <a class="btn primary" href="https://pf.kakao.com/_qsxjxmX/chat" target="_blank" rel="noopener">카카오톡 상담</a>
+          <a class="btn" href="https://bookv.kr/pricing">요금 보기</a>
         </div>
-        <p class="note">무료 요금제라 일주일 넘게 아무도 접속하지 않으면(방학 등) 잠들 수 있습니다. 저희가 매일 자동으로 깨워 둡니다.</p>
+      </div>
+      <div class="lane">
+        <h3>직접 설치 <span>0원</span></h3>
+        <p>프로그램 소스는 GitHub에 공개돼 있습니다. Supabase·Vercel 무료 요금제로 직접 설치해 쓰면 비용이 들지 않습니다. 설치는 직접 하셔야 합니다.</p>
+        <ul class="list">
+          <li>소스: <a href="https://github.com/dean-studio/bookvillage_app" target="_blank" rel="noopener">GitHub</a></li>
+          <li>설치 방법: <a href="../guide/deploy">설치 &amp; 배포 문서</a></li>
+        </ul>
+        <div class="cta">
+          <a class="btn" href="../guide/deploy">설치 방법 보기</a>
+        </div>
       </div>
     </div>
+    <p class="note" style="margin-top:14px">2026년 12월부터 무료 설치 대행은 하지 않습니다. 이미 설치 요청을 주신 기관은 따로 안내드린 대로 진행합니다.</p>
   </div>
 </section>
 
@@ -1103,12 +1078,12 @@ dialog.lb::backdrop{background:rgba(10,12,18,.9)}
       <div><h2>자주 묻는 질문</h2></div>
     </header>
     <div class="faq">
-      <details open><summary>정말 무료인가요?</summary><p>네. 프로그램·설치·운영 모두 무료입니다. 라벨지와 리더기만 따로 듭니다.</p></details>
+      <details open><summary>비용이 드나요?</summary><p>직접 설치하면 프로그램은 무료입니다. 설치·업데이트·백업을 맡기시면 요금이 있습니다(<a href="https://bookv.kr/pricing">bookv.kr/pricing</a>). 라벨지와 리더기는 따로 듭니다.</p></details>
       <details><summary>앱을 깔아야 하나요?</summary><p>아니요. 인터넷 주소로 열고, 휴대폰 홈 화면에 추가할 수 있습니다.</p></details>
       <details><summary>리더기 없이 되나요?</summary><p>네. 도서 등록·대여·반납 모두 휴대폰 카메라로 됩니다. <a href="#reader">리더기 안내 보기</a></p></details>
       <details><summary>전집도 되나요?</summary><p>네. <a href="#reg-c">도서 등록 C</a>와 <a href="#reg-d">D</a>를 보세요.</p></details>
       <details><summary>책이 몇 권까지 되나요?</summary><p>실제로 4,600여 권을 쓰는 곳이 있습니다.</p></details>
-      <details><summary>설치는 얼마나 걸리나요?</summary><p>기관이 할 일은 10분 정도입니다. 초대를 받으면 저희가 설치하고 주소를 보내 드립니다. <a href="#install">설치 요청하는 법 보기</a></p></details>
+      <details><summary>어떻게 시작하나요?</summary><p>맡기실 땐 카카오톡이나 메일로 상담을 신청해 주세요. 직접 설치하실 땐 설치 &amp; 배포 문서를 따라 하면 됩니다. <a href="#install">시작하는 법 보기</a></p></details>
       <details><summary>우리 기관에 맞게 바꿀 수 있나요?</summary><p>유형, 로그인 방식, 대여 권수와 기간, 사이트 이름, 로고는 설정으로 바꿉니다. 그 밖에 필요한 점은 문의해 주세요.</p></details>
     </div>
   </div>
@@ -1120,12 +1095,13 @@ dialog.lb::backdrop{background:rgba(10,12,18,.9)}
 <div class="contact" id="contact">
   <div class="wrap">
     <h2>문의</h2>
-    <p>궁금한 점이나 설치 요청은 메일로 보내 주세요. 전집 뒤표지 사진이나 리더기 상품 링크를 함께 보내 주셔도 좋습니다.</p>
-    <a class="mail" href="mailto:hckim@dean.kr">hckim@dean.kr</a>
+    <p>도입 상담과 궁금한 점은 카카오톡 채널이나 메일로 보내 주세요. 전집 뒤표지 사진이나 리더기 상품 링크를 함께 보내 주셔도 좋습니다.</p>
+    <a class="mail" href="mailto:help@bookv.kr">help@bookv.kr</a>
+    <a class="mail" href="https://pf.kakao.com/_qsxjxmX/chat" target="_blank" rel="noopener" style="margin-left:8px;font-family:var(--sans)">카카오톡 상담</a>
     <div class="bars" aria-hidden="true"></div>
     <footer>
       <span>만든 곳 <strong>딘웍스</strong></span>
-      <a href="https://dean.kr" target="_blank" rel="noopener">dean.kr</a>
+      <a href="https://bookv.kr" target="_blank" rel="noopener">bookv.kr</a>
       <span>만든 사람 김형철</span>
     </footer>
   </div>

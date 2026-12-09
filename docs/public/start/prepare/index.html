@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>설치 준비 안내 — 책빌리지</title>
+<meta name="description" content="책빌리지를 기관 계정에 설치하기 위한 준비: Supabase 초대와 Vercel 토큰 만들기.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14171f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --paper:#f5efe2; --paper2:#ece4d2; --card:#fffdf7; --ink:#1d2740; --ink2:#4b5469;
+  --line:#d6cbb2; --rule:#c5d3e4; --stamp:#b23a23; --stamp-bg:#f9e4dc;
+  --green:#4f7341; --green-bg:#e6eedd; --blue:#2f5f91; --blue-bg:#e2ebf5; --amber:#e39a3b;
+  --frame:#1d2740; --shadow:0 1px 0 rgba(29,39,64,.06),0 8px 24px -12px rgba(29,39,64,.25);
+  --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"D2Coding",monospace;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#14171f; --paper2:#1a1e28; --card:#1f2430; --ink:#ece6d8; --ink2:#b4b7c2;
+    --line:#3b4252; --rule:#313c50; --stamp:#f08a73; --stamp-bg:#3a2320;
+    --green:#9cc389; --green-bg:#243024; --blue:#8db8e6; --blue-bg:#1f2c3d; --amber:#e8a851;
+    --frame:#090b10; --shadow:0 8px 24px -12px rgba(0,0,0,.7);
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.7;
+  word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--blue);text-underline-offset:3px}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:4px}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 20px}
+.mono{font-family:var(--mono);font-size:.94em;letter-spacing:-.01em}
+.btn-name{display:inline-block;padding:0 .4em;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--card);font-weight:600;font-size:.93em;line-height:1.5;white-space:nowrap}
+.bars{height:28px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 5px,var(--ink) 5px 6px,transparent 6px 8px,var(--ink) 8px 12px,transparent 12px 14px,var(--ink) 14px 15px,transparent 15px 19px,var(--ink) 19px 22px,transparent 22px 23px,var(--ink) 23px 24px,transparent 24px 29px)}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;height:52px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--ink);text-decoration:none;flex:none;font-size:16px}
+.brand svg{display:block;height:22px;width:auto}
+.lead{margin-top:14px;font-size:17.5px;color:var(--ink2);max-width:34em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:0 20px;border-radius:10px;font-weight:700;font-size:16.5px;text-decoration:none;border:2px solid var(--ink);color:var(--ink);background:transparent;flex:1 1 150px}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.prose p+p{margin-top:.8em}
+h3{font-size:21px;letter-spacing:-.02em;line-height:1.35;font-weight:800}
+h4{font-size:17.5px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 18px;box-shadow:var(--shadow)}
+.stack>*+*{margin-top:18px}
+.grid2{display:grid;gap:18px}
+.note{border-left:4px solid var(--amber);background:color-mix(in srgb,var(--amber) 13%,var(--card));padding:12px 14px;border-radius:0 8px 8px 0;font-size:16px}
+.note.red{border-color:var(--stamp);background:var(--stamp-bg)}
+.note.green{border-color:var(--green);background:var(--green-bg)}
+.list li{position:relative;padding-left:1.1em}
+/* 설치 도식 */
+.lanes{display:grid;gap:14px}
+.lane{border:2px solid var(--ink);border-radius:12px;background:var(--card);overflow:hidden}
+.lane>h3{font-size:16px;padding:9px 16px;background:var(--ink);color:var(--paper);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.lane>h3 span{font-size:13.5px;font-weight:600;opacity:.9}
+.lane.us{border-color:var(--green)}
+.lane.us>h3{background:var(--green);color:var(--card)}
+.lane ol{padding:6px 16px 10px}
+.lane ol>li{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:14px 0;border-bottom:1px dashed var(--line)}
+.lane ol>li:last-child{border-bottom:0}
+.lane .num{width:30px;height:30px;border-radius:50%;background:var(--stamp);color:#fff;font-family:var(--mono);font-weight:700;font-size:15px;display:grid;place-items:center}
+.lane.us .num{background:var(--green);color:var(--card)}
+.lane h4{line-height:1.45}
+.lane li p{font-size:16px;color:var(--ink2);margin-top:3px}
+.slips{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+.slip{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:7px 11px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:4px;background:var(--paper);font-size:15px;line-height:1.5}
+.slip>span{flex:1 1 9em;min-width:0}
+.slip b{font-size:13.5px;color:var(--blue);font-weight:700;white-space:nowrap}
+.slip.must{border-left-color:var(--stamp)}.slip.must b{color:var(--stamp)}
+.arrow-down{display:grid;place-items:center;font-size:15px;font-weight:700;color:var(--ink2);gap:2px}
+.arrow-down::after{content:"";width:0;height:0;border:9px solid transparent;border-top:11px solid var(--ink)}
+.contact{margin-top:64px;background:var(--ink);color:var(--paper);padding:44px 0 36px}
+.contact h2{font-size:clamp(25px,6.4vw,36px);letter-spacing:-.03em;line-height:1.25;font-weight:800}
+.contact p{margin-top:10px;opacity:.88;max-width:34em}
+.contact .mail{display:inline-flex;align-items:center;min-height:54px;margin-top:20px;padding:0 22px;border-radius:10px;background:var(--paper);color:var(--ink);font-weight:800;font-size:19px;text-decoration:none;font-family:var(--mono)}
+.contact .bars{margin-top:40px;height:34px;background:repeating-linear-gradient(90deg,var(--paper) 0 2px,transparent 2px 5px,var(--paper) 5px 6px,transparent 6px 8px,var(--paper) 8px 12px,transparent 12px 14px,var(--paper) 14px 15px,transparent 15px 19px,var(--paper) 19px 22px,transparent 22px 23px,var(--paper) 23px 24px,transparent 24px 29px);opacity:.9;max-width:300px}
+.contact footer{margin-top:10px;font-size:15px;opacity:.85;display:flex;flex-wrap:wrap;gap:4px 14px}
+.contact footer a{color:inherit}
+.wrap{width:100%;max-width:820px;margin:0 auto;padding:0 20px}
+.hero{padding-top:32px}
+.hero h1{font-size:clamp(28px,7vw,42px);line-height:1.22;letter-spacing:-.035em;font-weight:800}
+.part{padding-block:44px 4px}
+.part>h2{font-size:clamp(23px,5.6vw,30px);letter-spacing:-.03em;line-height:1.3;font-weight:800;margin-bottom:6px}
+.part>p{color:var(--ink2);margin-bottom:16px;max-width:38em}
+.overview{display:grid;gap:10px;margin-top:22px}
+.overview li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.overview .num{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--paper);font-family:var(--mono);font-weight:700;display:grid;place-items:center}
+.overview b{display:block}
+.overview span{color:var(--ink2);font-size:15.5px}
+.lane.vercel{border-color:var(--blue)}
+.lane.vercel>h3{background:var(--blue);color:var(--card)}
+.lane.vercel .num{background:var(--blue)}
+.lane li .note{margin-top:10px}
+.tok{display:block;margin-top:9px;padding:9px 12px;border:1px dashed var(--ink2);border-radius:6px;background:var(--paper);font-family:var(--mono);font-size:14.5px;color:var(--ink2);overflow-wrap:anywhere}
+.mailbox{margin-top:12px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:15.5px;line-height:1.7;white-space:pre-line}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><svg role="img" aria-label="책빌리지" xmlns="http://www.w3.org/2000/svg" viewBox="-30.0 -775.0 3060.0 805.0"><g transform="scale(1,-1)"><path d="M1561.25 725.0V556.25H1828.75V481.25H1561.25V46.25H2013.75V222.5H1743.75V315.0H2013.75V725.0ZM2305.0 725.0V555.5H2441.25C2454.375 423.0 2401.875 289.625 2291.25 211.25V12.5C2394.125 38.5 2479.625 119.75 2535.0 206.0C2590.375 119.75 2675.875 38.5 2778.75 12.5V211.25C2668.125 289.625 2615.625 423.0 2628.75 555.5H2765.0V725.0ZM836.25 353.75V256.25H1290.0V228.75H836.25V0.0H1498.75V116.25H1042.5V141.25H1498.75V353.75ZM811.25 725.0V381.25H1263.75V725.0H1085.0V661.25H987.5V725.0ZM596.25 725.0V592.5H563.75V725.0H408.75V303.75H563.75V433.75H596.25V303.75H753.75V725.0ZM55.0 281.25V131.25H547.5V0.0H753.75V281.25ZM113.75 745.0V682.5H0.0V543.75H103.75V543.5C86.25 499.25 42.75 465.25 0.0 445.0V289.25H11.25C85.0 304.5 151.0 347.25 198.75 405.25C239.0 362.5 292.0 316.75 352.5 307.5L389.75 447.5C353.0770568847656 468.9549255371094 309.6824035644531 504.10223388671875 298.81805419921875 543.75H377.5V682.5H290.0V745.0ZM2063.75 725.0V0.0L2153.125 57.5L2242.5 0.0V725.0ZM1318.75 725.0V381.25L1408.125 438.75L1497.5 381.25V725.0ZM987.5 560.0H1085.0V510.0H987.5Z" fill="currentColor"/><path d="M2821.25 725.0V0.0L2910.625 56.25L3000.0 0.0V725.0Z" fill="#31E992"/></g></svg></a>
+  </div>
+</header>
+
+<main>
+<div class="hero wrap">
+  <h1>설치 준비 안내</h1>
+  <p class="lead">책빌리지를 기관 계정에 설치하려면 두 곳에 가입해 저희에게 열쇠를 주시면 됩니다. 둘 다 무료 요금제이고, 15분 정도 걸립니다. 계정과 데이터는 모두 기관 것으로 남습니다.</p>
+  <ol class="overview">
+    <li><span class="num">1</span><div><b>Supabase — 데이터 보관</b><span>책 목록·회원·대출 기록이 들어갈 곳. 가입하고 저희를 초대합니다.</span></div></li>
+    <li><span class="num">2</span><div><b>Vercel — 사이트 서버</b><span>책빌리지 화면이 돌아갈 곳. 가입하고 토큰(열쇠)을 하나 만듭니다.</span></div></li>
+    <li><span class="num">3</span><div><b>메일 보내기</b><span>토큰과 몇 가지 정보를 메일로 보내 주시면 저희가 설치합니다.</span></div></li>
+  </ol>
+</div>
+
+<!-- 1 Supabase -->
+<section class="part wrap" id="supabase">
+  <h2>1. Supabase 가입하고 초대하기</h2>
+  <p>Supabase는 데이터를 보관하는 서비스입니다. 무료 요금제로 충분합니다.</p>
+  <div class="lane">
+    <h3>Supabase <span>10분 정도</span></h3>
+    <ol>
+      <li><span class="num">1</span><div>
+        <h4>가입합니다</h4>
+        <p><a href="https://supabase.com/dashboard/sign-up" target="_blank" rel="noopener">supabase.com</a>에서 <span class="btn-name">Start your project</span>를 누르고 기관 메일로 가입합니다.</p>
+      </div></li>
+      <li><span class="num">2</span><div>
+        <h4>조직(Organization)을 만듭니다</h4>
+        <div class="slips">
+          <div class="slip"><b>이름</b><span>기관 이름</span></div>
+          <div class="slip must"><b>요금제 Plan</b><span><strong>Free</strong></span></div>
+        </div>
+      </div></li>
+      <li><span class="num">3</span><div>
+        <h4><span class="btn-name">New project</span>로 프로젝트를 만듭니다</h4>
+        <div class="slips">
+          <div class="slip"><b>이름</b><span>아무거나 (예: <span class="mono">skview-books</span>)</span></div>
+          <div class="slip"><b>Database Password</b><span>아무거나 정해 메모만 해 두세요. 저희에게 보내지 않아도 됩니다.</span></div>
+          <div class="slip must"><b>Region</b><span><strong>Northeast Asia (Seoul)</strong></span></div>
+        </div>
+      </div></li>
+      <li><span class="num">4</span><div>
+        <h4>저희를 초대합니다</h4>
+        <p>프로젝트가 다 만들어지면 왼쪽 위 조직 이름 → <span class="btn-name">Organization settings</span> → <span class="btn-name">Team</span> → <span class="btn-name">Invite</span>에서 초대합니다.</p>
+        <div class="slips">
+          <div class="slip"><b>초대할 메일</b><span class="mono"><strong>hckim@dean.kr</strong></span></div>
+          <div class="slip must"><b>역할 Role</b><span>꼭 <strong>Developer</strong></span></div>
+        </div>
+      </div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 2 Vercel -->
+<section class="part wrap" id="vercel">
+  <h2>2. Vercel 가입하고 토큰 만들기</h2>
+  <p>Vercel은 책빌리지 화면을 띄워 주는 서비스입니다. 무료(Hobby) 요금제를 씁니다. 토큰은 저희가 기관 Vercel 계정에 설치·업데이트를 할 수 있게 주는 열쇠입니다.</p>
+  <div class="lane vercel">
+    <h3>Vercel <span>5분 정도</span></h3>
+    <ol>
+      <li><span class="num">1</span><div>
+        <h4>가입합니다</h4>
+        <p><a href="https://vercel.com/signup" target="_blank" rel="noopener">vercel.com/signup</a>에서 가입합니다.</p>
+        <div class="slips">
+          <div class="slip must"><b>요금제 Plan</b><span><strong>Hobby</strong> (무료)</span></div>
+          <div class="slip"><b>Your Name</b><span>기관 이름이나 담당자 이름</span></div>
+          <div class="slip"><b>가입 방법</b><span><span class="btn-name">Continue with Email</span>로 기관 메일을 넣고, 메일로 온 인증을 누릅니다. Google 계정으로 가입해도 됩니다.</span></div>
+        </div>
+        <p class="note">가입 뒤 "새 프로젝트를 만들라"는 화면이 나와도 아무것도 만들지 않고 넘어가셔도 됩니다.</p>
+      </div></li>
+      <li><span class="num">2</span><div>
+        <h4>토큰 화면을 엽니다</h4>
+        <p>로그인한 상태에서 <a href="https://vercel.com/account/settings/tokens" target="_blank" rel="noopener">vercel.com/account/settings/tokens</a>를 엽니다. (오른쪽 위 프로필 사진 → <span class="btn-name">Account Settings</span> → 왼쪽 <span class="btn-name">Tokens</span>로 가도 같습니다.)</p>
+      </div></li>
+      <li><span class="num">3</span><div>
+        <h4>토큰을 만듭니다</h4>
+        <p><span class="btn-name">Create Token</span> 칸을 아래처럼 채우고 <span class="btn-name">Create</span>를 누릅니다.</p>
+        <div class="slips">
+          <div class="slip"><b>Token Name</b><span class="mono">bookvillage</span></div>
+          <div class="slip must"><b>Scope</b><span>가입한 이름의 계정 (처음 골라져 있는 그대로)</span></div>
+          <div class="slip must"><b>Expiration</b><span><strong>1 Year</strong> (설치 뒤 업데이트에도 씁니다)</span></div>
+        </div>
+      </div></li>
+      <li><span class="num">4</span><div>
+        <h4>토큰을 복사합니다</h4>
+        <p>긴 글자가 한 번만 보입니다. <span class="btn-name">Copy</span>를 눌러 복사해 두세요.</p>
+        <span class="tok" aria-hidden="true">예) vcp_xxxxxxxxxxxxxxxxxxxxxxxx</span>
+        <p class="note">창을 닫아 토큰을 못 봤다면, 그 토큰은 지우고(Delete) 새로 만들면 됩니다.</p>
+      </div></li>
+    </ol>
+  </div>
+  <p class="note red" style="margin-top:14px">토큰은 비밀번호와 같습니다. 저희 말고 다른 곳에 올리거나 보내지 마세요. 더 이상 맡기지 않으시려면 같은 화면에서 토큰을 지우면(Delete) 저희 접근이 바로 끊깁니다.</p>
+</section>
+
+<!-- 3 메일 -->
+<section class="part wrap" id="send">
+  <h2>3. 메일로 보내 주세요</h2>
+  <p>Supabase 초대를 보내셨으면, 아래 내용을 <a href="mailto:hckim@dean.kr?subject=%5B%EC%B1%85%EB%B9%8C%EB%A6%AC%EC%A7%80%5D%20%EC%84%A4%EC%B9%98%20%EC%A4%80%EB%B9%84%20%EC%99%84%EB%A3%8C">hckim@dean.kr</a>로 보내 주세요.</p>
+  <div class="mailbox">1. Supabase 초대 보냄 (가입한 메일: ______)
+2. Vercel 토큰: ______
+3. 1인 대여 권수·기간 (예: 3권, 14일)
+4. 로고 이미지 (있으면 첨부)</div>
+  <div class="cta">
+    <a class="btn primary" href="mailto:hckim@dean.kr?subject=%5B%EC%B1%85%EB%B9%8C%EB%A6%AC%EC%A7%80%5D%20%EC%84%A4%EC%B9%98%20%EC%A4%80%EB%B9%84%20%EC%99%84%EB%A3%8C&amp;body=1.%20Supabase%20%EC%B4%88%EB%8C%80%20%EB%B3%B4%EB%83%84%20(%EA%B0%80%EC%9E%85%ED%95%9C%20%EB%A9%94%EC%9D%BC%3A%20)%0A2.%20Vercel%20%ED%86%A0%ED%81%B0%3A%20%0A3.%201%EC%9D%B8%20%EB%8C%80%EC%97%AC%20%EA%B6%8C%EC%88%98%C2%B7%EA%B8%B0%EA%B0%84%3A%20%0A4.%20%EB%A1%9C%EA%B3%A0%20%EC%9D%B4%EB%AF%B8%EC%A7%80%3A%20">메일 쓰기</a>
+  </div>
+
+  <div class="lane us" style="margin-top:28px">
+    <h3>그다음은 저희가 합니다 <span>딘웍스</span></h3>
+    <ol>
+      <li><span class="num">1</span><div><h4>기관 Supabase·Vercel 계정에 설치</h4></div></li>
+      <li><span class="num">2</span><div><h4>전용 주소와 관리자 계정 전달</h4></div></li>
+      <li><span class="num">3</span><div><h4>쓰는 법 안내</h4><p>화면별 쓰는 법은 <a href="../">도입 가이드</a>에 있습니다.</p></div></li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<div class="contact">
+  <div class="wrap">
+    <h2>막히면 알려 주세요</h2>
+    <p>어느 화면에서 막혔는지 캡처해 메일로 보내 주시면 바로 안내해 드립니다.</p>
+    <a class="mail" href="mailto:hckim@dean.kr">hckim@dean.kr</a>
+    <div class="bars" aria-hidden="true"></div>
+    <footer>
+      <span>만든 곳 <strong>딘웍스</strong></span>
+      <a href="https://bookv.kr" target="_blank" rel="noopener">bookv.kr</a>
+    </footer>
+  </div>
+</div>
+</body>
+</html>

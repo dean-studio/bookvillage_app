@@ -223,9 +223,9 @@
 
 **이 프로젝트는 동네 작은 도서관이 더 오래 운영되기를 바라는 마음으로 만들었습니다.**
 
-아파트, 학교, 마을 — 어디서든 작은도서관이 있는 곳이라면 바로 사용할 수 있습니다. 환경에 맞게 커스터마이징이 필요하시면 편하게 연락 주세요.
+아파트, 학교, 마을 — 어디서든 작은도서관이 있는 곳이라면 바로 사용할 수 있습니다. 직접 설치하면 0원이고, 설치·업데이트·백업을 맡기시려면 [bookv.kr](https://bookv.kr)에서 요금을 보고 상담을 신청해 주세요.
 
-📧 **hckim@dean.kr**
+📧 **help@bookv.kr** · 💬 [카카오톡 상담](https://pf.kakao.com/_qsxjxmX/chat)
 
 ---
 
@@ -583,7 +583,7 @@ npm run docs:dev  # http://localhost:6200/bookvillage/
 
 ## 개발
 
-**딘웍스** | [dean.kr](https://dean.kr) | hckim@dean.kr
+**딘웍스** | [bookv.kr](https://bookv.kr) | help@bookv.kr
 
 ## 라이선스
 
