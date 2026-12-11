@@ -25,6 +25,7 @@ import {
   LogIn,
 } from "lucide-react";
 import { lookupBookByBarcode, selfCheckout, selfReturn } from "@/app/actions/rentals";
+import { speakBorrowed } from "@/lib/kiosk-voice";
 import { getBooks } from "@/app/actions/books";
 import { getShelves } from "@/app/actions/shelves";
 import { getPopularSearches } from "@/app/actions/recommendations";
@@ -403,6 +404,7 @@ export default function RentPage() {
     if (result.success && result.data) {
       setCheckoutResult(result.data);
       setCheckoutStep("done");
+      speakBorrowed([result.data.book_title]);
     } else {
       setCheckoutError(result.error ?? "대출에 실패했습니다.");
       setCheckoutStep("error");

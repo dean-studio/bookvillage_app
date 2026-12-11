@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { lookupBookByBarcode, selfCheckout } from "@/app/actions/rentals";
+import { speakBorrowed } from "@/lib/kiosk-voice";
 import { signOut } from "@/app/actions/auth";
 
 const LOGIN_REQUIRED = "로그인이 필요합니다.";
@@ -203,6 +204,7 @@ export function ReaderRent({
       setProgress(out.length);
     }
     setResults(out);
+    speakBorrowed(out.filter((r) => r.ok).map((r) => r.item.title));
     setCountdown(DONE_LOGOUT_SEC);
     setStep("done");
   }

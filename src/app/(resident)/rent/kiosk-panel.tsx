@@ -10,6 +10,7 @@ import { isMemberCardCode, normalizeScanInput } from "@/lib/member-card";
 import { signInByCard, kioskSignOut } from "@/app/actions/member-cards";
 import { getCurrentUser } from "@/app/actions/auth";
 import { selfCheckout, kioskReturn } from "@/app/actions/rentals";
+import { speakBorrowed } from "@/lib/kiosk-voice";
 
 type Borrowed = { barcode: string; title: string; due_date: string };
 type Message = { type: "success" | "error"; text: string } | null;
@@ -170,6 +171,7 @@ export function KioskPanel({
         const item = result.data;
         setBorrowed((prev) => [...prev, { barcode: code, title: item.book_title, due_date: item.due_date }]);
         showMessage({ type: "success", text: `「${item.book_title}」 대출 완료!` });
+        speakBorrowed([item.book_title]);
       } else {
         showMessage({ type: "error", text: result.error ?? "대출에 실패했습니다." });
       }
