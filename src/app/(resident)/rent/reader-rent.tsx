@@ -136,6 +136,8 @@ export function ReaderRent({
         itemsRef.current = [...itemsRef.current, item];
         setItems(itemsRef.current);
         setNotice({ kind: "ok", text: `담았어요 · ${b.title}` });
+        // 찍는 순간 제목을 읽는다(대표님 12-11: "찍었을때 안나오고 대여 결정화면에서 소리 나오는데")
+        speakBorrowed([b.title]);
       } catch {
         setNotice({ kind: "error", text: "책을 찾지 못했어요. 다시 찍어 주세요." });
       }
@@ -204,7 +206,6 @@ export function ReaderRent({
       setProgress(out.length);
     }
     setResults(out);
-    speakBorrowed(out.filter((r) => r.ok).map((r) => r.item.title));
     setCountdown(DONE_LOGOUT_SEC);
     setStep("done");
   }
