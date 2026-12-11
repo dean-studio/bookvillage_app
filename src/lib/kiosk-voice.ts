@@ -1,7 +1,7 @@
 // 대출한 책 제목을 소리로 읽기 — '책빌리지 키오스크' 안드로이드 앱 안에서만.
 // 앱이 window.BookvillageKiosk.speak(text) 를 열어 주고(안드로이드 음성 엔진), 앱 관리자 설정
 // '빌린 책 제목 읽어 주기'가 켜져 있을 때만 읽는다. 일반 브라우저·휴대폰에서는 아무 일도 하지 않는다.
-// (대표님 12-11: "키오스크에서만 대출 할때 책 제목을 읽어주자")
+// (대표님 12-11: "키오스크에서만 대출 할때 책 제목을 읽어주자", "그냥 책 제목만 말해주자")
 
 type KioskBridge = { speak?: (text: string) => void };
 
@@ -18,9 +18,8 @@ export function speakBorrowed(titles: string[]): void {
   const bridge = (window as unknown as { BookvillageKiosk?: KioskBridge }).BookvillageKiosk;
   const list = titles.map(spoken).filter(Boolean);
   if (!bridge?.speak || list.length === 0) return;
-  const head = list.slice(0, MAX_TITLES).join(", ");
-  const rest = list.length > MAX_TITLES ? ` 외 ${list.length - MAX_TITLES}권` : "";
-  const text = list.length === 1 ? `${head}, 빌렸어요` : `${head}${rest}, ${list.length}권 빌렸어요`;
+  // 제목만 읽는다(대표님 12-11: "그냥 책 제목만 말해주자"). 여러 권이면 앞 3권까지 이어서
+  const text = list.slice(0, MAX_TITLES).join(", ");
   try {
     bridge.speak(text);
   } catch {
