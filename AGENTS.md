@@ -68,3 +68,10 @@ npx eslint <파일>             # 린트
 - 비밀번호·API 키·service role 키를 코드나 문서에 적지 않습니다. 이 저장소는 공개입니다.
 - 실제 운영 DB에 테스트 데이터를 남기지 않습니다. 넣었다면 비공개로 넣고 바로 지웁니다.
 - 한 모드를 위해 공용 로직(대출·반납·젤리 지급)을 바꿀 때는 다른 모드에서 결과가 같은지 먼저 확인합니다.
+
+## 이용 통계 (Mixpanel)
+
+- `NEXT_PUBLIC_MIXPANEL_TOKEN` 이 있는 배포만 보낸다. 원칙과 보내는 값은 `src/lib/analytics/shared.ts` 맨 위.
+- 서버 액션: `export async function X(...args) { return trackAction('event', props, XRun(...args)) }` 모양으로 감싼다. `{ success: false }` 면 `event_failed`(reason = 안내 문구)로 남는다. 새 쓰기 액션을 만들면 같은 모양으로 감싼다.
+- 화면에서만 일어나는 일은 `trackClient()`(`src/lib/analytics/client.ts`), 화면 이동은 `components/analytics.tsx` 가 `page_view` 로 보낸다.
+- 이름·전화·동호수·회원 ID·PIN·책 제목·검색어는 이벤트에 넣지 않는다.

@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { getPublicSettings } from "@/app/actions/settings";
 import { getThemeById } from "@/lib/themes";
 import { siteIconPath } from "@/lib/site-icons";
+import { Analytics } from "@/components/analytics";
 import "./globals.css";
 
 const pretendard = localFont({
@@ -110,6 +111,7 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}
+        <Analytics siteType={settings.site_type} />
       </body>
     </html>
   );

@@ -15,6 +15,7 @@ import { isKioskDevice } from "@/lib/kiosk";
 import { useIsKioskApp } from "@/lib/use-kiosk-app";
 import { isSangsikQuizEnabled, resolveSangsikSiteTag, sangsikQuizUrl } from "@/lib/sangsik";
 import { cn } from "@/lib/utils";
+import { trackClient } from "@/lib/analytics/client";
 
 const noop = () => () => {};
 /** 브라우저에서만 아는 것: 키오스크 지정 기기인지 + 지금 호스트. 서버 렌더·첫 그림에서는 "" (= 꺼짐) */
@@ -93,7 +94,10 @@ export function SangsikQuizLink({
       href={sangsikQuizUrl(isbn, siteTag)}
       target="_blank"
       rel="noopener"
-      onClick={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        trackClient("sangsik_quiz_opened", { has_count: typeof count === "number" && count > 0 });
+      }}
       className={cn(buttonVariants({ variant }), "gap-1.5", className)}
     >
       {label}

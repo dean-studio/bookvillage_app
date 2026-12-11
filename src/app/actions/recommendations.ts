@@ -1,10 +1,15 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { getCurrentUser } from '@/app/actions/auth'
 
-export async function logSearch(query: string) {
+export async function logSearch(...args: Parameters<typeof logSearchRun>) {
+  return trackAction('book_searched', {}, logSearchRun(...args))
+}
+
+async function logSearchRun(query: string) {
   const trimmed = query.trim()
   if (trimmed.length < 2) return
 
@@ -17,7 +22,11 @@ export async function logSearch(query: string) {
   })
 }
 
-export async function logBookView(bookId: string) {
+export async function logBookView(...args: Parameters<typeof logBookViewRun>) {
+  return trackAction('book_viewed', {}, logBookViewRun(...args))
+}
+
+async function logBookViewRun(bookId: string) {
   const user = await getCurrentUser()
   const supabase = await createClient()
 

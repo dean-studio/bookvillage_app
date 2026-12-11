@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from './auth'
@@ -48,7 +49,11 @@ export async function getShelves() {
   }))
 }
 
-export async function createShelf(formData: FormData): Promise<ActionResult> {
+export async function createShelf(...args: Parameters<typeof createShelfRun>) {
+  return trackAction('shelf_created', {}, createShelfRun(...args))
+}
+
+async function createShelfRun(formData: FormData): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') {
     return { success: false, error: '관리자 권한이 필요합니다.' }
@@ -146,7 +151,11 @@ export async function updateShelf(formData: FormData): Promise<ActionResult> {
   return { success: true }
 }
 
-export async function deleteShelf(id: string): Promise<ActionResult> {
+export async function deleteShelf(...args: Parameters<typeof deleteShelfRun>) {
+  return trackAction('shelf_deleted', {}, deleteShelfRun(...args))
+}
+
+async function deleteShelfRun(id: string): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') {
     return { success: false, error: '관리자 권한이 필요합니다.' }

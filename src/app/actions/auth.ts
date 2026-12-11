@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createPlainClient } from '@supabase/supabase-js'
@@ -14,7 +15,11 @@ const adminSignUpSchema = z.object({
   name: z.string().min(1, '이름을 입력해주세요.').max(20),
 })
 
-export async function signUp(formData: FormData): Promise<ActionResult> {
+export async function signUp(...args: Parameters<typeof signUpRun>) {
+  return trackAction('sign_up', {}, signUpRun(...args))
+}
+
+async function signUpRun(formData: FormData): Promise<ActionResult> {
   const raw = {
     phone_number: formData.get('phone_number'),
     pin: formData.get('pin'),
@@ -73,7 +78,11 @@ export async function signUp(formData: FormData): Promise<ActionResult> {
   return { success: true }
 }
 
-export async function signIn(formData: FormData): Promise<ActionResult> {
+export async function signIn(...args: Parameters<typeof signInRun>) {
+  return trackAction('login', { method: 'phone' }, signInRun(...args))
+}
+
+async function signInRun(formData: FormData): Promise<ActionResult> {
   const raw = {
     phone_number: formData.get('phone_number'),
     pin: formData.get('pin'),
@@ -105,7 +114,11 @@ export type DongHoMember = { id: string; name: string }
 // 같은 집에 비밀번호가 같은 회원이 여럿이면 아무나 로그인시키지 않고 이름 목록(choose)을 돌려준다.
 // 화면에서 이름을 고르면 member_id 를 함께 보내 그 사람으로만 로그인한다.
 // (예전에는 순서 없이 불러온 회원 중 비밀번호가 맞는 첫 사람으로 들어가, 가족끼리 서로 바뀌어 로그인됐다)
-export async function signInByDongHo(formData: FormData): Promise<ActionResult<{ choose?: DongHoMember[] }>> {
+export async function signInByDongHo(...args: Parameters<typeof signInByDongHoRun>) {
+  return trackAction('login', (r) => (r.success && r.data?.choose ? null : { method: 'dong_ho' }), signInByDongHoRun(...args))
+}
+
+async function signInByDongHoRun(formData: FormData): Promise<ActionResult<{ choose?: DongHoMember[] }>> {
   const dongHo = String(formData.get('dong_ho') ?? '').trim()
   const pin = String(formData.get('pin') ?? '')
   const memberId = String(formData.get('member_id') ?? '').trim()
@@ -183,7 +196,11 @@ export async function checkPhoneExists(phoneNumber: string): Promise<boolean> {
   return !!data
 }
 
-export async function adminSignIn(formData: FormData): Promise<ActionResult> {
+export async function adminSignIn(...args: Parameters<typeof adminSignInRun>) {
+  return trackAction('admin_login', {}, adminSignInRun(...args))
+}
+
+async function adminSignInRun(formData: FormData): Promise<ActionResult> {
   const raw = {
     username: formData.get('username'),
     password: formData.get('password'),
@@ -234,7 +251,11 @@ export async function adminSignIn(formData: FormData): Promise<ActionResult> {
   return { success: true }
 }
 
-export async function adminSignUp(formData: FormData): Promise<ActionResult> {
+export async function adminSignUp(...args: Parameters<typeof adminSignUpRun>) {
+  return trackAction('admin_sign_up', {}, adminSignUpRun(...args))
+}
+
+async function adminSignUpRun(formData: FormData): Promise<ActionResult> {
   const raw = {
     username: formData.get('username'),
     password: formData.get('password'),
@@ -301,7 +322,11 @@ export async function getPendingAdmins() {
   return data ?? []
 }
 
-export async function approveAdmin(adminId: string): Promise<ActionResult> {
+export async function approveAdmin(...args: Parameters<typeof approveAdminRun>) {
+  return trackAction('admin_approved', {}, approveAdminRun(...args))
+}
+
+async function approveAdminRun(adminId: string): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin' || user.admin_status !== 'approved') {
     return { success: false, error: '권한이 없습니다.' }
@@ -321,7 +346,11 @@ export async function approveAdmin(adminId: string): Promise<ActionResult> {
   return { success: true }
 }
 
-export async function rejectAdmin(adminId: string): Promise<ActionResult> {
+export async function rejectAdmin(...args: Parameters<typeof rejectAdminRun>) {
+  return trackAction('admin_rejected', {}, rejectAdminRun(...args))
+}
+
+async function rejectAdminRun(adminId: string): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin' || user.admin_status !== 'approved') {
     return { success: false, error: '권한이 없습니다.' }
@@ -337,7 +366,11 @@ export async function rejectAdmin(adminId: string): Promise<ActionResult> {
 }
 
 // 관리자: 주민 PIN(비밀번호) 재설정
-export async function adminResetResidentPin(userId: string, newPin: string): Promise<ActionResult> {
+export async function adminResetResidentPin(...args: Parameters<typeof adminResetResidentPinRun>) {
+  return trackAction('member_pin_reset', {}, adminResetResidentPinRun(...args))
+}
+
+async function adminResetResidentPinRun(userId: string, newPin: string): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin' || user.admin_status !== 'approved') {
     return { success: false, error: '권한이 없습니다.' }
@@ -373,13 +406,21 @@ export async function adminResetResidentPin(userId: string, newPin: string): Pro
   return { success: true }
 }
 
-export async function signOut(): Promise<void> {
+export async function signOut(...args: Parameters<typeof signOutRun>) {
+  return trackAction('logout', { method: 'button' }, signOutRun(...args))
+}
+
+async function signOutRun(): Promise<void> {
   const supabase = await createClient()
   await supabase.auth.signOut()
   redirect('/login')
 }
 
-export async function adminSignOut(): Promise<void> {
+export async function adminSignOut(...args: Parameters<typeof adminSignOutRun>) {
+  return trackAction('admin_logout', {}, adminSignOutRun(...args))
+}
+
+async function adminSignOutRun(): Promise<void> {
   const supabase = await createClient()
   await supabase.auth.signOut()
   redirect('/admin/login')

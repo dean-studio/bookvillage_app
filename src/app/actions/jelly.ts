@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
@@ -177,7 +178,11 @@ export async function getJellyRankingByPeriod(startDate: string, endDate: string
   }))
 }
 
-export async function adminGiveJelly(userId: string, amount: number, description: string): Promise<ActionResult> {
+export async function adminGiveJelly(...args: Parameters<typeof adminGiveJellyRun>) {
+  return trackAction('jelly_given', {}, adminGiveJellyRun(...args))
+}
+
+async function adminGiveJellyRun(userId: string, amount: number, description: string): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') return { success: false, error: '권한이 없습니다.' }
 
@@ -187,7 +192,11 @@ export async function adminGiveJelly(userId: string, amount: number, description
   return { success: true }
 }
 
-export async function adminDeductJelly(userId: string, amount: number, description: string): Promise<ActionResult> {
+export async function adminDeductJelly(...args: Parameters<typeof adminDeductJellyRun>) {
+  return trackAction('jelly_deducted', {}, adminDeductJellyRun(...args))
+}
+
+async function adminDeductJellyRun(userId: string, amount: number, description: string): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') return { success: false, error: '권한이 없습니다.' }
 

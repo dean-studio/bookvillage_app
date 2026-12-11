@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 // 가정(site_type === 'home') 전용: 가족 이름을 눌러 비밀번호 4자리로 로그인, 관리자가 이름만으로 가족 회원을 만든다.
 // 다른 유형에서는 모두 빈 결과·실패를 돌려준다 (로그인 화면에 이름이 보이면 안 되므로).
@@ -41,7 +42,11 @@ export async function getFamilyMembers(): Promise<FamilyMember[]> {
     .map((p) => ({ id: p.id, name: p.name }))
 }
 
-export async function signInFamily(memberId: string, pin: string): Promise<ActionResult> {
+export async function signInFamily(...args: Parameters<typeof signInFamilyRun>) {
+  return trackAction('login', { method: 'family' }, signInFamilyRun(...args))
+}
+
+async function signInFamilyRun(memberId: string, pin: string): Promise<ActionResult> {
   if (!/^\d{4}$/.test(pin)) return { success: false, error: '비밀번호는 4자리 숫자예요.' }
   if (!(await isHomeSite())) return { success: false, error: NOT_HOME }
 
@@ -68,7 +73,11 @@ function generateFamilyCode(): string {
 }
 
 // 관리자: 가족 회원 만들기 (이름 + 비밀번호 4자리, 휴대폰 번호 없음)
-export async function createFamilyMember(input: { name: string; pin: string }): Promise<ActionResult<{ id: string }>> {
+export async function createFamilyMember(...args: Parameters<typeof createFamilyMemberRun>) {
+  return trackAction('member_created', { kind: 'family' }, createFamilyMemberRun(...args))
+}
+
+async function createFamilyMemberRun(input: { name: string; pin: string }): Promise<ActionResult<{ id: string }>> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin' || user.admin_status !== 'approved') {
     return { success: false, error: '권한이 없습니다.' }

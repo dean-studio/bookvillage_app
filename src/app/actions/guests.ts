@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { getCurrentUser } from '@/app/actions/auth'
@@ -188,7 +189,11 @@ export async function updateGuest(input: { id: string; name: string; dong_ho: st
 }
 
 // 같은 사람으로 보이는 두 비회원을 합침: removeId의 기록을 keepId로 옮기고 removeId는 삭제
-export async function mergeGuests(keepId: string, removeId: string): Promise<ActionResult<{ moved: number }>> {
+export async function mergeGuests(...args: Parameters<typeof mergeGuestsRun>) {
+  return trackAction('guests_merged', {}, mergeGuestsRun(...args))
+}
+
+async function mergeGuestsRun(keepId: string, removeId: string): Promise<ActionResult<{ moved: number }>> {
   if (!(await requireAdmin())) return { success: false, error: '권한이 없습니다.' }
   if (!keepId || !removeId || keepId === removeId) return { success: false, error: '합칠 두 사람을 골라주세요.' }
 
@@ -218,7 +223,11 @@ export async function mergeGuests(keepId: string, removeId: string): Promise<Act
 }
 
 // 대출 기록이 하나도 없는 비회원만 삭제 (기록이 있으면 통계가 깨지므로 '합치기'로 정리)
-export async function deleteGuest(id: string): Promise<ActionResult> {
+export async function deleteGuest(...args: Parameters<typeof deleteGuestRun>) {
+  return trackAction('guest_deleted', {}, deleteGuestRun(...args))
+}
+
+async function deleteGuestRun(id: string): Promise<ActionResult> {
   if (!(await requireAdmin())) return { success: false, error: '권한이 없습니다.' }
 
   const guest = await getGuestProfile(id)

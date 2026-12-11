@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { hangulToLatinKeys } from '@/lib/utils'
@@ -84,7 +85,11 @@ export async function previewDisposal(rawBarcode: string): Promise<ActionResult<
 }
 
 // 대기 목록의 책을 한 번에 폐기: 책장·목록에서 빼고(is_deleted) 삭제내역에 사유 '폐기'로 남김
-export async function disposeBooks(
+export async function disposeBooks(...args: Parameters<typeof disposeBooksRun>) {
+  return trackAction('books_disposed', { count: args[0]?.length }, disposeBooksRun(...args))
+}
+
+async function disposeBooksRun(
   bookIds: string[]
 ): Promise<ActionResult<{ disposed: DisposedBook[]; skipped: { title: string; reason: string }[] }>> {
   const admin = await requireAdmin()
@@ -213,7 +218,11 @@ export async function getDisposedBooks(): Promise<DisposedBook[]> {
 }
 
 // 폐기 취소: 책을 되살리고(원래 책장 그대로) 폐기 기록을 지움
-export async function cancelDisposal(bookId: string): Promise<ActionResult> {
+export async function cancelDisposal(...args: Parameters<typeof cancelDisposalRun>) {
+  return trackAction('disposal_canceled', {}, cancelDisposalRun(...args))
+}
+
+async function cancelDisposalRun(bookId: string): Promise<ActionResult> {
   if (!(await requireAdmin())) return { success: false, error: '권한이 없습니다.' }
 
   const { data: book } = await supabaseAdmin

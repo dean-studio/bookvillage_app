@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2, CameraOff, AlertTriangle, CheckCircle2, Info } from "lucide-react";
+import { trackClient } from "@/lib/analytics/client";
 
 export type CameraScanOutcome = { tone: "ok" | "info" | "error"; title?: string; message: string };
 
@@ -60,7 +61,9 @@ export function CameraScan({
           (code: string) => handleDecode(code),
           () => {}
         );
+        trackClient("camera_scan_started");
       } catch {
+        trackClient("camera_scan_failed");
         if (!cancelled) setCameraError(true);
       }
     })();

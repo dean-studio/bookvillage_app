@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/app/actions/auth'
@@ -49,7 +50,11 @@ export async function getQuizzesByBook(bookId: string) {
   }))
 }
 
-export async function createQuiz(formData: FormData): Promise<ActionResult<Quiz>> {
+export async function createQuiz(...args: Parameters<typeof createQuizRun>) {
+  return trackAction('quiz_created', {}, createQuizRun(...args))
+}
+
+async function createQuizRun(formData: FormData): Promise<ActionResult<Quiz>> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') {
     return { success: false, error: '권한이 없습니다.' }
@@ -92,7 +97,11 @@ interface QuizResult {
   message: string
 }
 
-export async function submitQuizAnswer(formData: FormData): Promise<ActionResult<QuizResult>> {
+export async function submitQuizAnswer(...args: Parameters<typeof submitQuizAnswerRun>) {
+  return trackAction('quiz_answered', (r) => ({ correct: r.success ? r.data?.is_correct : undefined }), submitQuizAnswerRun(...args))
+}
+
+async function submitQuizAnswerRun(formData: FormData): Promise<ActionResult<QuizResult>> {
   const user = await getCurrentUser()
   if (!user) {
     return { success: false, error: '로그인이 필요합니다.' }

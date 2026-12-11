@@ -6,6 +6,7 @@ import { X, Share, SquarePlus, EllipsisVertical, Ellipsis, ExternalLink, Check }
 import { getPublicSettings } from "@/app/actions/settings";
 import { siteIconPath } from "@/lib/site-icons";
 import { isKioskHere } from "@/lib/kiosk";
+import { trackClient } from "@/lib/analytics/client";
 
 // 휴대폰 "홈 화면에 추가" 권유
 // - 휴대폰에서만, 이미 홈 화면 앱으로 열었으면 안 보임. 키오스크(공용 태블릿) 모드·대여하기 화면 제외.
@@ -140,7 +141,12 @@ export function InstallPrompt() {
     return () => clearInterval(t);
   }, [eligible, ready, show, pathname]);
 
+  useEffect(() => {
+    if (show && env) trackClient("install_prompt_shown", { env });
+  }, [show, env]);
+
   function snooze() {
+    trackClient("install_prompt_dismissed", { env: env ?? undefined });
     const s = load();
     const dismiss = s.dismiss + 1;
     const days = SNOOZE_DAYS[dismiss - 1];
@@ -162,11 +168,13 @@ export function InstallPrompt() {
     if (env === "android" && ev) {
       await ev.prompt();
       const { outcome } = await ev.userChoice;
+      trackClient("install_prompt_result", { env, outcome });
       window.__bvInstallEvent = null;
       setCanPrompt(false);
       if (outcome === "accepted") never();
       return;
     }
+    trackClient("install_guide_opened", { env: env ?? undefined });
     setGuide(true);
   }
 

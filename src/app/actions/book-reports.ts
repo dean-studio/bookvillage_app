@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
@@ -188,7 +189,11 @@ export async function getMyBookReports() {
   })
 }
 
-export async function createBookReport(formData: FormData): Promise<ActionResult<BookReport>> {
+export async function createBookReport(...args: Parameters<typeof createBookReportRun>) {
+  return trackAction('book_report_created', {}, createBookReportRun(...args))
+}
+
+async function createBookReportRun(formData: FormData): Promise<ActionResult<BookReport>> {
   const user = await getCurrentUser()
   if (!user) {
     return { success: false, error: '로그인이 필요합니다.' }
@@ -248,7 +253,11 @@ export async function createBookReport(formData: FormData): Promise<ActionResult
   return { success: true, data }
 }
 
-export async function updateBookReport(
+export async function updateBookReport(...args: Parameters<typeof updateBookReportRun>) {
+  return trackAction('book_report_updated', {}, updateBookReportRun(...args))
+}
+
+async function updateBookReportRun(
   reportId: string,
   formData: FormData
 ): Promise<ActionResult<BookReport>> {
@@ -284,7 +293,11 @@ export async function updateBookReport(
   return { success: true, data }
 }
 
-export async function deleteBookReport(reportId: string): Promise<ActionResult> {
+export async function deleteBookReport(...args: Parameters<typeof deleteBookReportRun>) {
+  return trackAction('book_report_deleted', {}, deleteBookReportRun(...args))
+}
+
+async function deleteBookReportRun(reportId: string): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user) {
     return { success: false, error: '로그인이 필요합니다.' }

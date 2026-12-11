@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/app/actions/auth'
@@ -62,7 +63,11 @@ export async function getMarketItemById(itemId: string) {
   return data
 }
 
-export async function createMarketItem(formData: FormData): Promise<ActionResult<MarketItem>> {
+export async function createMarketItem(...args: Parameters<typeof createMarketItemRun>) {
+  return trackAction('market_item_created', {}, createMarketItemRun(...args))
+}
+
+async function createMarketItemRun(formData: FormData): Promise<ActionResult<MarketItem>> {
   const user = await getCurrentUser()
   if (!user) {
     return { success: false, error: '로그인이 필요합니다.' }
@@ -135,7 +140,11 @@ export async function updateMarketItem(itemId: string, formData: FormData): Prom
   return { success: true, data }
 }
 
-export async function updateMarketItemStatus(
+export async function updateMarketItemStatus(...args: Parameters<typeof updateMarketItemStatusRun>) {
+  return trackAction('market_item_status_changed', {}, updateMarketItemStatusRun(...args))
+}
+
+async function updateMarketItemStatusRun(
   itemId: string,
   status: 'on_sale' | 'reserved' | 'sold'
 ): Promise<ActionResult> {
@@ -158,7 +167,11 @@ export async function updateMarketItemStatus(
   return { success: true }
 }
 
-export async function deleteMarketItem(itemId: string): Promise<ActionResult> {
+export async function deleteMarketItem(...args: Parameters<typeof deleteMarketItemRun>) {
+  return trackAction('market_item_deleted', {}, deleteMarketItemRun(...args))
+}
+
+async function deleteMarketItemRun(itemId: string): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user) {
     return { success: false, error: '로그인이 필요합니다.' }

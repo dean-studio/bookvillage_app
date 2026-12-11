@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
@@ -117,7 +118,11 @@ export async function getNewArrivalMonths(): Promise<{ year_month: string; count
     .sort((a, b) => (a.year_month < b.year_month ? 1 : -1))
 }
 
-export async function createNewArrival(formData: FormData): Promise<ActionResult> {
+export async function createNewArrival(...args: Parameters<typeof createNewArrivalRun>) {
+  return trackAction('new_arrival_created', {}, createNewArrivalRun(...args))
+}
+
+async function createNewArrivalRun(formData: FormData): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') return { success: false, error: '권한이 없습니다.' }
 

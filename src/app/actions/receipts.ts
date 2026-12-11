@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { getCurrentUser } from './auth'
@@ -44,7 +45,11 @@ export async function getReceiptMonths(): Promise<{ year_month: string; count: n
     .sort((a, b) => (a.year_month < b.year_month ? 1 : -1))
 }
 
-export async function createReceipt(formData: FormData): Promise<ActionResult> {
+export async function createReceipt(...args: Parameters<typeof createReceiptRun>) {
+  return trackAction('receipt_created', {}, createReceiptRun(...args))
+}
+
+async function createReceiptRun(formData: FormData): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') return { success: false, error: '권한이 없습니다.' }
 

@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
@@ -72,7 +73,11 @@ export async function getNoticeById(id: string): Promise<Notice | null> {
   return (data as Notice | null) ?? null
 }
 
-export async function createNotice(formData: FormData): Promise<ActionResult> {
+export async function createNotice(...args: Parameters<typeof createNoticeRun>) {
+  return trackAction('notice_created', {}, createNoticeRun(...args))
+}
+
+async function createNoticeRun(formData: FormData): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') return { success: false, error: '권한이 없습니다.' }
 
@@ -95,7 +100,11 @@ export async function createNotice(formData: FormData): Promise<ActionResult> {
   return { success: true }
 }
 
-export async function updateNotice(id: string, formData: FormData): Promise<ActionResult> {
+export async function updateNotice(...args: Parameters<typeof updateNoticeRun>) {
+  return trackAction('notice_updated', {}, updateNoticeRun(...args))
+}
+
+async function updateNoticeRun(id: string, formData: FormData): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') return { success: false, error: '권한이 없습니다.' }
 
@@ -114,7 +123,11 @@ export async function updateNotice(id: string, formData: FormData): Promise<Acti
   return { success: true }
 }
 
-export async function deleteNotice(id: string): Promise<ActionResult> {
+export async function deleteNotice(...args: Parameters<typeof deleteNoticeRun>) {
+  return trackAction('notice_deleted', {}, deleteNoticeRun(...args))
+}
+
+async function deleteNoticeRun(id: string): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') return { success: false, error: '권한이 없습니다.' }
   const { error } = await supabaseAdmin.from('notices').delete().eq('id', id)

@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
@@ -58,7 +59,11 @@ interface ReturnResult {
   overdue_days: number
 }
 
-export async function checkoutBook(formData: FormData): Promise<ActionResult<CheckoutResult>> {
+export async function checkoutBook(...args: Parameters<typeof checkoutBookRun>) {
+  return trackAction('book_borrowed', { by: 'admin' }, checkoutBookRun(...args))
+}
+
+async function checkoutBookRun(formData: FormData): Promise<ActionResult<CheckoutResult>> {
   const admin = await getCurrentUser()
   if (!admin || admin.role !== 'admin') {
     return { success: false, error: '권한이 없습니다.' }
@@ -168,7 +173,11 @@ export async function checkoutBook(formData: FormData): Promise<ActionResult<Che
 }
 
 // 비회원(게스트) 대출: 이름·동호수·전화번호로 게스트 프로필 확보 후 대출
-export async function checkoutBookGuest(formData: FormData): Promise<ActionResult<CheckoutResult>> {
+export async function checkoutBookGuest(...args: Parameters<typeof checkoutBookGuestRun>) {
+  return trackAction('book_borrowed', { by: 'admin', guest: true }, checkoutBookGuestRun(...args))
+}
+
+async function checkoutBookGuestRun(formData: FormData): Promise<ActionResult<CheckoutResult>> {
   const admin = await getCurrentUser()
   if (!admin || admin.role !== 'admin') {
     return { success: false, error: '권한이 없습니다.' }
@@ -404,7 +413,11 @@ export async function searchGuestCandidates(
   return { success: true as const, data: candidates.slice(0, 10) }
 }
 
-export async function returnBook(formData: FormData): Promise<ActionResult<ReturnResult>> {
+export async function returnBook(...args: Parameters<typeof returnBookRun>) {
+  return trackAction('book_returned', { by: 'admin' }, returnBookRun(...args))
+}
+
+async function returnBookRun(formData: FormData): Promise<ActionResult<ReturnResult>> {
   const admin = await getCurrentUser()
   if (!admin || admin.role !== 'admin') {
     return { success: false, error: '권한이 없습니다.' }
@@ -765,7 +778,11 @@ export async function getMyRentals() {
 }
 
 // 주민 셀프 대여 취소 (대여 당일에만 가능)
-export async function cancelMyRental(rentalId: string): Promise<ActionResult> {
+export async function cancelMyRental(...args: Parameters<typeof cancelMyRentalRun>) {
+  return trackAction('rental_canceled', {}, cancelMyRentalRun(...args))
+}
+
+async function cancelMyRentalRun(rentalId: string): Promise<ActionResult> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { success: false, error: '로그인이 필요합니다.' }
@@ -862,7 +879,11 @@ export async function lookupBookByBarcode(barcode: string) {
 
 // 휴대폰 반납(유치원·학원): 로그인한 회원이 자기가 빌린 책의 바코드를 찍어 직접 반납한다.
 // 다른 사람이 빌린 책은 반납할 수 없다.
-export async function selfReturn(barcode: string): Promise<ActionResult<{ book_title: string }>> {
+export async function selfReturn(...args: Parameters<typeof selfReturnRun>) {
+  return trackAction('book_returned', { by: 'self' }, selfReturnRun(...args))
+}
+
+async function selfReturnRun(barcode: string): Promise<ActionResult<{ book_title: string }>> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { success: false, error: '로그인이 필요합니다.' }
@@ -961,7 +982,11 @@ export async function getActiveRentals(params?: {
 }
 
 // 게스트 대출 정보 수정 (대출일/이용자 정보). 게스트만 수정 가능.
-export async function updateGuestRental(formData: FormData): Promise<ActionResult> {
+export async function updateGuestRental(...args: Parameters<typeof updateGuestRentalRun>) {
+  return trackAction('guest_rental_updated', {}, updateGuestRentalRun(...args))
+}
+
+async function updateGuestRentalRun(formData: FormData): Promise<ActionResult> {
   const admin = await getCurrentUser()
   if (!admin || admin.role !== 'admin') {
     return { success: false, error: '권한이 없습니다.' }
@@ -1128,7 +1153,11 @@ export async function markNotificationsRead() {
 }
 
 // 연체 알림 발송 (앱 내 기록)
-export async function sendOverdueNotification(rentalId: string, type: '7day' | '30day'): Promise<ActionResult> {
+export async function sendOverdueNotification(...args: Parameters<typeof sendOverdueNotificationRun>) {
+  return trackAction('overdue_notice_sent', {}, sendOverdueNotificationRun(...args))
+}
+
+async function sendOverdueNotificationRun(rentalId: string, type: '7day' | '30day'): Promise<ActionResult> {
   const admin = await getCurrentUser()
   if (!admin || admin.role !== 'admin') return { success: false, error: '권한이 없습니다.' }
 
@@ -1159,7 +1188,11 @@ export async function sendOverdueNotification(rentalId: string, type: '7day' | '
 }
 
 // 주민 셀프 대출
-export async function selfCheckout(barcode: string): Promise<ActionResult<{ book_title: string; due_date: string }>> {
+export async function selfCheckout(...args: Parameters<typeof selfCheckoutRun>) {
+  return trackAction('book_borrowed', { by: 'self' }, selfCheckoutRun(...args))
+}
+
+async function selfCheckoutRun(barcode: string): Promise<ActionResult<{ book_title: string; due_date: string }>> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { success: false, error: '로그인이 필요합니다.' }
@@ -1233,7 +1266,11 @@ export async function selfCheckout(barcode: string): Promise<ActionResult<{ book
 
 // 키오스크(리더기) 반납: 회원카드 없이 책 바코드만 찍어도 반납. 유치원·학원 모드(allowsKioskReturn) + 키오스크 모드인 지점에서만
 // returned: 반납함 / not_rented: 대출 중이 아닌 책 (로그인한 회원이면 대출로 이어감)
-export async function kioskReturn(
+export async function kioskReturn(...args: Parameters<typeof kioskReturnRun>) {
+  return trackAction('book_returned', (r) => (r.success && r.data?.status === 'not_rented' ? null : { by: 'kiosk' }), kioskReturnRun(...args))
+}
+
+async function kioskReturnRun(
   barcode: string
 ): Promise<ActionResult<{ status: 'returned' | 'not_rented'; book_title: string }>> {
   const { data: settings } = await supabaseAdmin

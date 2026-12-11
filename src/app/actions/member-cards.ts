@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { randomInt } from 'crypto'
 import { createClient } from '@/lib/supabase/server'
@@ -49,7 +50,11 @@ function parseMemberInput(input: CardMemberInput) {
 }
 
 // 관리자: 카드 회원 생성 (QR 코드 자동 발급)
-export async function createCardMember(input: CardMemberInput): Promise<ActionResult<{ id: string }>> {
+export async function createCardMember(...args: Parameters<typeof createCardMemberRun>) {
+  return trackAction('member_created', { kind: 'card' }, createCardMemberRun(...args))
+}
+
+async function createCardMemberRun(input: CardMemberInput): Promise<ActionResult<{ id: string }>> {
   if (!(await requireApprovedAdmin())) return { success: false, error: '권한이 없습니다.' }
 
   const parsed = parseMemberInput(input)
@@ -85,7 +90,11 @@ export async function getCardMembers() {
 }
 
 // 관리자: 카드 회원 정보 수정 (이름/반/연락처/메모)
-export async function updateCardMemberInfo(userId: string, input: CardMemberInput): Promise<ActionResult> {
+export async function updateCardMemberInfo(...args: Parameters<typeof updateCardMemberInfoRun>) {
+  return trackAction('member_updated', { kind: 'card' }, updateCardMemberInfoRun(...args))
+}
+
+async function updateCardMemberInfoRun(userId: string, input: CardMemberInput): Promise<ActionResult> {
   if (!(await requireApprovedAdmin())) return { success: false, error: '권한이 없습니다.' }
 
   const parsed = parseMemberInput(input)
@@ -103,7 +112,11 @@ export async function updateCardMemberInfo(userId: string, input: CardMemberInpu
 }
 
 // 관리자: 카드 재발급 — 새 코드로 교체, 기존 카드는 무효
-export async function reissueMemberCard(userId: string): Promise<ActionResult<{ code: string }>> {
+export async function reissueMemberCard(...args: Parameters<typeof reissueMemberCardRun>) {
+  return trackAction('member_card_reissued', {}, reissueMemberCardRun(...args))
+}
+
+async function reissueMemberCardRun(userId: string): Promise<ActionResult<{ code: string }>> {
   if (!(await requireApprovedAdmin())) return { success: false, error: '권한이 없습니다.' }
 
   const { data: target } = await supabaseAdmin
@@ -138,7 +151,11 @@ export async function reissueMemberCard(userId: string): Promise<ActionResult<{ 
 }
 
 // 회원카드 QR로 로그인 (리더기/카메라 입력)
-export async function signInByCard(rawCode: string): Promise<ActionResult<{ name: string }>> {
+export async function signInByCard(...args: Parameters<typeof signInByCardRun>) {
+  return trackAction('login', { method: 'card' }, signInByCardRun(...args))
+}
+
+async function signInByCardRun(rawCode: string): Promise<ActionResult<{ name: string }>> {
   const code = normalizeScanInput(rawCode)
   if (!isMemberCardCode(code)) {
     return { success: false, error: '회원카드가 아닙니다.' }
@@ -163,7 +180,11 @@ export async function signInByCard(rawCode: string): Promise<ActionResult<{ name
 }
 
 // 키오스크: 리다이렉트 없이 로그아웃 (다음 사람 대기 화면 유지)
-export async function kioskSignOut(): Promise<void> {
+export async function kioskSignOut(...args: Parameters<typeof kioskSignOutRun>) {
+  return trackAction('logout', { method: 'kiosk' }, kioskSignOutRun(...args))
+}
+
+async function kioskSignOutRun(): Promise<void> {
   const supabase = await createClient()
   await supabase.auth.signOut()
 }

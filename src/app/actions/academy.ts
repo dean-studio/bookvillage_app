@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 // 학원 모드(site_type === 'academy') 전용 서버 액션.
 // 모든 함수는 맨 처음 requireAcademyAdmin() 으로 "승인된 관리자 + 학원 모드"를 확인한다.
@@ -445,7 +446,11 @@ export async function renameClass(
 }
 
 /** 고른 학생들을 다른 반으로 옮긴다. 대상이 모두 회원(resident)이 아니면 멈춘다 */
-export async function moveStudentsToClass(userIds: string[], targetGroup: string): Promise<ActionResult<{ moved: number; addedClass: boolean; warning?: string }>> {
+export async function moveStudentsToClass(...args: Parameters<typeof moveStudentsToClassRun>) {
+  return trackAction('students_moved_class', { count: args[0]?.length }, moveStudentsToClassRun(...args))
+}
+
+async function moveStudentsToClassRun(userIds: string[], targetGroup: string): Promise<ActionResult<{ moved: number; addedClass: boolean; warning?: string }>> {
   const auth = await requireAcademyAdmin()
   if (!auth.ok) return { success: false, error: auth.error }
 
@@ -600,7 +605,11 @@ async function createStudent(input: AcademyStudentInput): Promise<ActionResult<{
 }
 
 /** 관리자 화면 "회원 추가"(학원일 때): 카드 회원 생성 + 학년·ZPD */
-export async function createAcademyStudent(input: AcademyStudentInput): Promise<ActionResult<{ id: string; warning?: string }>> {
+export async function createAcademyStudent(...args: Parameters<typeof createAcademyStudentRun>) {
+  return trackAction('member_created', { kind: 'academy' }, createAcademyStudentRun(...args))
+}
+
+async function createAcademyStudentRun(input: AcademyStudentInput): Promise<ActionResult<{ id: string; warning?: string }>> {
   const auth = await requireAcademyAdmin()
   if (!auth.ok) return { success: false, error: auth.error }
   return createStudent(input)
@@ -759,7 +768,11 @@ async function lookupIsbn(isbn: string, fallbackOn: boolean): Promise<LookedUpBo
  * skipExisting=true 면 줄마다 등록 직전에 같은 ISBN 책이 있는지 DB에서 다시 확인해 건너뛴다
  * (미리보기 뒤에 등록된 책·같은 파일 앞줄에서 방금 등록된 책·다시 실행한 경우 모두 막음).
  */
-export async function importBooks(
+export async function importBooks(...args: Parameters<typeof importBooksRun>) {
+  return trackAction('books_imported', { count: args[0]?.length }, importBooksRun(...args))
+}
+
+async function importBooksRun(
   rows: ImportRow[],
   options: { lookup: boolean; defaultShelf?: string; skipExisting?: boolean }
 ): Promise<ActionResult<{ results: ImportLineResult[] }>> {
@@ -928,7 +941,11 @@ export type ArImportLineResult = ImportLineResult & {
 }
 
 /** (b) AR 정보 일괄 입력: 찾은 책의 AR 칸만 갱신(빈 칸은 그대로 둠) */
-export async function importArInfo(rows: ImportRow[]): Promise<ActionResult<{ results: ArImportLineResult[] }>> {
+export async function importArInfo(...args: Parameters<typeof importArInfoRun>) {
+  return trackAction('ar_imported', { count: args[0]?.length }, importArInfoRun(...args))
+}
+
+async function importArInfoRun(rows: ImportRow[]): Promise<ActionResult<{ results: ArImportLineResult[] }>> {
   const auth = await requireAcademyAdmin()
   if (!auth.ok) return { success: false, error: auth.error }
 
@@ -986,7 +1003,11 @@ export async function importArInfo(rows: ImportRow[]): Promise<ActionResult<{ re
  * (c) 학생 일괄 등록. 같은 반에 같은 이름이 이미 있으면 skipDuplicates=true 일 때 건너뛴다.
  * 반 목록(member_groups)에 없는 반은 등록 전에 서버에서 목록에 추가한다.
  */
-export async function importStudents(
+export async function importStudents(...args: Parameters<typeof importStudentsRun>) {
+  return trackAction('students_imported', { count: args[0]?.length }, importStudentsRun(...args))
+}
+
+async function importStudentsRun(
   rows: ImportRow[],
   options: { skipDuplicates: boolean }
 ): Promise<ActionResult<{ results: ImportLineResult[]; addedClasses: string[]; classWarning?: string }>> {
@@ -1116,7 +1137,11 @@ export async function getBooksMissingAr(params: { q?: string; page?: number; lim
 export type ArBatchItem = { ids: string[]; values: Partial<Record<ArFieldKey, string>> }
 
 /** AR 정보 여러 권 한 번에 저장. 줄마다 결과를 돌려준다(index = 보낸 순서) */
-export async function saveArBatch(items: ArBatchItem[]): Promise<ActionResult<{ results: { index: number; ok: boolean; message: string; count: number }[] }>> {
+export async function saveArBatch(...args: Parameters<typeof saveArBatchRun>) {
+  return trackAction('ar_saved', {}, saveArBatchRun(...args))
+}
+
+async function saveArBatchRun(items: ArBatchItem[]): Promise<ActionResult<{ results: { index: number; ok: boolean; message: string; count: number }[] }>> {
   const auth = await requireAcademyAdmin()
   if (!auth.ok) return { success: false, error: auth.error }
 
@@ -1269,7 +1294,11 @@ async function insertArPass(params: {
  * AR 퀴즈 통과 기록. 선생님이 체크한다(젤리와 연결 안 함).
  * rentalId 의 학생·책으로 기록한다 (반납 화면·반별 현황·학생 상세). 반납된 대출만 된다.
  */
-export async function recordArPass(rentalId: string): Promise<ArPassResult> {
+export async function recordArPass(...args: Parameters<typeof recordArPassRun>) {
+  return trackAction('ar_pass_recorded', {}, recordArPassRun(...args))
+}
+
+async function recordArPassRun(rentalId: string): Promise<ArPassResult> {
   const auth = await requireAcademyArAdmin()
   if (!auth.ok) return { success: false, error: auth.error }
 
@@ -1298,7 +1327,11 @@ export async function recordArPass(rentalId: string): Promise<ArPassResult> {
  * 대출 기록 없이 AR 통과 기록 (학원 밖에서 읽은 책 등). rental_id 는 비운다.
  * 그 학생이 지금 빌려 가 있는 책이면 반납한 뒤 기록하게 한다(recordArPass 와 같은 기준).
  */
-export async function recordArPassForBook(userId: string, bookId: string): Promise<ArPassResult> {
+export async function recordArPassForBook(...args: Parameters<typeof recordArPassForBookRun>) {
+  return trackAction('ar_pass_recorded', {}, recordArPassForBookRun(...args))
+}
+
+async function recordArPassForBookRun(userId: string, bookId: string): Promise<ArPassResult> {
   const auth = await requireAcademyArAdmin()
   if (!auth.ok) return { success: false, error: auth.error }
 
@@ -1327,7 +1360,11 @@ export async function recordArPassForBook(userId: string, bookId: string): Promi
 }
 
 /** AR 통과 기록 취소(삭제) */
-export async function cancelArPass(resultId: string): Promise<ActionResult> {
+export async function cancelArPass(...args: Parameters<typeof cancelArPassRun>) {
+  return trackAction('ar_pass_canceled', {}, cancelArPassRun(...args))
+}
+
+async function cancelArPassRun(resultId: string): Promise<ActionResult> {
   const auth = await requireAcademyArAdmin()
   if (!auth.ok) return { success: false, error: auth.error }
 

@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -235,7 +236,11 @@ function scheduleSangsikCheck(bookId: string, rawIsbn: string | null | undefined
   }
 }
 
-export async function createBook(formData: FormData): Promise<ActionResult<Book>> {
+export async function createBook(...args: Parameters<typeof createBookRun>) {
+  return trackAction('book_added', {}, createBookRun(...args))
+}
+
+async function createBookRun(formData: FormData): Promise<ActionResult<Book>> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') {
     return { success: false, error: '권한이 없습니다.' }
@@ -309,7 +314,11 @@ export async function createBook(formData: FormData): Promise<ActionResult<Book>
   return { success: true, data }
 }
 
-export async function updateBook(bookId: string, formData: FormData): Promise<ActionResult<Book>> {
+export async function updateBook(...args: Parameters<typeof updateBookRun>) {
+  return trackAction('book_updated', {}, updateBookRun(...args))
+}
+
+async function updateBookRun(bookId: string, formData: FormData): Promise<ActionResult<Book>> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') {
     return { success: false, error: '권한이 없습니다.' }
@@ -352,7 +361,11 @@ export async function updateBook(bookId: string, formData: FormData): Promise<Ac
 const SELF_BARCODE_PREFIX = 'BV'
 const SELF_BARCODE_PAD = 6
 
-export async function generateBarcodes(
+export async function generateBarcodes(...args: Parameters<typeof generateBarcodesRun>) {
+  return trackAction('barcodes_generated', { count: args[0] }, generateBarcodesRun(...args))
+}
+
+async function generateBarcodesRun(
   count: number
 ): Promise<ActionResult<{ codes: string[] }>> {
   const user = await getCurrentUser()
@@ -390,7 +403,11 @@ export async function generateBarcodes(
   return { success: true, data: { codes } }
 }
 
-export async function updateBooksLocation(
+export async function updateBooksLocation(...args: Parameters<typeof updateBooksLocationRun>) {
+  return trackAction('books_location_updated', {}, updateBooksLocationRun(...args))
+}
+
+async function updateBooksLocationRun(
   bookIds: string[],
   locationGroup: string,
   locationDetail: string
@@ -461,7 +478,11 @@ export async function getBookRentalCount(bookId: string): Promise<{ total: numbe
 }
 
 // lost: 대출 중인 책을 분실로 보고 대출을 끝낸 뒤 삭제 (반납 절차 없이, 유치원·학원 모드만 = allowsLostDelete)
-export async function deleteBook(bookId: string, options?: { lost?: boolean }): Promise<ActionResult> {
+export async function deleteBook(...args: Parameters<typeof deleteBookRun>) {
+  return trackAction('book_deleted', {}, deleteBookRun(...args))
+}
+
+async function deleteBookRun(bookId: string, options?: { lost?: boolean }): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') {
     return { success: false, error: '권한이 없습니다.' }
@@ -552,7 +573,11 @@ export async function getNewBooks(limit = 20) {
 }
 
 // 수동 신작 지정 (featured_until 설정)
-export async function setBookFeatured(bookId: string): Promise<ActionResult> {
+export async function setBookFeatured(...args: Parameters<typeof setBookFeaturedRun>) {
+  return trackAction('book_featured', {}, setBookFeaturedRun(...args))
+}
+
+async function setBookFeaturedRun(bookId: string): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') return { success: false, error: '권한이 없습니다.' }
 

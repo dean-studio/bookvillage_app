@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
@@ -33,7 +34,11 @@ export async function getPublicSettings() {
   return settings
 }
 
-export async function updateLibrarySetting(key: string, value: string): Promise<ActionResult> {
+export async function updateLibrarySetting(...args: Parameters<typeof updateLibrarySettingRun>) {
+  return trackAction('setting_changed', { key: args[0] }, updateLibrarySettingRun(...args))
+}
+
+async function updateLibrarySettingRun(key: string, value: string): Promise<ActionResult> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') {
     return { success: false, error: '관리자 권한이 필요합니다.' }
@@ -58,7 +63,11 @@ export async function updateLibrarySetting(key: string, value: string): Promise<
   return { success: true }
 }
 
-export async function uploadLogo(formData: FormData): Promise<ActionResult & { url?: string }> {
+export async function uploadLogo(...args: Parameters<typeof uploadLogoRun>) {
+  return trackAction('logo_uploaded', {}, uploadLogoRun(...args))
+}
+
+async function uploadLogoRun(formData: FormData): Promise<ActionResult & { url?: string }> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') {
     return { success: false, error: '관리자 권한이 필요합니다.' }
@@ -99,7 +108,11 @@ export async function uploadLogo(formData: FormData): Promise<ActionResult & { u
   return { success: true, url: logoUrl }
 }
 
-export async function uploadOgImage(formData: FormData): Promise<ActionResult & { url?: string }> {
+export async function uploadOgImage(...args: Parameters<typeof uploadOgImageRun>) {
+  return trackAction('og_image_uploaded', {}, uploadOgImageRun(...args))
+}
+
+async function uploadOgImageRun(formData: FormData): Promise<ActionResult & { url?: string }> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') {
     return { success: false, error: '관리자 권한이 필요합니다.' }
@@ -140,7 +153,11 @@ export async function uploadOgImage(formData: FormData): Promise<ActionResult & 
 
 // 자체 바코드 라벨 위에 찍을 로고. 사이트 로고(logo_url)와 따로 둔다.
 // barcode_logo_url 값: 비어 있으면 사이트 로고를 쓰고, "none" 이면 로고 없이 바코드만 인쇄한다.
-export async function uploadBarcodeLogo(formData: FormData): Promise<ActionResult & { url?: string }> {
+export async function uploadBarcodeLogo(...args: Parameters<typeof uploadBarcodeLogoRun>) {
+  return trackAction('barcode_logo_uploaded', {}, uploadBarcodeLogoRun(...args))
+}
+
+async function uploadBarcodeLogoRun(formData: FormData): Promise<ActionResult & { url?: string }> {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') {
     return { success: false, error: '관리자 권한이 필요합니다.' }

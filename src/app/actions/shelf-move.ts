@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { hangulToLatinKeys } from '@/lib/utils'
@@ -44,7 +45,11 @@ export type MoveResult = {
 }
 
 // 바코드로 책을 찾아 선택한 책장으로 이동. previewOnly면 옮기지 않고 정보만 (카메라 확인용)
-export async function moveBookToShelf(
+export async function moveBookToShelf(...args: Parameters<typeof moveBookToShelfRun>) {
+  return trackAction('book_moved_shelf', {}, moveBookToShelfRun(...args))
+}
+
+async function moveBookToShelfRun(
   rawBarcode: string,
   shelf: string,
   previewOnly = false
@@ -80,7 +85,11 @@ export async function moveBookToShelf(
 }
 
 // 이동 되돌리기
-export async function undoBookMove(bookId: string, previousShelf: string): Promise<ActionResult> {
+export async function undoBookMove(...args: Parameters<typeof undoBookMoveRun>) {
+  return trackAction('book_move_undone', {}, undoBookMoveRun(...args))
+}
+
+async function undoBookMoveRun(bookId: string, previousShelf: string): Promise<ActionResult> {
   if (!(await requireAdmin())) return { success: false, error: '권한이 없습니다.' }
   const { error } = await supabaseAdmin.from('books').update({ location_group: previousShelf }).eq('id', bookId)
   if (error) return { success: false, error: '되돌리기에 실패했습니다.' }
@@ -94,7 +103,11 @@ export type MovedBook = {
 }
 
 // 대기 목록에 모아둔 책을 한 번에 선택한 책장으로 이동
-export async function moveBooksToShelf(bookIds: string[], shelf: string): Promise<ActionResult<MovedBook[]>> {
+export async function moveBooksToShelf(...args: Parameters<typeof moveBooksToShelfRun>) {
+  return trackAction('books_moved_shelf', {}, moveBooksToShelfRun(...args))
+}
+
+async function moveBooksToShelfRun(bookIds: string[], shelf: string): Promise<ActionResult<MovedBook[]>> {
   if (!(await requireAdmin())) return { success: false, error: '권한이 없습니다.' }
   if (!shelf) return { success: false, error: '책장을 먼저 선택해주세요.' }
   const ids = [...new Set(bookIds)].slice(0, 500)

@@ -1,4 +1,5 @@
 'use server'
+import { trackAction } from '@/lib/analytics/server'
 
 import { randomUUID } from 'crypto'
 import { supabaseAdmin } from '@/lib/supabase/admin'
@@ -50,7 +51,11 @@ export async function createAdminFileUpload(
 }
 
 // 2단계: 업로드가 끝난 파일을 목록에 등록
-export async function saveAdminFile(input: {
+export async function saveAdminFile(...args: Parameters<typeof saveAdminFileRun>) {
+  return trackAction('admin_file_uploaded', {}, saveAdminFileRun(...args))
+}
+
+async function saveAdminFileRun(input: {
   path: string
   name: string
   size: number
