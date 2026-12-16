@@ -12,6 +12,8 @@ import {
   X,
 } from "lucide-react";
 import { getReturnedRentals } from "@/app/actions/rentals";
+import { getPublicSettings } from "@/app/actions/settings";
+import { usesReturnBox } from "@/lib/site-mode";
 
 type ReturnedItem = {
   id: string;
@@ -24,6 +26,10 @@ type ReturnedItem = {
   was_overdue: boolean;
   overdue_days: number;
   returned_by_name: string | null;
+  /** 도서반납함 지점: 주민이 태블릿에서 직접 반납 */
+  is_self?: boolean;
+  /** 가족이 대신 셀프 반납 */
+  by_family?: boolean;
 };
 
 const PAGE_SIZE = 20;
@@ -49,13 +55,17 @@ export default function AdminReturnsPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [query, setQuery] = useState("");
+  // 도서반납함 지점(self_return_enabled)에서만 '셀프 반납만 보기'
+  const [returnBox, setReturnBox] = useState(false);
+  const [selfOnly, setSelfOnly] = useState(false);
 
-  function load(p = 1, opts?: { start?: string; end?: string; q?: string }) {
+  function load(p = 1, opts?: { start?: string; end?: string; q?: string; self?: boolean }) {
     startTransition(async () => {
       const result = await getReturnedRentals({
         startDate: (opts?.start ?? startDate) || undefined,
         endDate: (opts?.end ?? endDate) || undefined,
         query: (opts?.q ?? query) || undefined,
+        selfOnly: opts?.self ?? selfOnly,
         page: p,
         pageSize: PAGE_SIZE,
       });
@@ -69,13 +79,25 @@ export default function AdminReturnsPage() {
 
   useEffect(() => {
     load(1);
+    getPublicSettings().then((s) => setReturnBox(usesReturnBox(s)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function resetFilter() {
-    setStartDate(""); setEndDate(""); setQuery("");
-    load(1, { start: "", end: "", q: "" });
+    setStartDate(""); setEndDate(""); setQuery(""); setSelfOnly(false);
+    load(1, { start: "", end: "", q: "", self: false });
   }
+
+  // 셀프 반납이면 처리자 칸에 '셀프' (가족이 대신 했으면 '셀프 · 가족 이름')
+  const processedBy = (item: ReturnedItem) =>
+    item.is_self ? (
+      <span className="inline-flex items-center gap-1.5">
+        <Badge variant="secondary" className="text-xs">셀프</Badge>
+        {item.by_family && <span>가족 {item.returned_by_name}</span>}
+      </span>
+    ) : (
+      (item.returned_by_name ?? "-")
+    );
 
   const statusBadge = (item: ReturnedItem) =>
     item.was_overdue ? (
@@ -126,6 +148,14 @@ export default function AdminReturnsPage() {
             <div className="col-span-2 flex gap-2">
               <Button onClick={() => load(1)}>조회</Button>
               <Button variant="ghost" onClick={resetFilter}>전체 보기</Button>
+              {returnBox && (
+                <Button
+                  variant={selfOnly ? "default" : "outline"}
+                  onClick={() => { const next = !selfOnly; setSelfOnly(next); load(1, { self: next }); }}
+                >
+                  셀프 반납만 보기
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -162,7 +192,7 @@ export default function AdminReturnsPage() {
                       </td>
                       <td className="whitespace-nowrap text-muted-foreground tabular-nums">{formatDate(item.returned_at)}</td>
                       <td className="text-muted-foreground tabular-nums">{formatShortDate(item.due_date)}</td>
-                      <td className="whitespace-nowrap text-muted-foreground">{item.returned_by_name ?? "-"}</td>
+                      <td className="whitespace-nowrap text-muted-foreground">{processedBy(item)}</td>
                       <td className="text-right">{statusBadge(item)}</td>
                     </tr>
                   ))}
@@ -183,7 +213,7 @@ export default function AdminReturnsPage() {
                   </div>
                   <div className="mt-1 flex items-center justify-between gap-2 text-sm text-muted-foreground">
                     <span>반납: {formatDate(item.returned_at)}</span>
-                    {item.returned_by_name && <span>처리: {item.returned_by_name}</span>}
+                    {item.returned_by_name && <span>처리: {processedBy(item)}</span>}
                   </div>
                 </div>
               ))}

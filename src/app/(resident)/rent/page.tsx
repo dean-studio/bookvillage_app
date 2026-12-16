@@ -23,8 +23,9 @@ import {
   Undo2,
   LogOut,
   LogIn,
+  BookDown,
 } from "lucide-react";
-import { lookupBookByBarcode, selfCheckout, selfReturn } from "@/app/actions/rentals";
+import { getReturnableRentals, lookupBookByBarcode, selfCheckout, selfReturn } from "@/app/actions/rentals";
 import { speakBorrowed } from "@/lib/kiosk-voice";
 import { getBooks } from "@/app/actions/books";
 import { getShelves } from "@/app/actions/shelves";
@@ -33,13 +34,14 @@ import { getPublicSettings } from "@/app/actions/settings";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { KioskPanel } from "./kiosk-panel";
-import { allowsKioskReturn, allowsSelfReturn } from "@/lib/site-mode";
+import { allowsKioskReturn, allowsSelfReturn, usesReturnBox } from "@/lib/site-mode";
 import { isKioskHere } from "@/lib/kiosk";
 import { BookCover, SubHeader } from "../_parts/ui";
 import { ShelfMap, type MapDrag, type Shelf } from "../_parts/shelf-map";
 import { useIsKioskApp } from "@/lib/use-kiosk-app";
 import { getCurrentUser, signOut } from "@/app/actions/auth";
 import { ReaderRent } from "./reader-rent";
+import { ReaderReturn } from "./reader-return";
 import { SangsikQuizChip, useSangsikQuiz } from "@/components/sangsik-quiz";
 
 const LOGIN_REQUIRED = "로그인이 필요합니다.";
@@ -170,9 +172,42 @@ export default function RentPage() {
   });
   const [readerRent, setReaderRent] = useState<{ first: string | null } | null>(null);
 
+  // 도서반납함 지점(self_return_enabled) 태블릿: 첫 화면에 [대여하기]·[반납하기] 두 칸, 리더기로 반납 후 도서반납함에 넣기
+  const returnBox = kioskApp && usesReturnBox(publicSettings);
+  const { data: returnables, refetch: refetchReturnables } = useQuery({
+    queryKey: ["returnables"],
+    queryFn: () => getReturnableRentals(),
+    enabled: returnBox && !!loggedIn,
+    // 회원이 바뀌는 기기라 이전 사람 목록을 들고 있지 않는다
+    gcTime: 0,
+    staleTime: 0,
+  });
+  const [readerReturn, setReaderReturn] = useState<{ first: string | null } | null>(null);
+  const [returnHint, setReturnHint] = useState("");
+  const returnablesRef = useRef<string[]>([]);
+  useEffect(() => {
+    returnablesRef.current = (returnables ?? []).map((r) => r.barcode);
+  }, [returnables]);
+  useEffect(() => {
+    if (!returnHint) return;
+    const t = setTimeout(() => setReturnHint(""), 3000);
+    return () => clearTimeout(t);
+  }, [returnHint]);
+  function openReturn() {
+    if (!loggedIn) {
+      router.push("/login");
+      return;
+    }
+    if (returnables && returnables.length === 0) {
+      setReturnHint("지금 빌린 책이 없어요");
+      return;
+    }
+    setReaderReturn({ first: null });
+  }
+
   // 첫 화면에서 리더기로 바로 찍어도 연속 대여 화면이 열리게 (입력칸에 커서가 없을 때만)
   const mainIdle =
-    kioskApp && !!publicSettings && !readerRent && !scanning && !searchOpen && !book && !dupConfirm && checkoutStep === "idle";
+    kioskApp && !!publicSettings && !readerRent && !readerReturn && !scanning && !searchOpen && !book && !dupConfirm && checkoutStep === "idle";
   useEffect(() => {
     if (!mainIdle) return;
     let buf = "";
@@ -184,7 +219,11 @@ export default function RentPage() {
       if (e.timeStamp - last > 120) buf = "";
       last = e.timeStamp;
       if (e.key === "Enter") {
-        if (buf.length >= 4) setReaderRent({ first: buf });
+        if (buf.length >= 4) {
+          // 도서반납함 지점: 우리 집이 빌린 책을 찍으면 반납 화면으로, 아니면 대여 화면으로
+          if (returnBox && returnablesRef.current.includes(buf)) setReaderReturn({ first: buf });
+          else setReaderRent({ first: buf });
+        }
         buf = "";
       } else if (e.key.length === 1) {
         buf += e.key;
@@ -192,7 +231,7 @@ export default function RentPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mainIdle]);
+  }, [mainIdle, returnBox]);
 
   // 키오스크 자동 로그아웃 시 열려 있던 화면 정리
   const handleKioskSignedOut = useCallback(() => {
@@ -654,9 +693,56 @@ export default function RentPage() {
               </div>
             ) : (
               /* 스캔 방식 선택: 큰 타일(카메라) 하나 + 아래 작은 타일(드문 길) */
-              <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-stretch justify-center gap-[clamp(0.75rem,1.8vh,1.25rem)]">
-                {/* 키오스크 앱: 카메라 대신 리더기로 여러 권 이어서 찍기 */}
-                {kioskApp ? (
+              <div
+                className={`mx-auto flex w-full flex-1 flex-col items-stretch justify-center gap-[clamp(0.75rem,1.8vh,1.25rem)] ${
+                  returnBox ? "max-w-6xl" : "max-w-xl"
+                }`}
+              >
+                {/* 도서반납함 지점 태블릿: [대여하기]·[반납하기] 같은 크기로 나란히 (세로 화면은 위아래) */}
+                {kioskApp && returnBox ? (
+                  <div className="grid min-h-[clamp(13rem,34vh,24rem)] flex-[4] grid-cols-1 gap-[clamp(0.75rem,1.8vw,1.25rem)] sm:grid-cols-2">
+                    <button
+                      onClick={() => setReaderRent({ first: null })}
+                      className="flex cursor-pointer flex-col items-center justify-center gap-[1.6vh] rounded-[2rem] border-[1.5px] border-line bg-brand-soft p-6 text-black transition-transform active:scale-[0.98]"
+                    >
+                      <span className="flex size-[clamp(5.5rem,14vw,9rem)] items-center justify-center rounded-full border-[1.5px] border-line bg-card">
+                        <ScanBarcode className="size-[clamp(2.8rem,7vw,4.5rem)]" strokeWidth={1.75} />
+                      </span>
+                      <span className="text-[clamp(1.9rem,4.4vw,2.75rem)] font-extrabold leading-tight tracking-[-0.045em]">대여하기</span>
+                      <span className="text-center text-[clamp(1.05rem,2vw,1.3rem)] font-medium">
+                        리더기로 책 바코드를 찍어 주세요
+                        <br />
+                        여러 권 한 번에
+                      </span>
+                    </button>
+                    <button
+                      onClick={openReturn}
+                      className={`relative flex cursor-pointer flex-col items-center justify-center gap-[1.6vh] rounded-[2rem] border-[1.5px] border-line bg-pastel-sage/45 p-6 text-black transition-transform active:scale-[0.98] ${
+                        loggedIn && returnables && returnables.length === 0 ? "opacity-55" : ""
+                      }`}
+                    >
+                      {!!returnables?.length && (
+                        <span className="absolute top-[clamp(0.8rem,2vh,1.2rem)] right-[clamp(0.8rem,2vw,1.2rem)] rounded-full border-[1.5px] border-line bg-card px-3 py-1 text-[clamp(0.95rem,1.8vw,1.15rem)] font-extrabold">
+                          빌린 책 <span className="num">{returnables.length}</span>권
+                        </span>
+                      )}
+                      <span className="flex size-[clamp(5.5rem,14vw,9rem)] items-center justify-center rounded-full border-[1.5px] border-line bg-card">
+                        <BookDown className="size-[clamp(2.8rem,7vw,4.5rem)]" strokeWidth={1.75} />
+                      </span>
+                      <span className="text-[clamp(1.9rem,4.4vw,2.75rem)] font-extrabold leading-tight tracking-[-0.045em]">반납하기</span>
+                      <span className="text-center text-[clamp(1.05rem,2vw,1.3rem)] font-medium">
+                        {returnHint || (loggedIn && returnables && returnables.length === 0) ? (
+                          (returnHint || "지금 빌린 책이 없어요")
+                        ) : (
+                          <>
+                            다 읽은 책 바코드를 찍고
+                            <br />옆 도서반납함에 넣어 주세요
+                          </>
+                        )}
+                      </span>
+                    </button>
+                  </div>
+                ) : kioskApp ? (
                   <button
                     onClick={() => setReaderRent({ first: null })}
                     className="flex min-h-[clamp(13rem,34vh,24rem)] flex-[4] cursor-pointer flex-col items-center justify-center gap-[1.6vh] rounded-[2rem] border-[1.5px] border-line bg-brand-soft p-6 text-black transition-transform active:scale-[0.98]"
@@ -745,7 +831,32 @@ export default function RentPage() {
         <ReaderRent
           firstBarcode={readerRent.first}
           selfReturnAllowed={selfReturnAllowed}
-          onClose={() => setReaderRent(null)}
+          returnBox={returnBox}
+          returnableBarcodes={returnables?.map((r) => r.barcode) ?? []}
+          onGoReturn={(code) => {
+            setReaderRent(null);
+            setReaderReturn({ first: code });
+          }}
+          onClose={() => {
+            setReaderRent(null);
+            if (returnBox) void refetchReturnables();
+          }}
+        />
+      )}
+
+      {/* 도서반납함 지점 태블릿: 리더기로 반납 */}
+      {readerReturn && (
+        <ReaderReturn
+          firstBarcode={readerReturn.first}
+          onClose={() => {
+            setReaderReturn(null);
+            void refetchReturnables();
+          }}
+          onBorrowMore={() => {
+            setReaderReturn(null);
+            void refetchReturnables();
+            setReaderRent({ first: null });
+          }}
         />
       )}
 
@@ -1106,6 +1217,8 @@ export default function RentPage() {
                       <span className="num w-[1.1em] shrink-0 text-[1.25em]">5</span>
                       {selfReturnAllowed ? (
                         <span>반납할 때는 책 바코드를 찍고 <strong>[이 책 반납하기]</strong>를 눌러 주세요.</span>
+                      ) : usesReturnBox(publicSettings) ? (
+                        <span>반납은 도서관 태블릿의 <strong>[반납하기]</strong>에서 찍고 도서반납함에 넣어 주세요. 그냥 넣으셔도 관리자가 처리해요.</span>
                       ) : (
                         <span>반납은 사서에게 직접 하시거나, 반납함에 넣어 주세요.</span>
                       )}

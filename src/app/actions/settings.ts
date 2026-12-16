@@ -25,7 +25,7 @@ export async function getPublicSettings() {
   const { data } = await supabaseAdmin
     .from('library_settings')
     .select('key, value')
-    .in('key', ['apartment_name', 'logo_url', 'og_title', 'og_description', 'og_image_url', 'site_type', 'color_theme', 'kakao_channel_id', 'login_method', 'signup_mode', 'kiosk_mode', 'kiosk_logout_sec', 'ar_enabled', 'isbn_fallback', 'barcode_logo_url', 'book_order_enabled'])
+    .in('key', ['apartment_name', 'logo_url', 'og_title', 'og_description', 'og_image_url', 'site_type', 'color_theme', 'kakao_channel_id', 'login_method', 'signup_mode', 'kiosk_mode', 'kiosk_logout_sec', 'ar_enabled', 'isbn_fallback', 'barcode_logo_url', 'book_order_enabled', 'self_return_enabled'])
 
   const settings: Record<string, string> = {}
   for (const row of data ?? []) {

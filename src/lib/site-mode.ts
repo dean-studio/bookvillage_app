@@ -54,3 +54,19 @@ export function allowsLostDelete(siteType: SiteTypeInput): boolean {
 export function isFlagOn(settings: Record<string, string | null | undefined> | null | undefined, key: string): boolean {
   return settings?.[key] === "on";
 }
+
+type SettingsInput = Record<string, string | null | undefined> | null | undefined;
+
+/**
+ * 도서관 태블릿(키오스크 앱)에서 주민이 리더기로 반납하고 옆 도서반납함에 넣는 지점 (지점 플래그 self_return_enabled).
+ * 켜지면: 태블릿 첫 화면 [대여하기]·[반납하기] 두 칸, 같은 동·호수 가족 책 반납, 도서반납함 문구, 관리자 반납 화면의 '셀프 반납된 책' 안내.
+ * 2026-12-16 h2books(자람도서관)에서 시작. site_type 규칙(allowsSelfReturn)은 그대로라 다른 아파트 지점은 바뀌지 않는다.
+ */
+export function usesReturnBox(settings: SettingsInput): boolean {
+  return isFlagOn(settings, "self_return_enabled");
+}
+
+/** 로그인한 회원이 직접 반납할 수 있는 지점: 유치원·학원(휴대폰) 또는 도서반납함 지점(태블릿) */
+export function canSelfReturn(settings: SettingsInput): boolean {
+  return allowsSelfReturn(settings?.site_type) || usesReturnBox(settings);
+}

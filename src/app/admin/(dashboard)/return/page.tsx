@@ -24,6 +24,8 @@ interface ReturnResult {
   location_detail: string;
   was_overdue: boolean;
   overdue_days: number;
+  /** 도서반납함 지점: 주민이 이미 셀프 반납한 책 (반납 처리는 하지 않고 꽂을 곳만 안내) */
+  self_returned?: { returned_at: string; by_name: string | null };
 }
 
 export default function AdminReturnPage() {
@@ -291,12 +293,21 @@ export default function AdminReturnPage() {
               <div className="flex items-center gap-3">
                 <CheckCircle2 className="size-9 shrink-0" strokeWidth={1.75} />
                 <p className="text-xl font-extrabold tracking-[-0.035em] md:text-2xl">
-                  반납이 완료되었습니다!
+                  {result.self_returned ? "셀프 반납된 책이에요" : "반납이 완료되었습니다!"}
                 </p>
               </div>
               <p className="mt-3 text-lg font-bold">
                 &laquo;{result.book.title}&raquo; - {result.user.name}
               </p>
+              {result.self_returned && (
+                <p className="mt-1 text-base">
+                  {new Date(result.self_returned.returned_at).toLocaleString("ko-KR", {
+                    timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit",
+                  })}{" "}
+                  주민이 태블릿에서 반납했어요
+                  {result.self_returned.by_name ? ` (가족 ${result.self_returned.by_name} 님이 대신)` : ""}. 책장에 꽂아 주세요.
+                </p>
+              )}
               {result.was_overdue && (
                 <Badge variant="destructive" className="mt-2">
                   {result.overdue_days}일 연체

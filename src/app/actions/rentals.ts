@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { checkoutSchema, returnSchema } from '@/lib/validations/books'
 import { getCurrentUser } from '@/app/actions/auth'
-import { allowsKioskReturn, allowsSelfReturn, isAcademy } from '@/lib/site-mode'
+import { allowsKioskReturn, canSelfReturn, isAcademy, usesReturnBox } from '@/lib/site-mode'
 import { kioskEnabledOnSite } from '@/lib/kiosk'
 import { phoneToEmail, pinToPassword } from '@/lib/validations/auth'
 import { getKSTNow, getKSTDateString, getKSTDateAfterDays } from '@/lib/date'
@@ -57,6 +57,8 @@ interface ReturnResult {
   location_detail: string
   was_overdue: boolean
   overdue_days: number
+  /** 도서반납함 지점: 주민이 이미 셀프 반납한 책을 관리자가 함에서 꺼내 찍었을 때 (반납 처리는 하지 않음) */
+  self_returned?: { returned_at: string; by_name: string | null }
 }
 
 export async function checkoutBook(...args: Parameters<typeof checkoutBookRun>) {
@@ -414,7 +416,12 @@ export async function searchGuestCandidates(
 }
 
 export async function returnBook(...args: Parameters<typeof returnBookRun>) {
-  return trackAction('book_returned', { by: 'admin' }, returnBookRun(...args))
+  // 이미 셀프 반납된 책을 찍은 것은 반납으로 세지 않는다
+  return trackAction(
+    'book_returned',
+    (r: ActionResult<ReturnResult>) => (r.data?.self_returned ? null : { by: 'admin' }),
+    returnBookRun(...args),
+  )
 }
 
 async function returnBookRun(formData: FormData): Promise<ActionResult<ReturnResult>> {
@@ -453,6 +460,48 @@ async function returnBookRun(formData: FormData): Promise<ActionResult<ReturnRes
     .single()
 
   if (!rental) {
+    // 도서반납함 지점: 주민이 태블릿에서 이미 반납하고 함에 넣은 책이면 오류 대신 '꽂을 책장'을 보여 준다
+    const settings = await readSettings(['self_return_enabled'])
+    if (usesReturnBox(settings)) {
+      const { data: last } = await supabaseAdmin
+        .from('rentals')
+        .select('user_id, returned_at, returned_by, due_date')
+        .eq('book_id', book.id)
+        .not('returned_at', 'is', null)
+        .order('returned_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (last?.returned_by) {
+        const { data: people } = await supabaseAdmin
+          .from('profiles')
+          .select('id, name, role')
+          .in('id', [last.user_id, last.returned_by])
+        const by = people?.find((p) => p.id === last.returned_by)
+        if (by && by.role !== 'admin') {
+          const borrower = people?.find((p) => p.id === last.user_id)
+          const returnedDay = new Date(last.returned_at!).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' })
+          const overdueDays = Math.max(
+            0,
+            Math.floor((new Date(returnedDay).getTime() - new Date(last.due_date).getTime()) / (1000 * 60 * 60 * 24)),
+          )
+          return {
+            success: true,
+            data: {
+              book: { title: book.title, barcode: book.barcode },
+              user: { name: borrower?.name ?? '알 수 없음' },
+              location_group: book.location_group,
+              location_detail: book.location_detail,
+              was_overdue: overdueDays > 0,
+              overdue_days: overdueDays,
+              self_returned: {
+                returned_at: last.returned_at!,
+                by_name: last.returned_by === last.user_id ? null : by.name,
+              },
+            },
+          }
+        }
+      }
+    }
     return { success: false, error: '대출 기록이 없는 도서입니다.' }
   }
 
@@ -499,12 +548,15 @@ export async function getReturnedRentals(params?: {
   query?: string
   page?: number
   pageSize?: number
+  /** 도서반납함 지점: 주민이 직접(셀프) 반납한 것만 */
+  selfOnly?: boolean
 }) {
   const user = await getCurrentUser()
   if (!user || user.role !== 'admin') return { rows: [], totalCount: 0, page: 1, totalPages: 0 }
 
   const page = params?.page ?? 1
   const pageSize = params?.pageSize ?? 20
+  const box = usesReturnBox(await readSettings(['self_return_enabled']))
 
   // 검색어가 있으면 도서/대여자에서 매칭되는 id를 먼저 찾아 필터
   const kw = params?.query?.trim()
@@ -526,6 +578,14 @@ export async function getReturnedRentals(params?: {
 
   if (params?.startDate) base = base.gte('returned_at', params.startDate)
   if (params?.endDate) base = base.lte('returned_at', params.endDate + 'T23:59:59')
+
+  if (box && params?.selfOnly) {
+    // 처리자가 관리자가 아닌 반납 = 주민 셀프 반납
+    const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin')
+    base = base.not('returned_by', 'is', null)
+    const adminIds = (admins ?? []).map((a) => a.id)
+    if (adminIds.length) base = base.not('returned_by', 'in', `(${adminIds.join(',')})`)
+  }
 
   if (kw) {
     // 도서 또는 대여자 매칭
@@ -552,7 +612,7 @@ export async function getReturnedRentals(params?: {
   ])]
   const [{ data: books }, { data: profiles }] = await Promise.all([
     supabaseAdmin.from('books').select('id, title, barcode').in('id', bookIds),
-    supabaseAdmin.from('profiles').select('id, name, dong_ho').in('id', userIds),
+    supabaseAdmin.from('profiles').select('id, name, dong_ho, role').in('id', userIds),
   ])
   const bookMap = Object.fromEntries((books ?? []).map((b) => [b.id, b]))
   const profileMap = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]))
@@ -575,6 +635,9 @@ export async function getReturnedRentals(params?: {
       was_overdue: overdueDays > 0,
       overdue_days: overdueDays,
       returned_by_name: returnedByProfile?.name ?? null,
+      // 도서반납함 지점만: 주민이 태블릿에서 직접 반납했는지, 가족이 대신 했는지
+      is_self: box && !!returnedByProfile && returnedByProfile.role !== 'admin',
+      by_family: box && !!returnedByProfile && returnedByProfile.role !== 'admin' && r.returned_by !== r.user_id,
     }
   })
 
@@ -877,25 +940,56 @@ export async function lookupBookByBarcode(barcode: string) {
   }
 }
 
-// 휴대폰 반납(유치원·학원): 로그인한 회원이 자기가 빌린 책의 바코드를 찍어 직접 반납한다.
-// 다른 사람이 빌린 책은 반납할 수 없다.
-export async function selfReturn(...args: Parameters<typeof selfReturnRun>) {
-  return trackAction('book_returned', { by: 'self' }, selfReturnRun(...args))
+async function readSettings(keys: string[]): Promise<Record<string, string>> {
+  const { data } = await supabaseAdmin.from('library_settings').select('key, value').in('key', keys)
+  return Object.fromEntries((data ?? []).map((s) => [s.key, s.value]))
 }
 
-async function selfReturnRun(barcode: string): Promise<ActionResult<{ book_title: string }>> {
+/** 같은 집(같은 동·호수의 정회원 주민)인지. 비회원·관리자·동호수 없음은 가족으로 보지 않는다 */
+function householdKey(p: { dong_ho: string | null; role: string | null; is_guest: boolean | null } | null | undefined): string | null {
+  if (!p || p.role !== 'resident' || p.is_guest) return null
+  const key = (p.dong_ho ?? '').replace(/\s/g, '')
+  return key || null
+}
+
+type SelfReturnData = {
+  book_title: string
+  book_id: string
+  /** 반납일이 지난 책이었는지 */
+  was_overdue: boolean
+  /** 같은 집 가족이 빌린 책을 대신 반납했는지 (도서반납함 지점만) */
+  family: boolean
+  /** 가족 책일 때 빌린 사람 이름 */
+  borrower_name: string | null
+  /** 빌린 사람에게 준 젤리 개수 */
+  jelly: number
+}
+
+// 직접 반납: 로그인한 회원이 자기가 빌린 책의 바코드를 찍어 반납한다.
+// - 유치원·학원(휴대폰): 내가 빌린 책만. 문구·동작은 예전 그대로.
+// - 도서반납함 지점(self_return_enabled, 태블릿 리더기): 같은 동·호수 가족이 빌린 책도 반납. 안 되는 이유를 나눠 알려 준다.
+export async function selfReturn(...args: Parameters<typeof selfReturnRun>) {
+  return trackAction(
+    'book_returned',
+    (r: ActionResult<SelfReturnData>) => ({
+      by: 'self',
+      ...(r.data?.family ? { family: true } : {}),
+      ...(r.data?.was_overdue ? { overdue: true } : {}),
+    }),
+    selfReturnRun(...args),
+  )
+}
+
+async function selfReturnRun(barcode: string): Promise<ActionResult<SelfReturnData>> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { success: false, error: '로그인이 필요합니다.' }
 
-  const { data: siteType } = await supabaseAdmin
-    .from('library_settings')
-    .select('value')
-    .eq('key', 'site_type')
-    .maybeSingle()
-  if (!allowsSelfReturn(siteType?.value)) {
+  const settings = await readSettings(['site_type', 'self_return_enabled', 'jelly_return'])
+  if (!canSelfReturn(settings)) {
     return { success: false, error: '반납은 관리자에게 맡겨주세요.' }
   }
+  const box = usesReturnBox(settings)
 
   const { data: book } = await supabaseAdmin
     .from('books')
@@ -903,27 +997,150 @@ async function selfReturnRun(barcode: string): Promise<ActionResult<{ book_title
     .eq('barcode', barcode.trim())
     .eq('is_deleted', false)
     .maybeSingle()
-  if (!book) return { success: false, error: '등록되지 않은 도서입니다.' }
+  if (!book) {
+    return {
+      success: false,
+      error: box ? '책을 찾지 못했어요. 다시 찍어 보시고, 안 되면 그냥 도서반납함에 넣어 주세요.' : '등록되지 않은 도서입니다.',
+    }
+  }
 
   const { data: rental } = await supabaseAdmin
     .from('rentals')
-    .select('id')
+    .select('id, user_id, due_date')
     .eq('book_id', book.id)
-    .eq('user_id', user.id)
     .is('returned_at', null)
     .limit(1)
     .maybeSingle()
-  if (!rental) return { success: false, error: '내가 빌린 책이 아니에요.' }
+  if (!rental) {
+    return {
+      success: false,
+      error: box ? `'${book.title}'은(는) 이미 반납된 책이에요. 도서반납함에 넣어 주세요.` : '내가 빌린 책이 아니에요.',
+    }
+  }
 
-  const { error } = await supabaseAdmin
+  let family = false
+  let borrowerName: string | null = null
+  if (rental.user_id !== user.id) {
+    if (!box) return { success: false, error: '내가 빌린 책이 아니에요.' }
+    const { data: people } = await supabaseAdmin
+      .from('profiles')
+      .select('id, name, dong_ho, role, is_guest')
+      .in('id', [user.id, rental.user_id])
+    const me = people?.find((p) => p.id === user.id)
+    const borrower = people?.find((p) => p.id === rental.user_id)
+    const myHome = householdKey(me)
+    if (!myHome || myHome !== householdKey(borrower)) {
+      return {
+        success: false,
+        error: `'${book.title}'은(는) 우리 집이 빌린 책이 아니에요. 도서반납함에 넣어 주시면 관리자가 처리해요.`,
+      }
+    }
+    family = true
+    borrowerName = borrower?.name ?? null
+  }
+
+  // returned_at 이 비어 있을 때만 바꾼다(두 번 찍거나 관리자와 동시에 처리해도 한 번만 반납)
+  const { data: updated, error } = await supabaseAdmin
     .from('rentals')
     .update({ returned_at: new Date().toISOString(), returned_by: user.id })
     .eq('id', rental.id)
+    .is('returned_at', null)
+    .select('id')
   if (error) return { success: false, error: '반납 처리에 실패했습니다.' }
+  if (!updated || updated.length === 0) {
+    return { success: false, error: box ? `'${book.title}'은(는) 이미 반납된 책이에요. 도서반납함에 넣어 주세요.` : '이미 반납된 책이에요.' }
+  }
 
-  awardJellyForReturn(user.id, book.title, book.id).catch(() => {})
+  // 젤리는 빌린 사람에게 (가족이 대신 반납해도)
+  awardJellyForReturn(rental.user_id, book.title, book.id).catch(() => {})
+  const jelly = Math.max(0, parseInt(settings.jelly_return ?? '5', 10) || 0)
 
-  return { success: true, data: { book_title: book.title } }
+  return {
+    success: true,
+    data: {
+      book_title: book.title,
+      book_id: book.id,
+      was_overdue: rental.due_date < getKSTDateString(),
+      family,
+      borrower_name: borrowerName,
+      jelly,
+    },
+  }
+}
+
+export type ReturnableRental = {
+  rental_id: string
+  book_id: string
+  barcode: string
+  title: string
+  cover_image: string | null
+  due_date: string
+  overdue: boolean
+  /** 내가 빌린 책이면 null, 가족 책이면 빌린 사람 이름 */
+  family_name: string | null
+}
+
+/**
+ * 태블릿 반납 화면 오른쪽 목록·첫 화면 배지용: 지금 반납할 수 있는 책.
+ * 내 대출 + (도서반납함 지점이면) 같은 동·호수 가족의 대출. 반납일 순.
+ */
+export async function getReturnableRentals(): Promise<ReturnableRental[]> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return []
+
+  const settings = await readSettings(['site_type', 'self_return_enabled'])
+  if (!canSelfReturn(settings)) return []
+
+  const userIds = [user.id]
+  const names = new Map<string, string>()
+  if (usesReturnBox(settings)) {
+    const { data: me } = await supabaseAdmin
+      .from('profiles')
+      .select('dong_ho, role, is_guest')
+      .eq('id', user.id)
+      .maybeSingle()
+    const myHome = householdKey(me)
+    if (myHome && me?.dong_ho) {
+      // 공백만 다른 표기까지 잡으려고 숫자 부분으로 넓게 찾고, 아래에서 정확히 거른다
+      const { data: housemates } = await supabaseAdmin
+        .from('profiles')
+        .select('id, name, dong_ho, role, is_guest')
+        .eq('role', 'resident')
+        .eq('is_guest', false)
+        .ilike('dong_ho', `%${me.dong_ho.replace(/\s/g, '%')}%`)
+      for (const p of housemates ?? []) {
+        if (p.id !== user.id && householdKey(p) === myHome) {
+          userIds.push(p.id)
+          names.set(p.id, p.name)
+        }
+      }
+    }
+  }
+
+  const { data: rentals } = await supabaseAdmin
+    .from('rentals')
+    .select('id, user_id, due_date, book:books(id, barcode, title, cover_image)')
+    .in('user_id', userIds)
+    .is('returned_at', null)
+    .order('due_date', { ascending: true })
+
+  const today = getKSTDateString()
+  return (rentals ?? [])
+    .filter((r) => r.book)
+    .map((r) => {
+      const b = r.book as unknown as { id: string; barcode: string; title: string; cover_image: string | null }
+      return {
+        rental_id: r.id,
+        book_id: b.id,
+        barcode: b.barcode,
+        title: b.title,
+        cover_image: b.cover_image,
+        due_date: r.due_date,
+        overdue: r.due_date < today,
+        family_name: r.user_id === user.id ? null : (names.get(r.user_id) ?? null),
+      }
+    })
 }
 
 export async function getActiveRentals(params?: {

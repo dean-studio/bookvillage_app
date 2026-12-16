@@ -41,17 +41,25 @@ type Item = {
 };
 
 type Result = { item: Item; ok: boolean; due_date?: string; error?: string };
-type Notice = { kind: "ok" | "warn" | "error"; text: string };
+type Notice = { kind: "ok" | "warn" | "error"; text: string; /** 도서반납함 지점: 우리 집 책을 찍었을 때 [반납하기로 가기] */ returnBarcode?: string };
 type Step = "scan" | "confirm" | "processing" | "done";
 
 export function ReaderRent({
   firstBarcode,
   selfReturnAllowed,
+  returnBox = false,
+  returnableBarcodes = [],
+  onGoReturn,
   onClose,
 }: {
   /** 첫 화면에서 이미 찍은 바코드(있으면 열자마자 목록에 넣는다) */
   firstBarcode: string | null;
   selfReturnAllowed: boolean;
+  /** 도서반납함 지점(self_return_enabled): 반납 안내 문구, 우리 집 책을 찍으면 반납 화면으로 안내 */
+  returnBox?: boolean;
+  /** 지금 반납할 수 있는 책(내 책 + 같은 동·호수 가족 책) 바코드 */
+  returnableBarcodes?: string[];
+  onGoReturn?: (barcode: string) => void;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -73,6 +81,10 @@ export function ReaderRent({
   const runningRef = useRef(false);
   const stepRef = useRef<Step>("scan");
   const leaveAskRef = useRef(false);
+  const returnableRef = useRef<string[]>(returnableBarcodes);
+  useEffect(() => {
+    returnableRef.current = returnableBarcodes;
+  }, [returnableBarcodes]);
 
   useEffect(() => {
     itemsRef.current = items;
@@ -110,6 +122,10 @@ export function ReaderRent({
         }
         // rented_by_me·rental_days 는 서버 버전에 따라 없을 수 있다
         const b: typeof r.data & { rented_by_me?: boolean; rental_days?: number } = r.data;
+        if (!b.is_available && returnBox && (b.rented_by_me === true || returnableRef.current.includes(barcode))) {
+          setNotice({ kind: "warn", text: `우리 집이 빌린 책이에요 · ${b.title}`, returnBarcode: barcode });
+          continue;
+        }
         if (!b.is_available) {
           setNotice({
             kind: "warn",
@@ -144,7 +160,7 @@ export function ReaderRent({
     }
     runningRef.current = false;
     setLooking(false);
-  }, [router]);
+  }, [router, returnBox]);
 
   const push = useCallback(
     (raw: string) => {
@@ -309,7 +325,15 @@ export function ReaderRent({
                   ) : (
                     <AlertCircle className="size-[1.3em] shrink-0" />
                   )}
-                  <span className="line-clamp-2">{notice.text}</span>
+                  <span className="line-clamp-2 flex-1">{notice.text}</span>
+                  {notice.returnBarcode && onGoReturn && (
+                    <Button
+                      className="h-11 shrink-0 px-4 text-[clamp(0.95rem,2.1vw,1.15rem)] font-bold"
+                      onClick={() => onGoReturn(notice.returnBarcode!)}
+                    >
+                      반납하기로 가기
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -395,7 +419,9 @@ export function ReaderRent({
               ·{" "}
               {selfReturnAllowed
                 ? "반납할 때는 책 바코드를 찍고 [이 책 반납하기]를 눌러 주세요."
-                : "반납은 사서에게 직접 하시거나 반납함에 넣어 주세요."}
+                : returnBox
+                  ? "반납할 때는 첫 화면의 [반납하기]에서 책을 찍고 도서반납함에 넣어 주세요."
+                  : "반납은 사서에게 직접 하시거나 반납함에 넣어 주세요."}
             </li>
           </ul>
           <div className="shrink-0 w-full max-w-2xl mx-auto flex gap-3 pt-4">
