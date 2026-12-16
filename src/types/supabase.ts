@@ -50,6 +50,107 @@ export type Database = {
           },
         ]
       }
+      book_purchase_requests: {
+        Row: {
+          id: string
+          status: string
+          memo: string
+          requested_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          status?: string
+          memo?: string
+          requested_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          status?: string
+          memo?: string
+          requested_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_purchase_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      book_purchase_items: {
+        Row: {
+          id: string
+          request_id: string | null
+          kyobo_pid: string | null
+          isbn: string | null
+          title: string
+          author: string
+          publisher: string | null
+          cover_url: string | null
+          list_price: number | null
+          sale_price: number | null
+          stock_label: string | null
+          quantity: number
+          added_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          request_id?: string | null
+          kyobo_pid?: string | null
+          isbn?: string | null
+          title: string
+          author?: string
+          publisher?: string | null
+          cover_url?: string | null
+          list_price?: number | null
+          sale_price?: number | null
+          stock_label?: string | null
+          quantity?: number
+          added_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          request_id?: string | null
+          kyobo_pid?: string | null
+          isbn?: string | null
+          title?: string
+          author?: string
+          publisher?: string | null
+          cover_url?: string | null
+          list_price?: number | null
+          sale_price?: number | null
+          stock_label?: string | null
+          quantity?: number
+          added_by?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_purchase_items_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "book_purchase_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "book_purchase_items_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           id: string

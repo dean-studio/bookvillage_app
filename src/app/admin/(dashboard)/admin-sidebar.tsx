@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, LogOut, LayoutDashboard, BookPlus, BookCheck, BookDown, Settings, Trash2, AlertTriangle, Library, Users, Trophy, ClipboardCheck, Barcode, UserCircle, Megaphone, Sticker, FileText, UserPlus, CalendarRange, Newspaper, Receipt, UserRound, QrCode, ArrowRightLeft, FolderOpen, Archive, Layers, School, FileSpreadsheet, GraduationCap, Tags } from "lucide-react";
+import { Menu, X, LogOut, LayoutDashboard, BookPlus, BookCheck, BookDown, Settings, Trash2, AlertTriangle, Library, Users, Trophy, ClipboardCheck, Barcode, UserCircle, Megaphone, Sticker, FileText, UserPlus, CalendarRange, Newspaper, Receipt, UserRound, QrCode, ArrowRightLeft, FolderOpen, Archive, Layers, School, FileSpreadsheet, GraduationCap, Tags, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminSignOut, getCurrentUser } from "@/app/actions/auth";
 import { getPublicSettings } from "@/app/actions/settings";
@@ -56,6 +56,9 @@ const academyImportItem: NavItem = { href: "/admin/academy/import", label: "일�
 const academyArMissingItem: NavItem = { href: "/admin/academy/ar-missing", label: "AR 정보 입력", icon: GraduationCap };
 const academyLabelItem: NavItem = { href: "/admin/academy/level-labels", label: "레벨 라벨 인쇄", icon: Tags };
 
+// 책 주문(교보 검색 → 장바구니 → 구매 요청): book_order_enabled === 'on' 인 사이트만, 구매 영수증 위에
+const bookOrderItem: NavItem = { href: "/admin/book-orders", label: "책 주문", icon: ShoppingCart };
+
 // 서재 관리 페이지에서는 데스크톱에서도 사이드바를 접음
 const COLLAPSED_PATHS = ["/admin/books/new"];
 
@@ -65,6 +68,7 @@ export function AdminSidebar() {
   const [qrMode, setQrMode] = useState(false);
   const [academyMode, setAcademyMode] = useState(false);
   const [arMode, setArMode] = useState(false);
+  const [bookOrderMode, setBookOrderMode] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -75,6 +79,7 @@ export function AdminSidebar() {
       setQrMode(s.login_method === "qr");
       setAcademyMode(isAcademy(s.site_type));
       setArMode(isFlagOn(s, "ar_enabled"));
+      setBookOrderMode(isFlagOn(s, "book_order_enabled"));
     });
   }, []);
 
@@ -87,9 +92,12 @@ export function AdminSidebar() {
     setOpen(false);
   }, [pathname]);
 
-  const baseItems = qrMode
-    ? navItems.flatMap((item) => ("href" in item && item.href === "/admin/residents" ? [item, qrCardItem] : [item]))
+  const withOrder = bookOrderMode
+    ? navItems.flatMap((item) => ("href" in item && item.href === "/admin/receipts" ? [bookOrderItem, item] : [item]))
     : navItems;
+  const baseItems = qrMode
+    ? withOrder.flatMap((item) => ("href" in item && item.href === "/admin/residents" ? [item, qrCardItem] : [item]))
+    : withOrder;
   const classAnchor = qrMode ? "/admin/residents/cards" : "/admin/residents";
   const items = academyMode
     ? baseItems.flatMap((item) => {
