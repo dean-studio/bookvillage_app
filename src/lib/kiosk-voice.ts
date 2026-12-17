@@ -27,3 +27,29 @@ export function speakBorrowed(titles: string[]): void {
     // 앱이 없거나 음성 엔진이 없으면 조용히 넘어간다
   }
 }
+
+/**
+ * 반납한 책: 제목과 꽂힐 책장을 읽는다 — "흔한남매, 초등1-2".
+ * 키오스크 앱이면 앱 음성 엔진, 아니면 browserFallback 일 때만 브라우저 음성(관리자 PC 반납용).
+ * (대표님 12-17: "반납 목록에 어디 위치에 넣어야하는지 책장 도 보이게 해주고 보이스로 말하게 해주자")
+ */
+export function speakReturned(title: string, location: string | null, opts: { browserFallback?: boolean } = {}): void {
+  if (typeof window === "undefined") return;
+  const text = [spoken(title), (location ?? "").replace(/·/g, " ").trim()].filter(Boolean).join(", ");
+  if (!text) return;
+  const bridge = (window as unknown as { BookvillageKiosk?: KioskBridge }).BookvillageKiosk;
+  try {
+    if (bridge?.speak) {
+      bridge.speak(text);
+      return;
+    }
+    if (opts.browserFallback && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ko-KR";
+      window.speechSynthesis.speak(u);
+    }
+  } catch {
+    // 음성 엔진이 없으면 조용히 넘어간다
+  }
+}

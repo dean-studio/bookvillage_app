@@ -39,6 +39,7 @@ import { isKioskHere } from "@/lib/kiosk";
 import { BookCover, SubHeader } from "../_parts/ui";
 import { ShelfMap, type MapDrag, type Shelf } from "../_parts/shelf-map";
 import { useIsKioskApp } from "@/lib/use-kiosk-app";
+import Link from "next/link";
 import { getCurrentUser, signOut } from "@/app/actions/auth";
 import { ReaderRent } from "./reader-rent";
 import { ReaderReturn } from "./reader-return";
@@ -183,25 +184,16 @@ export default function RentPage() {
     staleTime: 0,
   });
   const [readerReturn, setReaderReturn] = useState<{ first: string | null } | null>(null);
-  const [returnHint, setReturnHint] = useState("");
   const returnablesRef = useRef<string[]>([]);
   useEffect(() => {
     returnablesRef.current = (returnables ?? []).map((r) => r.barcode);
   }, [returnables]);
-  useEffect(() => {
-    if (!returnHint) return;
-    const t = setTimeout(() => setReturnHint(""), 3000);
-    return () => clearTimeout(t);
-  }, [returnHint]);
   function openReturn() {
     if (!loggedIn) {
       router.push("/login");
       return;
     }
-    if (returnables && returnables.length === 0) {
-      setReturnHint("지금 빌린 책이 없어요");
-      return;
-    }
+    // 내가 빌린 책이 없어도 연다: 다른 집 책도 반납할 수 있다(12-17)
     setReaderReturn({ first: null });
   }
 
@@ -494,6 +486,16 @@ export default function RentPage() {
         </div>
       </header>
 
+      {/* 도서반납함 지점 태블릿: 관리자도 같은 리더기로 반납하도록 구석에 작은 '관리자' 입구(로그인 전 첫 화면만) */}
+      {returnBox && loggedIn === false && mainIdle && (
+        <Link
+          href="/admin/login"
+          className="fixed right-4 bottom-3 z-10 text-sm text-muted-foreground/60 hover:underline"
+        >
+          관리자
+        </Link>
+      )}
+
       {/* 바코드 스캔 풀스크린 페이지 */}
       {scanning && (
         <div className="fixed inset-0 z-[150] flex h-dvh flex-col bg-black">
@@ -717,9 +719,7 @@ export default function RentPage() {
                     </button>
                     <button
                       onClick={openReturn}
-                      className={`relative flex cursor-pointer flex-col items-center justify-center gap-[1.6vh] rounded-[2rem] border-[1.5px] border-line bg-pastel-sage/45 p-6 text-black transition-transform active:scale-[0.98] ${
-                        loggedIn && returnables && returnables.length === 0 ? "opacity-55" : ""
-                      }`}
+                      className="relative flex cursor-pointer flex-col items-center justify-center gap-[1.6vh] rounded-[2rem] border-[1.5px] border-line bg-pastel-sage/45 p-6 text-black transition-transform active:scale-[0.98]"
                     >
                       {!!returnables?.length && (
                         <span className="absolute top-[clamp(0.8rem,2vh,1.2rem)] right-[clamp(0.8rem,2vw,1.2rem)] rounded-full border-[1.5px] border-line bg-card px-3 py-1 text-[clamp(0.95rem,1.8vw,1.15rem)] font-extrabold">
@@ -731,14 +731,8 @@ export default function RentPage() {
                       </span>
                       <span className="text-[clamp(1.9rem,4.4vw,2.75rem)] font-extrabold leading-tight tracking-[-0.045em]">반납하기</span>
                       <span className="text-center text-[clamp(1.05rem,2vw,1.3rem)] font-medium">
-                        {returnHint || (loggedIn && returnables && returnables.length === 0) ? (
-                          (returnHint || "지금 빌린 책이 없어요")
-                        ) : (
-                          <>
-                            다 읽은 책 바코드를 찍고
-                            <br />옆 도서반납함에 넣어 주세요
-                          </>
-                        )}
+                        다 읽은 책 바코드를 찍고
+                        <br />옆 도서반납함에 넣어 주세요
                       </span>
                     </button>
                   </div>

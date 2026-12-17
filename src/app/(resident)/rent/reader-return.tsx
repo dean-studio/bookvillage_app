@@ -1,17 +1,21 @@
 "use client";
 
 // 도서반납함 지점(self_return_enabled)의 태블릿(키오스크 앱)에서 리더기로 책을 찍어 반납하는 화면.
-// 찍기(찍는 대로 바로 반납, 오른쪽 '우리 집이 빌린 책' 목록에 ✓) → 완료(도서반납함 투입구에 넣기 안내, 자동 로그아웃)
-// 반납 자체는 한 권씩 selfReturn 을 부른다(내 책·같은 동·호수 가족 책만 서버가 허용).
+// 찍기(찍는 대로 바로 반납, 오른쪽 '우리 집이 빌린 책' 목록에 ✓ + 꽂힐 책장) → 완료(도서반납함 투입구에 넣기 안내, 자동 로그아웃)
+// 반납 자체는 한 권씩 selfReturn 을 부른다(누가 빌린 책이든 반납, 다른 집 이름은 가려서 보여 줌).
+// 찍을 때마다 꽂힐 책장을 목록에 보여 주고 "제목, 책장"을 읽어 준다.
+// mode="admin": 관리자 '반납' 화면에서 같은 화면으로 이어서 반납(returnBook). 이름을 가리지 않고, 셀프 반납된 책도 책장을 알려 준다.
 // 2026-12-16 대표님: "주민이 셀프 반납할수있게 … 반납하고 옆에 반납통에 넣게". 기획 booksil docs/plans/h2books_셀프반납_기획.md
+// 2026-12-17 대표님: "모든 책 다 반납처리되는거지 ?? 내가 빌린거 아니여도 … 책장 도 보이게 해주고 보이스로 말하게 해주자",
+//   "나같은 관리자도 이제 반납할때 리더기로 편하게 할려구"
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, BookDown, BookOpen, Candy, CheckCircle2, Keyboard, Loader2, LogOut, ScanBarcode, X } from "lucide-react";
+import { AlertCircle, BookDown, BookOpen, Candy, CheckCircle2, Keyboard, Loader2, LogOut, MapPin, ScanBarcode, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getReturnableRentals, selfReturn, type ReturnableRental } from "@/app/actions/rentals";
-import { speakBorrowed } from "@/lib/kiosk-voice";
+import { getReturnableRentals, returnBook, selfReturn, type ReturnableRental } from "@/app/actions/rentals";
+import { speakReturned } from "@/lib/kiosk-voice";
 import { signOut } from "@/app/actions/auth";
 
 const LOGIN_REQUIRED = "로그인이 필요합니다.";
@@ -20,20 +24,88 @@ const DONE_LOGOUT_SEC = 15;
 /** 빌린 책을 다 찍으면 이 시간 뒤 완료 화면으로 */
 const ALL_DONE_DELAY_MS = 1500;
 
-type Returned = { barcode: string; title: string; family_name: string | null; overdue: boolean; jelly: number };
+type Returned = {
+  barcode: string;
+  title: string;
+  /** 내가 빌린 책이면 null, 아니면 빌린 사람 이름(다른 집은 가린 이름) */
+  borrower: string | null;
+  kind: "mine" | "family" | "other";
+  overdue: boolean;
+  jelly: number;
+  /** 꽂힐 책장 */
+  location: string | null;
+  /** 관리자: 주민이 이미 셀프 반납해 둔 책(처리는 안 하고 책장만 안내) */
+  already?: boolean;
+};
+
+type ReturnOutcome = { ok: true; item: Returned } | { ok: false; error: string; loginRequired?: boolean };
+
+function shelf(group: string | null | undefined, detail: string | null | undefined): string | null {
+  const parts = [group, detail].map((v) => (v ?? "").trim()).filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+async function returnOne(barcode: string, mode: "resident" | "admin", list: ReturnableRental[]): Promise<ReturnOutcome> {
+  if (mode === "admin") {
+    const fd = new FormData();
+    fd.set("barcode", barcode);
+    const r = await returnBook(fd);
+    if (!r.success || !r.data) return { ok: false, error: r.error ?? "반납하지 못했어요. 다시 찍어 주세요." };
+    const d = r.data;
+    return {
+      ok: true,
+      item: {
+        barcode,
+        title: d.book.title,
+        borrower: d.user.name,
+        kind: "other",
+        overdue: d.was_overdue,
+        jelly: 0,
+        location: shelf(d.location_group, d.location_detail),
+        already: !!d.self_returned,
+      },
+    };
+  }
+  const r = await selfReturn(barcode);
+  if (!r.success || !r.data) {
+    return {
+      ok: false,
+      error: r.error ?? "반납하지 못했어요. 도서반납함에 넣어 주시면 관리자가 처리해요.",
+      loginRequired: r.error === LOGIN_REQUIRED,
+    };
+  }
+  const d = r.data;
+  const row = list.find((x) => x.barcode === barcode);
+  return {
+    ok: true,
+    item: {
+      barcode,
+      title: d.book_title,
+      borrower: d.family || d.other ? (d.borrower_name ?? row?.family_name ?? null) : null,
+      kind: d.family ? "family" : d.other ? "other" : "mine",
+      overdue: d.was_overdue,
+      jelly: d.jelly,
+      location: d.location ?? row?.location ?? null,
+    },
+  };
+}
 type Notice = { kind: "ok" | "warn" | "error"; text: string };
 
 export function ReaderReturn({
   firstBarcode,
   onClose,
   onBorrowMore,
+  mode = "resident",
 }: {
   /** 첫 화면에서 이미 찍은 바코드(우리 집 책일 때) */
   firstBarcode: string | null;
   onClose: () => void;
   /** 완료 화면 [이어서 대여하기] */
-  onBorrowMore: () => void;
+  onBorrowMore?: () => void;
+  /** admin: 관리자 반납 화면에서 여는 이어서 반납(완료 화면·자동 로그아웃 없음) */
+  mode?: "resident" | "admin";
 }) {
+  const isAdmin = mode === "admin";
   const router = useRouter();
   const [step, setStep] = useState<"scan" | "done">("scan");
   const [list, setList] = useState<ReturnableRental[] | null>(null);
@@ -77,28 +149,23 @@ export function ReaderReturn({
         continue;
       }
       try {
-        const r = await selfReturn(barcode);
-        if (!r.success || !r.data) {
-          if (r.error === LOGIN_REQUIRED) {
+        const r = await returnOne(barcode, mode, listRef.current);
+        if (!r.ok) {
+          if (r.loginRequired) {
             router.push("/login");
             break;
           }
-          setNotice({ kind: "error", text: r.error ?? "반납하지 못했어요. 도서반납함에 넣어 주시면 관리자가 처리해요." });
+          setNotice({ kind: "error", text: r.error });
           continue;
         }
-        const d = r.data;
-        const row = listRef.current.find((x) => x.barcode === barcode);
-        const item: Returned = {
-          barcode,
-          title: d.book_title,
-          family_name: d.family ? (d.borrower_name ?? row?.family_name ?? "가족") : null,
-          overdue: d.was_overdue,
-          jelly: d.jelly,
-        };
+        const item = r.item;
         returnedRef.current = [...returnedRef.current, item];
         setReturned(returnedRef.current);
-        setNotice({ kind: "ok", text: `반납했어요 · ${d.book_title}` });
-        speakBorrowed([d.book_title]);
+        setNotice({
+          kind: item.already ? "warn" : "ok",
+          text: `${item.already ? "셀프 반납된 책" : "반납했어요"} · ${item.title}${item.location ? ` → ${item.location}` : ""}`,
+        });
+        speakReturned(item.title, item.location, { browserFallback: isAdmin });
       } catch {
         setNotice({ kind: "error", text: "반납하지 못했어요. 다시 찍어 주세요." });
       }
@@ -107,12 +174,12 @@ export function ReaderReturn({
     setBusy(false);
     // 목록의 책을 다 찍었으면 잠깐 뒤 완료 화면으로(버튼을 안 누르고 가도 투입구 안내를 보게)
     const all = listRef.current;
-    if (all.length > 0 && all.every((x) => returnedRef.current.some((r) => r.barcode === x.barcode))) {
+    if (!isAdmin && all.length > 0 && all.every((x) => returnedRef.current.some((r) => r.barcode === x.barcode))) {
       setTimeout(() => {
         if (stepRef.current === "scan" && !runningRef.current) finish();
       }, ALL_DONE_DELAY_MS);
     }
-  }, [router, finish]);
+  }, [router, finish, mode, isAdmin]);
 
   const push = useCallback(
     (raw: string) => {
@@ -127,7 +194,7 @@ export function ReaderReturn({
   // 열리면 반납할 수 있는 책 목록을 불러오고, 첫 화면에서 찍고 들어온 바코드를 처리한다
   useEffect(() => {
     let alive = true;
-    getReturnableRentals()
+    (isAdmin ? Promise.resolve([] as ReturnableRental[]) : getReturnableRentals())
       .then((rows) => {
         if (!alive) return;
         listRef.current = rows;
@@ -138,7 +205,7 @@ export function ReaderReturn({
     return () => {
       alive = false;
     };
-  }, [drain]);
+  }, [drain, isAdmin]);
 
   // 찍기 단계에서는 늘 입력칸에 커서를 둔다
   useEffect(() => {
@@ -164,16 +231,19 @@ export function ReaderReturn({
 
   // 한 권이라도 반납했으면 닫아도 완료 화면(투입구 안내)을 거친다
   function close() {
-    if (returnedRef.current.length > 0) finish();
+    if (!isAdmin && returnedRef.current.length > 0) finish();
     else onClose();
   }
 
   const count = returned.length;
   const isReturned = (barcode: string) => returned.some((r) => r.barcode === barcode);
   const remaining = (list ?? []).filter((x) => !isReturned(x.barcode));
-  const myJelly = returned.filter((r) => !r.family_name).reduce((s, r) => s + r.jelly, 0);
-  const familyCount = returned.filter((r) => r.family_name).length;
+  const myJelly = returned.filter((r) => r.kind === "mine").reduce((s, r) => s + r.jelly, 0);
+  const othersCount = returned.filter((r) => r.kind !== "mine").length;
   const hasFamily = (list ?? []).some((x) => x.family_name);
+  // 목록에 없던 책(다른 집 책·목록을 불러온 뒤 빌린 책·관리자 반납)은 최근 것부터 따로 보여 준다
+  const extra = returned.filter((r) => !(list ?? []).some((b) => b.barcode === r.barcode)).reverse();
+  const returnedOf = (barcode: string) => returned.find((r) => r.barcode === barcode);
   const bigBtn = "h-[clamp(3.8rem,9vh,5rem)] text-[clamp(1.2rem,3vw,1.7rem)] font-extrabold";
 
   return (
@@ -187,7 +257,7 @@ export function ReaderReturn({
             <span className="flex size-[clamp(2.4rem,5vw,3rem)] shrink-0 items-center justify-center rounded-full border border-line bg-pastel-sage/60 text-black">
               <BookDown className="size-[clamp(1.3rem,2.8vw,1.7rem)]" strokeWidth={1.75} />
             </span>
-            <h1 className="flex-1 text-[clamp(1.4rem,3.4vw,2rem)] font-extrabold tracking-[-0.045em]">리더기로 반납하기</h1>
+            <h1 className="flex-1 text-[clamp(1.4rem,3.4vw,2rem)] font-extrabold tracking-[-0.045em]">{isAdmin ? "리더기로 이어서 반납" : "리더기로 반납하기"}</h1>
             <Button
               variant="outline"
               className="h-[clamp(3rem,6.5vh,3.8rem)] px-[clamp(1.1rem,2.6vw,1.6rem)] text-[clamp(1.05rem,2.4vw,1.35rem)] font-bold"
@@ -264,13 +334,23 @@ export function ReaderReturn({
               )}
             </div>
 
-            {/* 오른쪽(세로 화면은 아래): 빌린 책 목록 */}
+            {/* 오른쪽(세로 화면은 아래): 빌린 책 목록 + 찍은 책(꽂을 책장) */}
             <div className="sheet flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl">
               <div className="flex shrink-0 items-baseline justify-between gap-3 border-b border-line px-4 py-3">
                 <span className="text-[clamp(1.1rem,2.6vw,1.5rem)] font-extrabold tracking-[-0.03em]">
-                  {hasFamily ? "우리 집이 빌린 책" : "내가 빌린 책"} <span className="num">{list?.length ?? 0}</span>권
+                  {isAdmin ? (
+                    <>
+                      찍은 책 <span className="num">{count}</span>권
+                    </>
+                  ) : (
+                    <>
+                      {hasFamily ? "우리 집이 빌린 책" : "내가 빌린 책"} <span className="num">{list?.length ?? 0}</span>권
+                    </>
+                  )}
                 </span>
-                <span className="text-[clamp(0.9rem,2vw,1.1rem)] text-muted-foreground">찍은 책은 바로 반납돼요</span>
+                <span className="text-[clamp(0.9rem,2vw,1.1rem)] text-muted-foreground">
+                  {isAdmin ? "📍 꽂을 책장을 알려 드려요" : "다른 집 책도 찍으면 반납돼요"}
+                </span>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">
                 {list === null ? (
@@ -278,13 +358,26 @@ export function ReaderReturn({
                     <Loader2 className="size-7 animate-spin text-muted-foreground" />
                   </div>
                 ) : list.length === 0 && returned.length === 0 ? (
-                  <p className="flex h-full items-center justify-center py-10 text-center text-[clamp(1rem,2.4vw,1.3rem)] text-muted-foreground">
-                    지금 빌린 책이 없어요
+                  <p className="flex h-full items-center justify-center px-4 py-10 text-center text-[clamp(1rem,2.4vw,1.3rem)] text-muted-foreground">
+                    {isAdmin ? "책 바코드를 찍으면 여기에 쌓여요" : "빌린 책이 없어요 · 다른 집 책도 찍으면 반납돼요"}
                   </p>
                 ) : (
                   <>
+                    {/* 목록에 없던 책(다른 집 책·관리자 반납 등): 최근 것이 맨 위 */}
+                    {extra.map((r) => (
+                      <div key={r.barcode} className="flex items-center gap-3 border-b border-hairline bg-pastel-sage/30 px-4 py-3 last:border-b-0">
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 text-[clamp(1.05rem,2.5vw,1.4rem)] font-bold">{r.title}</p>
+                          <p className="truncate text-[clamp(0.9rem,2vw,1.1rem)] text-muted-foreground">
+                            {r.borrower ? `${r.borrower} 님이 빌린 책` : "내가 빌린 책"}
+                            {r.already ? " · 이미 셀프 반납됨" : r.overdue ? " · 반납일 지남" : ""}
+                          </p>
+                        </div>
+                        <ShelfBadge location={r.location} />
+                      </div>
+                    ))}
                     {list.map((b) => {
-                      const done = isReturned(b.barcode);
+                      const done = returnedOf(b.barcode);
                       return (
                         <div
                           key={b.rental_id}
@@ -298,16 +391,22 @@ export function ReaderReturn({
                                 b.overdue && !done ? "font-semibold text-ink-danger" : "text-muted-foreground"
                               }`}
                             >
-                              {b.family_name ? `${b.family_name} · ` : ""}
-                              {b.overdue ? "반납일 지남 · " : ""}
-                              {shortDate(b.due_date)}까지
+                              {done ? (
+                                <span className="inline-flex items-center gap-1 font-bold text-black">
+                                  <CheckCircle2 className="size-[1.05em]" />
+                                  반납 완료
+                                </span>
+                              ) : (
+                                <>
+                                  {b.family_name ? `${b.family_name} · ` : ""}
+                                  {b.overdue ? "반납일 지남 · " : ""}
+                                  {shortDate(b.due_date)}까지
+                                </>
+                              )}
                             </p>
                           </div>
                           {done ? (
-                            <span className="flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-line bg-pastel-sage px-3 py-1.5 text-[clamp(0.95rem,2.1vw,1.15rem)] font-extrabold text-black">
-                              <CheckCircle2 className="size-[1.1em]" />
-                              반납 완료
-                            </span>
+                            <ShelfBadge location={done.location ?? b.location} />
                           ) : (
                             <span className="shrink-0 rounded-full border border-hairline px-3 py-1.5 text-[clamp(0.95rem,2.1vw,1.15rem)] text-muted-foreground">
                               아직
@@ -316,19 +415,6 @@ export function ReaderReturn({
                         </div>
                       );
                     })}
-                    {/* 목록에 없던 책(목록을 불러온 뒤 빌린 책 등)도 반납되면 보여 준다 */}
-                    {returned
-                      .filter((r) => !list.some((b) => b.barcode === r.barcode))
-                      .map((r) => (
-                        <div key={r.barcode} className="flex items-center gap-3 border-b border-hairline bg-pastel-sage/30 px-4 py-3 last:border-b-0">
-                          <Cover src={null} className="h-16 w-12" />
-                          <p className="line-clamp-2 min-w-0 flex-1 text-[clamp(1.05rem,2.5vw,1.4rem)] font-bold">{r.title}</p>
-                          <span className="flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-line bg-pastel-sage px-3 py-1.5 text-[clamp(0.95rem,2.1vw,1.15rem)] font-extrabold text-black">
-                            <CheckCircle2 className="size-[1.1em]" />
-                            반납 완료
-                          </span>
-                        </div>
-                      ))}
                   </>
                 )}
               </div>
@@ -336,9 +422,15 @@ export function ReaderReturn({
           </div>
 
           <div className="shrink-0 border-t border-line bg-background px-[clamp(1rem,3vw,2rem)] py-3">
-            <Button className={`w-full ${bigBtn}`} disabled={count === 0 || busy} onClick={finish}>
+            <Button className={`w-full ${bigBtn}`} disabled={isAdmin ? busy : count === 0 || busy} onClick={isAdmin ? onClose : finish}>
               <CheckCircle2 className="mr-3 size-[clamp(1.3rem,3vw,1.8rem)]" />
-              {count > 0 ? `다 찍었어요 (${count}권 반납)` : "책을 먼저 찍어 주세요"}
+              {isAdmin
+                ? count > 0
+                  ? `다 했어요 (${count}권)`
+                  : "닫기"
+                : count > 0
+                  ? `다 찍었어요 (${count}권 반납)`
+                  : "책을 먼저 찍어 주세요"}
             </Button>
           </div>
         </>
@@ -362,19 +454,22 @@ export function ReaderReturn({
                     className="border-b border-dashed border-hairline py-1.5 text-[clamp(1.05rem,2.5vw,1.4rem)] font-bold last:border-b-0"
                   >
                     {r.title}
-                    {r.family_name && (
-                      <span className="ml-2 text-[0.8em] font-medium text-muted-foreground">({r.family_name})</span>
+                    {r.borrower && (
+                      <span className="ml-2 text-[0.8em] font-medium text-muted-foreground">({r.borrower})</span>
+                    )}
+                    {r.location && (
+                      <span className="ml-2 text-[0.8em] font-semibold text-muted-foreground">📍 {r.location}</span>
                     )}
                   </li>
                 ))}
               </ul>
-              {(myJelly > 0 || familyCount > 0) && (
+              {(myJelly > 0 || othersCount > 0) && (
                 <div className="flex w-fit items-center gap-2 rounded-full border border-black bg-pastel-yellow px-4 py-1.5 text-black">
                   <Candy className="size-[clamp(1.1rem,2.6vw,1.4rem)]" />
                   <span className="text-[clamp(0.95rem,2.2vw,1.2rem)] font-bold">
                     {myJelly > 0 ? `젤리 ${myJelly}개를 받았어요` : ""}
-                    {myJelly > 0 && familyCount > 0 ? " · " : ""}
-                    {familyCount > 0 ? "가족 책 젤리는 빌린 사람에게 들어가요" : ""}
+                    {myJelly > 0 && othersCount > 0 ? " · " : ""}
+                    {othersCount > 0 ? "다른 사람 책 젤리는 빌린 사람에게 들어가요" : ""}
                   </span>
                 </div>
               )}
@@ -402,7 +497,7 @@ export function ReaderReturn({
 
           <div className="mx-auto flex w-full max-w-4xl shrink-0 flex-col gap-2 pt-4">
             <div className="flex gap-3">
-              <Button variant="outline" className={`flex-1 ${bigBtn} border-black bg-white text-black hover:bg-white/80`} onClick={onBorrowMore}>
+              <Button variant="outline" className={`flex-1 ${bigBtn} border-black bg-white text-black hover:bg-white/80`} onClick={() => (onBorrowMore ?? onClose)()}>
                 <BookOpen className="mr-3 size-[clamp(1.3rem,3vw,1.8rem)]" />
                 이어서 대여하기
               </Button>
@@ -515,3 +610,21 @@ const RETURN_BOX_CSS = `
 @keyframes rb-arrow { 0%, 26% { opacity: 1; } 32%, 92% { opacity: 0; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .rb-box * { animation: none !important; opacity: 1; } .rb-box .rb-glow, .rb-box .rb-ok { opacity: 0; } }
 `;
+
+/** 꽂을 책장 배지 (반납한 책 줄 오른쪽) */
+function ShelfBadge({ location }: { location: string | null }) {
+  if (!location) {
+    return (
+      <span className="flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-line bg-pastel-sage px-3 py-1.5 text-[clamp(0.95rem,2.1vw,1.15rem)] font-extrabold text-black">
+        <CheckCircle2 className="size-[1.1em]" />
+        반납 완료
+      </span>
+    );
+  }
+  return (
+    <span className="flex max-w-[45%] shrink-0 items-center gap-1.5 rounded-[12px] border-[1.5px] border-line bg-brand-soft px-3 py-2 text-[clamp(1.05rem,2.5vw,1.45rem)] font-extrabold tracking-[-0.03em] text-black">
+      <MapPin className="size-[1.05em] shrink-0" />
+      <span className="truncate">{location}</span>
+    </span>
+  );
+}

@@ -959,21 +959,42 @@ type SelfReturnData = {
   was_overdue: boolean
   /** 같은 집 가족이 빌린 책을 대신 반납했는지 (도서반납함 지점만) */
   family: boolean
-  /** 가족 책일 때 빌린 사람 이름 */
+  /** 다른 집(비회원 포함)이 빌린 책을 대신 반납했는지 (도서반납함 지점만) */
+  other: boolean
+  /** 남의 책일 때 빌린 사람 이름 (가족은 그대로, 다른 집은 가운데 글자를 가림) */
   borrower_name: string | null
   /** 빌린 사람에게 준 젤리 개수 */
   jelly: number
+  /** 이 책이 꽂히는 책장 (예: '초등1-2'. 상세 위치가 있으면 '초등1-2 · 3칸') */
+  location: string | null
+}
+
+/** 책장 위치 한 줄: 서가 그룹 + 상세 위치(있을 때만) */
+function shelfLabel(group: string | null | undefined, detail: string | null | undefined): string | null {
+  const parts = [group, detail].map((v) => (v ?? '').trim()).filter(Boolean)
+  return parts.length ? parts.join(' · ') : null
+}
+
+/** 다른 집 사람 이름은 가운데를 가린다: 김민수 → 김*수, 이준 → 이* */
+function maskName(name: string | null | undefined): string | null {
+  const n = (name ?? '').trim()
+  if (n.length <= 1) return n || null
+  if (n.length === 2) return n[0] + '*'
+  return n[0] + '*'.repeat(n.length - 2) + n[n.length - 1]
 }
 
 // 직접 반납: 로그인한 회원이 자기가 빌린 책의 바코드를 찍어 반납한다.
 // - 유치원·학원(휴대폰): 내가 빌린 책만. 문구·동작은 예전 그대로.
-// - 도서반납함 지점(self_return_enabled, 태블릿 리더기): 같은 동·호수 가족이 빌린 책도 반납. 안 되는 이유를 나눠 알려 준다.
+// - 도서반납함 지점(self_return_enabled, 태블릿 리더기): 누가 빌린 책이든 반납한다(가족·다른 집·비회원 책 모두).
+//   반납한 사람은 returned_by 에 남아 관리자 반납 내역에 보인다. 젤리는 빌린 사람에게.
+//   (대표님 12-17: "모든 책 다 반납처리되는거지 ?? 내가 빌린거 아니여도 ... 반납자 누구인지도 나오는거고")
 export async function selfReturn(...args: Parameters<typeof selfReturnRun>) {
   return trackAction(
     'book_returned',
     (r: ActionResult<SelfReturnData>) => ({
       by: 'self',
       ...(r.data?.family ? { family: true } : {}),
+      ...(r.data?.other ? { other: true } : {}),
       ...(r.data?.was_overdue ? { overdue: true } : {}),
     }),
     selfReturnRun(...args),
@@ -993,7 +1014,7 @@ async function selfReturnRun(barcode: string): Promise<ActionResult<SelfReturnDa
 
   const { data: book } = await supabaseAdmin
     .from('books')
-    .select('id, title')
+    .select('id, title, location_group, location_detail')
     .eq('barcode', barcode.trim())
     .eq('is_deleted', false)
     .maybeSingle()
@@ -1019,6 +1040,7 @@ async function selfReturnRun(barcode: string): Promise<ActionResult<SelfReturnDa
   }
 
   let family = false
+  let other = false
   let borrowerName: string | null = null
   if (rental.user_id !== user.id) {
     if (!box) return { success: false, error: '내가 빌린 책이 아니에요.' }
@@ -1029,14 +1051,14 @@ async function selfReturnRun(barcode: string): Promise<ActionResult<SelfReturnDa
     const me = people?.find((p) => p.id === user.id)
     const borrower = people?.find((p) => p.id === rental.user_id)
     const myHome = householdKey(me)
-    if (!myHome || myHome !== householdKey(borrower)) {
-      return {
-        success: false,
-        error: `'${book.title}'은(는) 우리 집이 빌린 책이 아니에요. 도서반납함에 넣어 주시면 관리자가 처리해요.`,
-      }
+    if (myHome && myHome === householdKey(borrower)) {
+      family = true
+      borrowerName = borrower?.name ?? null
+    } else {
+      // 다른 집·비회원이 빌린 책도 반납한다. 이름은 가운데를 가린다
+      other = true
+      borrowerName = maskName(borrower?.name)
     }
-    family = true
-    borrowerName = borrower?.name ?? null
   }
 
   // returned_at 이 비어 있을 때만 바꾼다(두 번 찍거나 관리자와 동시에 처리해도 한 번만 반납)
@@ -1062,8 +1084,10 @@ async function selfReturnRun(barcode: string): Promise<ActionResult<SelfReturnDa
       book_id: book.id,
       was_overdue: rental.due_date < getKSTDateString(),
       family,
+      other,
       borrower_name: borrowerName,
       jelly,
+      location: box ? shelfLabel(book.location_group, book.location_detail) : null,
     },
   }
 }
@@ -1078,6 +1102,8 @@ export type ReturnableRental = {
   overdue: boolean
   /** 내가 빌린 책이면 null, 가족 책이면 빌린 사람 이름 */
   family_name: string | null
+  /** 꽂히는 책장 */
+  location: string | null
 }
 
 /**
@@ -1120,7 +1146,7 @@ export async function getReturnableRentals(): Promise<ReturnableRental[]> {
 
   const { data: rentals } = await supabaseAdmin
     .from('rentals')
-    .select('id, user_id, due_date, book:books(id, barcode, title, cover_image)')
+    .select('id, user_id, due_date, book:books(id, barcode, title, cover_image, location_group, location_detail)')
     .in('user_id', userIds)
     .is('returned_at', null)
     .order('due_date', { ascending: true })
@@ -1129,7 +1155,14 @@ export async function getReturnableRentals(): Promise<ReturnableRental[]> {
   return (rentals ?? [])
     .filter((r) => r.book)
     .map((r) => {
-      const b = r.book as unknown as { id: string; barcode: string; title: string; cover_image: string | null }
+      const b = r.book as unknown as {
+        id: string
+        barcode: string
+        title: string
+        cover_image: string | null
+        location_group: string | null
+        location_detail: string | null
+      }
       return {
         rental_id: r.id,
         book_id: b.id,
@@ -1139,6 +1172,7 @@ export async function getReturnableRentals(): Promise<ReturnableRental[]> {
         due_date: r.due_date,
         overdue: r.due_date < today,
         family_name: r.user_id === user.id ? null : (names.get(r.user_id) ?? null),
+        location: shelfLabel(b.location_group, b.location_detail),
       }
     })
 }

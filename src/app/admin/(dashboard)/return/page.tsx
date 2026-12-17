@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useRef } from "react";
+import { useState, useTransition, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -13,9 +13,13 @@ import {
   Camera,
   X,
   Search,
+  ScanBarcode,
 } from "lucide-react";
 import { returnBook, getActiveRentals } from "@/app/actions/rentals";
 import { ReturnArPass } from "../academy/ar-pass";
+import { getPublicSettings } from "@/app/actions/settings";
+import { usesReturnBox } from "@/lib/site-mode";
+import { ReaderReturn } from "@/app/(resident)/rent/reader-return";
 
 interface ReturnResult {
   book: { title: string; barcode: string };
@@ -33,6 +37,13 @@ export default function AdminReturnPage() {
   const [result, setResult] = useState<ReturnResult | null>(null);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
+
+  // 도서반납함 지점: 리더기로 여러 권 이어서 반납(꽂을 책장 표시·음성). 대표님 12-17: "나같은 관리자도 이제 반납할때 리더기로 편하게"
+  const [returnBox, setReturnBox] = useState(false);
+  const [readerOpen, setReaderOpen] = useState(false);
+  useEffect(() => {
+    getPublicSettings().then((s) => setReturnBox(usesReturnBox(s)));
+  }, []);
 
   // Scanner state
   const [scanning, setScanning] = useState(false);
@@ -131,9 +142,17 @@ export default function AdminReturnPage() {
 
   return (
     <div>
-      <div className="page-head">
+      <div className="page-head flex flex-wrap items-center justify-between gap-3">
         <h1 className="page-title">반납 처리</h1>
+        {returnBox && (
+          <Button className="h-12 px-5 text-base font-bold" onClick={() => setReaderOpen(true)}>
+            <ScanBarcode className="mr-2 size-5" />
+            리더기로 이어서 반납
+          </Button>
+        )}
       </div>
+
+      {readerOpen && <ReaderReturn mode="admin" firstBarcode={null} onClose={() => setReaderOpen(false)} />}
 
       {error && (
         <div className="tone-danger mb-5 flex items-center gap-3 rounded-[14px] border-[1.5px] p-4 text-lg font-bold">
@@ -305,7 +324,7 @@ export default function AdminReturnPage() {
                     timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit",
                   })}{" "}
                   주민이 태블릿에서 반납했어요
-                  {result.self_returned.by_name ? ` (가족 ${result.self_returned.by_name} 님이 대신)` : ""}. 책장에 꽂아 주세요.
+                  {result.self_returned.by_name ? ` (${result.self_returned.by_name} 님이 대신)` : ""}. 책장에 꽂아 주세요.
                 </p>
               )}
               {result.was_overdue && (

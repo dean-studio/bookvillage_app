@@ -28,7 +28,7 @@ type ReturnedItem = {
   returned_by_name: string | null;
   /** 도서반납함 지점: 주민이 태블릿에서 직접 반납 */
   is_self?: boolean;
-  /** 가족이 대신 셀프 반납 */
+  /** 빌린 사람 말고 다른 주민(가족·이웃)이 대신 셀프 반납 */
   by_family?: boolean;
 };
 
@@ -88,12 +88,12 @@ export default function AdminReturnsPage() {
     load(1, { start: "", end: "", q: "", self: false });
   }
 
-  // 셀프 반납이면 처리자 칸에 '셀프' (가족이 대신 했으면 '셀프 · 가족 이름')
+  // 셀프 반납이면 처리자 칸에 '셀프' (다른 사람이 대신 했으면 '셀프 · 반납한 사람 이름')
   const processedBy = (item: ReturnedItem) =>
     item.is_self ? (
       <span className="inline-flex items-center gap-1.5">
         <Badge variant="secondary" className="text-xs">셀프</Badge>
-        {item.by_family && <span>가족 {item.returned_by_name}</span>}
+        {item.by_family && <span>{item.returned_by_name}</span>}
       </span>
     ) : (
       (item.returned_by_name ?? "-")
