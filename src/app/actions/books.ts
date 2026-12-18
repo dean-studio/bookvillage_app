@@ -661,7 +661,7 @@ export type CallLabelBook = {
 
 /**
  * 청구기호 라벨로 찍을 책. 책장·최근 등록 기간·청구기호 있는 책만으로 고르고, 서가 순서(청구기호순 → 제목)로 돌려준다.
- * 3,000권까지만 (넘으면 truncated).
+ * 정렬한 뒤 앞 3,000권까지만 (넘으면 truncated).
  */
 export async function getBooksForCallLabels(params: {
   shelf?: string
@@ -688,8 +688,9 @@ export async function getBooksForCallLabels(params: {
   const todayStart = Math.floor((Date.now() + KST) / 86400000) * 86400000 - KST
   const since = days ? new Date(todayStart - (days - 1) * 86400000).toISOString() : undefined
 
+  // 정렬은 전체를 받은 뒤에 한다 (먼저 자르면 청구기호 있는 책이 무작위로 빠진다). 안전 상한 20,000권
   const books: CallLabelBook[] = []
-  for (let from = 0; from < MAX + 1; from += PAGE) {
+  for (let from = 0; from < 20000; from += PAGE) {
     let q = supabaseAdmin
       .from('books')
       .select('id, title, author, barcode, call_number, location_group')

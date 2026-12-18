@@ -169,7 +169,7 @@ export function BooksClient() {
           <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3.5 top-1/2 size-[clamp(1.2rem,3vw,1.8rem)] -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="도서명, 저자로 검색"
+              placeholder={callScheme ? "도서명, 저자, 청구기호로 검색" : "도서명, 저자로 검색"}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="h-[clamp(3rem,6vh,4.5rem)] pl-[clamp(2.75rem,6vw,3.75rem)] !text-[clamp(1.1rem,2.5vw,1.6rem)]"
