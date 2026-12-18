@@ -56,6 +56,8 @@ function normalizeSelfBarcode(input: string): string {
   // 리더기가 한글 IME 상태로 찍은 경우(BV→ㅠㅍ) 영문으로 복원
   const s = hangulToLatinKeys(input).trim();
   if (!s) return "";
+  // 8자리 넘는 숫자는 책에 인쇄된 ISBN·EAN 바코드 → 그대로 쓴다(BV 를 붙이면 그 바코드로 찾지 못한다)
+  if (/^\d{8,}$/.test(s)) return s;
   if (/^\d+$/.test(s)) return `BV${s.padStart(6, "0")}`;
   const m = s.match(/^BV0*(\d+)$/i);
   if (m) return `BV${m[1].padStart(6, "0")}`;
