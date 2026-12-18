@@ -25,13 +25,21 @@ export async function getPublicSettings() {
   const { data } = await supabaseAdmin
     .from('library_settings')
     .select('key, value')
-    .in('key', ['apartment_name', 'logo_url', 'og_title', 'og_description', 'og_image_url', 'site_type', 'color_theme', 'kakao_channel_id', 'login_method', 'signup_mode', 'kiosk_mode', 'kiosk_logout_sec', 'ar_enabled', 'isbn_fallback', 'barcode_logo_url', 'book_order_enabled', 'self_return_enabled'])
+    .in('key', ['apartment_name', 'logo_url', 'og_title', 'og_description', 'og_image_url', 'site_type', 'color_theme', 'kakao_channel_id', 'login_method', 'signup_mode', 'kiosk_mode', 'kiosk_logout_sec', 'ar_enabled', 'isbn_fallback', 'barcode_logo_url', 'book_order_enabled', 'self_return_enabled', 'call_number_scheme'])
 
   const settings: Record<string, string> = {}
   for (const row of data ?? []) {
     if (row.value) settings[row.key] = row.value
   }
   return settings
+}
+
+/** 청구기호 칸(books.call_number)이 이 DB 에 있는지 (마이그레이션 00038). 관리자 '청구기호' 설정 화면에서만 부른다 */
+export async function hasCallNumberColumn(): Promise<boolean> {
+  const user = await getCurrentUser()
+  if (!user || user.role !== 'admin') return false
+  const { error } = await supabaseAdmin.from('books').select('call_number').limit(1)
+  return !error
 }
 
 export async function updateLibrarySetting(...args: Parameters<typeof updateLibrarySettingRun>) {

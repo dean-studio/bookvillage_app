@@ -38,6 +38,8 @@ import { getPublicSettings } from "@/app/actions/settings";
 import { allowsLostDelete, isFlagOn } from "@/lib/site-mode";
 import { ArBadge, ArFieldsEditor } from "@/components/ar-fields";
 import { EMPTY_AR, appendArFields, arValuesFromBook, AR_INTEREST_LABELS, type ArValues } from "@/lib/ar";
+import { CallNumberBadge, CallNumberInput, appendCallNumber } from "@/components/call-number";
+import { callNumberScheme, type CallNumberScheme } from "@/lib/call-number";
 import { getShelves } from "@/app/actions/shelves";
 import { uploadBookCoverImage } from "@/lib/storage";
 import type { Book } from "@/types";
@@ -75,6 +77,9 @@ export default function AdminBookDetailPage() {
   // AR 정보: 설정 ar_enabled === 'on' 일 때만 보이고, 수정 시 서버로 보낸다
   const [arEnabled, setArEnabled] = useState(false);
   const [arValues, setArValues] = useState<ArValues>(EMPTY_AR);
+  // 청구기호: 설정 call_number_scheme 이 켜졌을 때만 보이고, 수정 시 서버로 보낸다
+  const [callScheme, setCallScheme] = useState<CallNumberScheme | null>(null);
+  const [callNumber, setCallNumber] = useState("");
 
   function loadBook() {
     startTransition(async () => {
@@ -95,6 +100,7 @@ export default function AdminBookDetailPage() {
     getPublicSettings().then((s) => {
       setLostDeleteAllowed(allowsLostDelete(s.site_type));
       setArEnabled(isFlagOn(s, "ar_enabled"));
+      setCallScheme(callNumberScheme(s.call_number_scheme));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookId]);
@@ -111,6 +117,7 @@ export default function AdminBookDetailPage() {
       cover_image: book.cover_image || "",
     });
     setArValues(arValuesFromBook(book));
+    setCallNumber(book.call_number ?? "");
     setEditError("");
     setEditOpen(true);
   }
@@ -142,6 +149,7 @@ export default function AdminBookDetailPage() {
       fd.set("description", ef.description);
       fd.set("cover_image", ef.cover_image);
       if (arEnabled) appendArFields(fd, arValues);
+      appendCallNumber(fd, callScheme, callNumber);
       const result = await updateBook(bookId, fd);
       if (!result.success) { setEditError(result.error || "수정에 실패했습니다."); return; }
       setEditOpen(false);
@@ -264,6 +272,12 @@ export default function AdminBookDetailPage() {
                 {book.location_detail ? ` > ${book.location_detail}` : ""}
               </p>
             </div>
+            {callScheme && book.call_number && (
+              <div className="ml-auto min-w-0 text-right">
+                <p className="text-xs text-muted-foreground">청구기호</p>
+                <CallNumberBadge value={book.call_number} className="text-sm" />
+              </div>
+            )}
           </div>
 
           {/* 신작 지정 */}
@@ -402,6 +416,12 @@ export default function AdminBookDetailPage() {
                 <span className="text-sm text-muted-foreground">바코드</span>
                 <span className="font-mono text-sm">{book.barcode}</span>
               </div>
+              {callScheme && (
+                <div className="list-row">
+                  <span className="text-sm text-muted-foreground">청구기호</span>
+                  <span className="font-mono text-sm">{book.call_number || "없음"}</span>
+                </div>
+              )}
               {book.isbn && (
                 <div className="list-row">
                   <span className="text-sm text-muted-foreground">ISBN</span>
@@ -637,6 +657,8 @@ export default function AdminBookDetailPage() {
                 className="min-h-24 w-full rounded-lg border border-input bg-card px-3 py-2 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-brand"
               />
             </div>
+
+            {callScheme && <CallNumberInput value={callNumber} onChange={setCallNumber} scheme={callScheme} />}
 
             {arEnabled && <ArFieldsEditor value={arValues} onChange={setArValues} title={ef.title} />}
 

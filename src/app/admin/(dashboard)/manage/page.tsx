@@ -55,6 +55,7 @@ import {
   QrCode,
   GraduationCap,
   TabletSmartphone,
+  Hash,
 } from "lucide-react";
 import { getBooks, getBookDeletions } from "@/app/actions/books";
 import { createQuiz } from "@/app/actions/quizzes";
@@ -75,11 +76,12 @@ const settingsMenu = [
   { href: "/admin/manage/library", icon: Settings, label: "도서관 설정", desc: "대출 권수, 기간, 신작 기준" },
   { href: "/admin/manage/jelly", icon: Candy, label: "젤리 포인트 설정", desc: "활동별 젤리 지급량" },
   { href: "/admin/manage/ar", icon: GraduationCap, label: "원서·AR 레벨", desc: "AR 레벨 정보 사용, 원서 ISBN 보충 조회" },
+  { href: "/admin/manage/call-number", icon: Hash, label: "청구기호", desc: "LCC·KDC 청구기호 칸, 청구기호 라벨 인쇄" },
 ];
 
 // 화면에서 묶어 보여 주는 순서: 처음 한 번 정하는 것 → 운영하면서 고치는 것
 const settingsGroups = [
-  { title: "우리 도서관", hrefs: ["/admin/manage/site-type", "/admin/manage/site", "/admin/manage/og"] },
+  { title: "우리 도서관", hrefs: ["/admin/manage/site-type", "/admin/manage/site", "/admin/manage/og", "/admin/manage/call-number"] },
   { title: "대출 규칙", hrefs: ["/admin/manage/access", "/admin/manage/kiosk", "/admin/manage/library", "/admin/manage/jelly", "/admin/manage/ar"] },
 ].map((g) => ({ title: g.title, items: settingsMenu.filter((m) => g.hrefs.includes(m.href)) }));
 

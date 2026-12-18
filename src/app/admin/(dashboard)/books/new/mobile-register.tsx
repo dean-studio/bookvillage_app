@@ -28,6 +28,7 @@ import { createBook, checkBarcodeExists, deleteBook } from "@/app/actions/books"
 import { uploadBookCoverImage } from "@/lib/storage";
 import { ArFieldsEditor, useArEnabled } from "@/components/ar-fields";
 import { EMPTY_AR, appendArFields, type ArValues } from "@/lib/ar";
+import { CallNumberInput, appendCallNumber, useCallNumberScheme } from "@/components/call-number";
 
 type BookInfo = {
   title: string;
@@ -43,6 +44,8 @@ type BookInfo = {
   category?: string;
   kakao_url?: string;
   sale_status?: string;
+  /** 청구기호. LCC 사이트면 ISBN 조회가 Open Library 의 LC 분류로 채워 준다 */
+  call_number?: string;
 };
 
 type ShelfOption = {
@@ -86,6 +89,8 @@ export function MobileRegister() {
   // AR 칸: 설정 ar_enabled === 'on' 일 때만 보이고 서버로 보낸다
   const arEnabled = useArEnabled();
   const [arValues, setArValues] = useState<ArValues>(EMPTY_AR);
+  // 청구기호: 설정 call_number_scheme 이 켜졌을 때만 보이고 서버로 보낸다 (값은 bookInfo.call_number)
+  const callScheme = useCallNumberScheme();
 
   // Hybrid barcode state
   const [duplicateDetected, setDuplicateDetected] = useState(false);
@@ -396,6 +401,7 @@ export function MobileRegister() {
       formData.set("sale_status", book.data.sale_status || "");
       formData.set("location_group", selectedShelf);
       formData.set("location_detail", locationDetail);
+      appendCallNumber(formData, callScheme, book.data.call_number ?? "");
 
       const result = await createBook(formData);
       if (result.success && result.data) {
@@ -472,6 +478,7 @@ export function MobileRegister() {
       formData.set("location_detail", locationDetail);
       if (rentalDays.trim()) formData.set("rental_days", rentalDays.trim());
       if (arEnabled) appendArFields(formData, arValues);
+      appendCallNumber(formData, callScheme, bookInfo.call_number ?? "");
 
       const result = await createBook(formData);
       if (result.success && result.data) {
@@ -939,6 +946,14 @@ export function MobileRegister() {
         {/* 부가 정보 */}
         <section className="space-y-3">
           <h3 className="section-title">상세 정보</h3>
+          {callScheme && (
+            <CallNumberInput
+              value={bookInfo.call_number ?? ""}
+              onChange={(v) => setBookInfo({ ...bookInfo, call_number: v })}
+              scheme={callScheme}
+              inputClassName="h-11"
+            />
+          )}
           {!manualEntryMode && (
             <div className="grid grid-cols-2 gap-2">
               <div>

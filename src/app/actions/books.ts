@@ -4,8 +4,9 @@ import { trackAction } from '@/lib/analytics/server'
 import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { createBookSchema, updateBookSchema, readArFields } from '@/lib/validations/books'
+import { createBookSchema, updateBookSchema, readArFields, readCallNumber } from '@/lib/validations/books'
 import { AR_INTERESTS } from '@/lib/ar'
+import { callNumberScheme, compareCallNumbers, type CallNumberScheme } from '@/lib/call-number'
 import { getCurrentUser } from '@/app/actions/auth'
 import { allowsLostDelete } from '@/lib/site-mode'
 import { checkSangsikQuiz, extractIsbn13, isSangsikQuizEnabled } from '@/lib/sangsik'
@@ -17,7 +18,12 @@ interface BookListParams {
   available?: boolean
   page?: number
   limit?: number
-  sort?: 'recent' | 'title_asc' | 'title_desc' | 'ar_asc' | 'ar_desc'
+  sort?: 'recent' | 'title_asc' | 'title_desc' | 'ar_asc' | 'ar_desc' | 'call_number'
+  /**
+   * 청구기호를 켠 사이트(call_number_scheme)의 화면만 보낸다: 검색어가 청구기호에도 걸리고, sort 'call_number' 로 서가 순서 정렬.
+   * 안 보내면 쿼리는 기존과 같다 (call_number 칸이 없는 DB 에서도 안전).
+   */
+  callNumber?: CallNumberScheme
   // ── 아래는 AR(ar_enabled) 화면에서만 보낸다. 지정하지 않으면 쿼리는 기존과 같다. ──
   /** AR 레벨 하한(포함) */
   arMin?: number
@@ -32,7 +38,9 @@ interface BookListParams {
 }
 
 export async function getBooks(params: BookListParams = {}) {
-  const { q, available, page = 1, limit = 20, sort = 'recent', arMin, arMax, arInterest, hasAr, wordSearch } = params
+  const { q, available, page = 1, limit = 20, arMin, arMax, arInterest, hasAr, wordSearch, callNumber } = params
+  // 청구기호순은 청구기호를 켠 화면만. 아니면 가나다순으로 (call_number 칸을 읽지 않게)
+  const sort = params.sort === 'call_number' && !callNumber ? 'title_asc' : (params.sort ?? 'recent')
   const supabase = await createClient()
 
   // 공통 필터 적용 함수
@@ -53,12 +61,14 @@ export async function getBooks(params: BookListParams = {}) {
         for (const term of terms) {
           const w = term.replace(/[%_,()]/g, "")
           if (!w) continue
-          x = x.or(`title.ilike.%${w}%,author.ilike.%${w}%`)
+          x = x.or(`title.ilike.%${w}%,author.ilike.%${w}%${callNumber ? `,call_number.ilike.%${w}%` : ''}`)
         }
       } else {
         for (const term of terms) {
           const loose = esc(term).split("").join("%")
-          x = x.or(`title.ilike.%${loose}%,author.ilike.%${term}%`)
+          // 청구기호: 'BT303' · '.B36' 처럼 일부만 넣어도 찾는다 (괄호는 PostgREST or 구문을 깨므로 뺀다)
+          const cn = callNumber ? `,call_number.ilike.%${term.replace(/[%_,()]/g, "")}%` : ''
+          x = x.or(`title.ilike.%${loose}%,author.ilike.%${term}%${cn}`)
         }
       }
     }
@@ -81,6 +91,27 @@ export async function getBooks(params: BookListParams = {}) {
       const cmp = collator.compare(a.title || '', b.title || '')
       return sort === 'title_asc' ? cmp : -cmp
     })
+    const totalCount = count ?? sorted.length
+    const offset = (page - 1) * limit
+    return {
+      books: sorted.slice(offset, offset + limit),
+      totalCount,
+      currentPage: page,
+      totalPages: Math.ceil(totalCount / limit),
+    }
+  }
+
+  // 청구기호순(서가 순서): LCC 는 글자 정렬과 달라(BS397 < BS2397) 전체를 받아 JS 로 정렬. 청구기호 없는 책은 뒤로
+  if (sort === 'call_number') {
+    let base = supabase.from('books').select('*', { count: 'exact' }).eq('is_deleted', false)
+    base = applyFilters(base as never) as never
+    const { data, count, error } = await base.limit(5000)
+    if (error) return { books: [], totalCount: 0, currentPage: page, totalPages: 0 }
+    const collator = new Intl.Collator('ko', { numeric: true, sensitivity: 'base' })
+    const sorted = (data ?? []).sort(
+      (a: Book, b: Book) =>
+        compareCallNumbers(a.call_number, b.call_number, callNumber ?? null) || collator.compare(a.title || '', b.title || '')
+    )
     const totalCount = count ?? sorted.length
     const offset = (page - 1) * limit
     return {
@@ -266,6 +297,8 @@ async function createBookRun(formData: FormData): Promise<ActionResult<Book>> {
     rental_days: formData.get('rental_days') ? Number(formData.get('rental_days')) : null,
     // AR 칸: 화면이 보낸 키만 들어간다 (ar_enabled가 꺼진 사이트는 안 보내므로 기존과 같음)
     ...readArFields(formData),
+    // 청구기호: 마찬가지로 call_number_scheme 을 켠 사이트의 화면만 보낸다
+    ...readCallNumber(formData),
   }
 
   const parsed = createBookSchema.safeParse(raw)
@@ -333,8 +366,8 @@ async function updateBookRun(bookId: string, formData: FormData): Promise<Action
   if (formData.has('cover_image')) {
     raw['cover_image'] = formData.get('cover_image') || ''
   }
-  // AR 칸: 넘어온 키만 반영 (빈 값 = 지우기). 안 보내면 기존과 같은 update 쿼리
-  Object.assign(raw, readArFields(formData))
+  // AR 칸·청구기호: 넘어온 키만 반영 (빈 값 = 지우기). 안 보내면 기존과 같은 update 쿼리
+  Object.assign(raw, readArFields(formData), readCallNumber(formData))
 
   const parsed = updateBookSchema.safeParse(raw)
   if (!parsed.success) {
@@ -613,4 +646,64 @@ export async function unsetBookFeatured(bookId: string): Promise<ActionResult> {
 
   if (error) return { success: false, error: '신작 해제에 실패했습니다.' }
   return { success: true }
+}
+
+// ── 청구기호 라벨 인쇄 (관리 → 청구기호를 켠 사이트) ──
+
+export type CallLabelBook = {
+  id: string
+  title: string
+  author: string
+  barcode: string
+  call_number: string | null
+  location_group: string
+}
+
+/**
+ * 청구기호 라벨로 찍을 책. 책장·최근 등록 기간·청구기호 있는 책만으로 고르고, 서가 순서(청구기호순 → 제목)로 돌려준다.
+ * 3,000권까지만 (넘으면 truncated).
+ */
+export async function getBooksForCallLabels(params: {
+  shelf?: string
+  sinceDays?: number
+  onlyWithCallNumber?: boolean
+}): Promise<ActionResult<{ books: CallLabelBook[]; truncated: boolean; scheme: CallNumberScheme }>> {
+  const user = await getCurrentUser()
+  if (!user || user.role !== 'admin') return { success: false, error: '권한이 없습니다.' }
+
+  const { data: setting } = await supabaseAdmin
+    .from('library_settings')
+    .select('value')
+    .eq('key', 'call_number_scheme')
+    .maybeSingle()
+  const scheme = callNumberScheme(setting?.value)
+  if (!scheme) return { success: false, error: '청구기호를 켜지 않았습니다. 관리 → 청구기호에서 분류 방식을 골라 주세요.' }
+
+  const MAX = 3000
+  const PAGE = 1000
+  const shelf = typeof params?.shelf === 'string' && params.shelf.trim() ? params.shelf.trim() : undefined
+  const days = typeof params?.sinceDays === 'number' && params.sinceDays > 0 ? Math.min(params.sinceDays, 3650) : undefined
+  // 'N일 이내' = 한국 시간 오늘 0시에서 N-1일 전 0시 이후. 1 = 오늘 등록한 책
+  const KST = 9 * 3600000
+  const todayStart = Math.floor((Date.now() + KST) / 86400000) * 86400000 - KST
+  const since = days ? new Date(todayStart - (days - 1) * 86400000).toISOString() : undefined
+
+  const books: CallLabelBook[] = []
+  for (let from = 0; from < MAX + 1; from += PAGE) {
+    let q = supabaseAdmin
+      .from('books')
+      .select('id, title, author, barcode, call_number, location_group')
+      .eq('is_deleted', false)
+    if (shelf) q = q.eq('location_group', shelf)
+    if (since) q = q.gte('created_at', since)
+    if (params?.onlyWithCallNumber) q = q.not('call_number', 'is', null).neq('call_number', '')
+    const { data, error } = await q.order('id').range(from, from + PAGE - 1)
+    if (error) return { success: false, error: '책 목록을 불러오지 못했습니다.' }
+    books.push(...((data ?? []) as CallLabelBook[]))
+    if (!data || data.length < PAGE) break
+  }
+
+  const collator = new Intl.Collator('ko', { numeric: true, sensitivity: 'base' })
+  books.sort((a, b) => compareCallNumbers(a.call_number, b.call_number, scheme) || collator.compare(a.title || '', b.title || ''))
+  return { success: true, data: { books: books.slice(0, MAX), truncated: books.length > MAX, scheme } }
 }

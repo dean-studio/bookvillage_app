@@ -11,6 +11,8 @@ import { getBooks } from "@/app/actions/books";
 import { logSearch } from "@/app/actions/recommendations";
 import type { Book } from "@/types";
 import { ArBadge } from "@/components/ar-fields";
+import { CallNumberBadge } from "@/components/call-number";
+import { callNumberScheme } from "@/lib/call-number";
 import { SangsikQuizChip, useSangsikQuiz } from "@/components/sangsik-quiz";
 import { AR_INTERESTS, AR_LEVEL_RANGES } from "@/lib/ar";
 import { getPublicSettings } from "@/app/actions/settings";
@@ -19,7 +21,7 @@ import { isAcademy, isFlagOn } from "@/lib/site-mode";
 import { cn } from "@/lib/utils";
 import { BookCover } from "../_parts/ui";
 
-type SortValue = "recent" | "title_asc" | "title_desc" | "ar_asc" | "ar_desc";
+type SortValue = "recent" | "title_asc" | "title_desc" | "ar_asc" | "ar_desc" | "call_number";
 
 export function BooksClient() {
   const router = useRouter();
@@ -36,6 +38,8 @@ export function BooksClient() {
     staleTime: 1000 * 60 * 10,
   });
   const arEnabled = isFlagOn(publicSettings, "ar_enabled");
+  // 청구기호(call_number_scheme): 켜진 사이트만 목록에 청구기호, 검색어가 청구기호에도 걸림, '청구기호순' 정렬
+  const callScheme = callNumberScheme(publicSettings?.call_number_scheme);
   // 상식이 독서퀴즈가 있는 책에 칩 (켜진 사이트·키오스크 아닐 때만. 링크는 책 상세에서)
   const sangsik = useSangsikQuiz();
   // 학원 모드 + AR 사용일 때만: 내 레벨(ZPD) 읽기 → "내 레벨 책" 칩. 아니면 서버 호출 없음
@@ -105,8 +109,8 @@ export function BooksClient() {
 
   const { data, isLoading, isFetching } = useQuery({
     queryKey: arEnabled
-      ? ["books", debouncedSearch, sort, page, "ar", arRange, arInterest, availableOnly, ...(myLevelOn ? ["my", myZpd?.zpd_low, myZpd?.zpd_high] : [])]
-      : ["books", debouncedSearch, sort, page],
+      ? ["books", debouncedSearch, sort, page, "ar", arRange, arInterest, availableOnly, ...(myLevelOn ? ["my", myZpd?.zpd_low, myZpd?.zpd_high] : []), ...(callScheme ? ["cn", callScheme] : [])]
+      : ["books", debouncedSearch, sort, page, ...(callScheme ? ["cn", callScheme] : [])],
     queryFn: () =>
       arEnabled
         ? getBooks({
@@ -120,12 +124,14 @@ export function BooksClient() {
             arInterest: arInterest || undefined,
             available: availableOnly ? true : undefined,
             wordSearch: englishQuery ? true : undefined,
+            callNumber: callScheme ?? undefined,
           })
         : getBooks({
             q: debouncedSearch || undefined,
             sort: sort === "ar_asc" || sort === "ar_desc" ? "title_asc" : sort,
             page,
             limit: 20,
+            callNumber: callScheme ?? undefined,
           }),
     placeholderData: keepPreviousData,
     enabled: hasQuery || hasArFilter,
@@ -179,6 +185,7 @@ export function BooksClient() {
             <option value="title_asc">가나다순</option>
             <option value="title_desc">가나다 역순</option>
             <option value="recent">최신순</option>
+            {callScheme && <option value="call_number">청구기호순</option>}
             {arEnabled && <option value="ar_asc">레벨 낮은순</option>}
             {arEnabled && <option value="ar_desc">레벨 높은순</option>}
           </select>
@@ -302,6 +309,9 @@ export function BooksClient() {
                       <p className="line-clamp-2 text-[clamp(1.1rem,2.5vw,1.6rem)] font-bold leading-snug tracking-[-0.02em]">{book.title}</p>
                       <p className="truncate text-[clamp(1rem,2.2vw,1.4rem)] text-muted-foreground">{book.author}</p>
                       {arEnabled && <ArBadge book={book} />}
+                      {callScheme && book.call_number && (
+                        <CallNumberBadge value={book.call_number} className="text-[clamp(0.85rem,1.8vw,1.1rem)]" />
+                      )}
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <Badge
                           variant={book.is_available ? "success" : "info"}

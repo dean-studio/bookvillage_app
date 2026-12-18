@@ -37,6 +37,8 @@ import { uploadBookCoverImage } from "@/lib/storage";
 import { hangulToLatinKeys } from "@/lib/utils";
 import { ArFieldsEditor } from "@/components/ar-fields";
 import { EMPTY_AR, appendArFields, arValuesFromBook, type ArValues } from "@/lib/ar";
+import { CallNumberBadge, CallNumberInput, appendCallNumber } from "@/components/call-number";
+import { callNumberScheme, type CallNumberScheme } from "@/lib/call-number";
 
 interface BookInfo {
   title: string;
@@ -52,6 +54,8 @@ interface BookInfo {
   category?: string;
   kakao_url?: string;
   sale_status?: string;
+  /** 청구기호. LCC 사이트면 ISBN 조회가 Open Library 의 LC 분류로 채워 준다 */
+  call_number?: string;
 }
 
 type ShelfBook = {
@@ -65,6 +69,7 @@ type ShelfBook = {
   is_available: boolean;
   publisher: string | null;
   description: string | null;
+  call_number?: string | null;
 };
 
 const PAGE_SIZE = 15;
@@ -112,10 +117,13 @@ export default function ShelfBooksPage() {
   const [lostDeleteAllowed, setLostDeleteAllowed] = useState(false);
   // AR 칸: 설정 ar_enabled === 'on' 일 때만 보이고 서버로 보낸다 (같은 설정 조회를 같이 씀)
   const [arEnabled, setArEnabled] = useState(false);
+  // 청구기호: 설정 call_number_scheme 이 켜졌을 때만 보이고 서버로 보낸다 (새 책은 bookInfo.call_number)
+  const [callScheme, setCallScheme] = useState<CallNumberScheme | null>(null);
   useEffect(() => {
     getPublicSettings().then((s) => {
       setLostDeleteAllowed(allowsLostDelete(s.site_type));
       setArEnabled(isFlagOn(s, "ar_enabled"));
+      setCallScheme(callNumberScheme(s.call_number_scheme));
     });
   }, []);
 
@@ -166,6 +174,7 @@ export default function ShelfBooksPage() {
   const [editTitle, setEditTitle] = useState("");
   const [editAuthor, setEditAuthor] = useState("");
   const [editLocation, setEditLocation] = useState("");
+  const [editCallNumber, setEditCallNumber] = useState("");
   const [editCoverImage, setEditCoverImage] = useState("");
   const [editError, setEditError] = useState("");
   const [isSaving, startSave] = useTransition();
@@ -221,6 +230,7 @@ export default function ShelfBooksPage() {
           cover_image: existing.book.cover_image || "",
           isbn: isbn,
           description: existing.book.description || "",
+          call_number: existing.book.call_number ?? "",
         });
         // 같은 책 복본: 기존 책의 AR 정보를 그대로 채워 둔다 (AR 사용 중일 때만 화면·전송에 쓰임)
         setArValues(arValuesFromBook(existing.book));
@@ -365,6 +375,7 @@ export default function ShelfBooksPage() {
       formData.set("location_detail", locationDetail.trim());
       if (rentalDays.trim()) formData.set("rental_days", rentalDays.trim());
       if (arEnabled) appendArFields(formData, arValues);
+      appendCallNumber(formData, callScheme, bookInfo.call_number ?? "");
 
       const result = await createBook(formData);
       if (!result.success) {
@@ -529,6 +540,7 @@ export default function ShelfBooksPage() {
     setEditTitle(book.title);
     setEditAuthor(book.author);
     setEditLocation(book.location_detail);
+    setEditCallNumber(book.call_number ?? "");
     setEditCoverImage(book.cover_image || "");
     setEditError("");
     setIsEditUploading(false);
@@ -561,6 +573,7 @@ export default function ShelfBooksPage() {
       formData.set("author", editAuthor.trim());
       formData.set("location_detail", editLocation.trim());
       formData.set("cover_image", editCoverImage);
+      appendCallNumber(formData, callScheme, editCallNumber);
       const result = await updateBook(editBook.id, formData);
       if (!result.success) {
         setEditError(result.error || "수정에 실패했습니다.");
@@ -855,6 +868,14 @@ export default function ShelfBooksPage() {
                     rows={3}
                   />
                 </div>
+                {callScheme && (
+                  <CallNumberInput
+                    value={bookInfo.call_number ?? ""}
+                    onChange={(v) => setBookInfo({ ...bookInfo, call_number: v })}
+                    scheme={callScheme}
+                    inputClassName="h-11"
+                  />
+                )}
                 {arEnabled && (
                   <ArFieldsEditor value={arValues} onChange={setArValues} title={bookInfo.title} />
                 )}
@@ -1194,6 +1215,15 @@ export default function ShelfBooksPage() {
                       rows={2}
                     />
                   </div>
+                  {callScheme && (
+                    <div className="col-span-2 xl:col-span-4">
+                      <CallNumberInput
+                        value={bookInfo.call_number ?? ""}
+                        onChange={(v) => setBookInfo({ ...bookInfo, call_number: v })}
+                        scheme={callScheme}
+                      />
+                    </div>
+                  )}
                   {arEnabled && (
                     <div className="col-span-2 xl:col-span-4">
                       <ArFieldsEditor value={arValues} onChange={setArValues} title={bookInfo.title} inputClassName="h-10" />
@@ -1326,7 +1356,10 @@ export default function ShelfBooksPage() {
                             <div className="h-12 w-9 max-w-none rounded-[5px] border border-line bg-panel" />
                           )}
                         </td>
-                        <td className="max-w-[280px] truncate p-3 font-semibold">{book.title}</td>
+                        <td className="max-w-[280px] truncate p-3 font-semibold">
+                          {book.title}
+                          {callScheme && book.call_number && <CallNumberBadge value={book.call_number} className="ml-2 align-middle" />}
+                        </td>
                         <td className="p-3 text-muted-foreground truncate">{book.author}</td>
                         <td className="p-3 text-muted-foreground font-mono text-xs">{book.barcode}</td>
                         <td className="p-3">
@@ -1370,6 +1403,7 @@ export default function ShelfBooksPage() {
                       <p className="line-clamp-2 font-semibold leading-tight">{book.title}</p>
                       <p className="text-xs text-muted-foreground truncate">{book.author}</p>
                       <div className="flex items-center gap-1.5">
+                        {callScheme && book.call_number && <CallNumberBadge value={book.call_number} />}
                         <Badge variant="secondary">{book.location_detail}</Badge>
                         <Badge variant={book.is_available ? "success" : "info"}>
                           {book.is_available ? "비치" : "대출중"}
@@ -1482,6 +1516,9 @@ export default function ShelfBooksPage() {
                 <label className="field-label">상세 위치</label>
                 <Input value={editLocation} onChange={(e) => setEditLocation(e.target.value)} className="h-12 text-base" />
               </div>
+              {callScheme && (
+                <CallNumberInput value={editCallNumber} onChange={setEditCallNumber} scheme={callScheme} inputClassName="h-12 text-base" />
+              )}
               <Button className="w-full h-14 text-lg" onClick={handleEditSave} disabled={isSaving || !editTitle.trim()}>
                 {isSaving ? <Loader2 className="size-5 animate-spin" /> : <CheckCircle2 className="size-5" />}
                 저장

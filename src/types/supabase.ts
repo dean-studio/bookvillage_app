@@ -351,6 +351,7 @@ export type Database = {
           sangsik_isbn: string | null
           sangsik_quiz_count: number | null
           sangsik_checked_at: string | null
+          call_number: string | null
           created_at: string
           updated_at: string
         }
@@ -391,6 +392,7 @@ export type Database = {
           sangsik_isbn?: string | null
           sangsik_quiz_count?: number | null
           sangsik_checked_at?: string | null
+          call_number?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -431,6 +433,7 @@ export type Database = {
           sangsik_isbn?: string | null
           sangsik_quiz_count?: number | null
           sangsik_checked_at?: string | null
+          call_number?: string | null
           created_at?: string
           updated_at?: string
         }

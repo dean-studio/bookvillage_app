@@ -26,6 +26,7 @@ import { uploadBookCoverImage } from "@/lib/storage";
 import { hangulToLatinKeys } from "@/lib/utils";
 import { ArFieldsEditor, useArEnabled } from "@/components/ar-fields";
 import { EMPTY_AR, appendArFields, type ArValues } from "@/lib/ar";
+import { CallNumberInput, appendCallNumber, useCallNumberScheme } from "@/components/call-number";
 
 interface BookInfo {
   title: string;
@@ -80,6 +81,9 @@ export default function ManualRegisterPage({
   // AR 칸: 설정 ar_enabled === 'on' 일 때만 보이고 서버로 보낸다
   const arEnabled = useArEnabled();
   const [arValues, setArValues] = useState<ArValues>(EMPTY_AR);
+  // 청구기호: 설정 call_number_scheme 이 켜졌을 때만 보이고 서버로 보낸다
+  const callScheme = useCallNumberScheme();
+  const [callNumber, setCallNumber] = useState("");
 
   const [barcodeCheck, setBarcodeCheck] = useState<"idle" | "checking" | "available" | "taken">("idle");
   const [barcodeCheckTitle, setBarcodeCheckTitle] = useState("");
@@ -232,6 +236,7 @@ export default function ManualRegisterPage({
       fd.set("location_detail", locationDetail.trim());
       if (rentalDays.trim()) fd.set("rental_days", rentalDays.trim());
       if (arEnabled) appendArFields(fd, arValues);
+      appendCallNumber(fd, callScheme, callNumber);
 
       const result = await createBook(fd);
       if (!result.success) { setError(result.error || "등록 실패"); return; }
@@ -243,6 +248,7 @@ export default function ManualRegisterPage({
       setLocationDetail("");
       setRentalDays("");
       setArValues(EMPTY_AR);
+      setCallNumber("");
       setBarcodeCheck("idle");
       setConfirmBarcode("");
       setTimeout(() => setSuccess(""), 3000);
@@ -325,6 +331,10 @@ export default function ManualRegisterPage({
               </div>
             </div>
           </div>
+
+          {callScheme && (
+            <CallNumberInput value={callNumber} onChange={setCallNumber} scheme={callScheme} inputClassName="h-11" />
+          )}
 
           {arEnabled && (
             <ArFieldsEditor value={arValues} onChange={setArValues} title={book.title} />

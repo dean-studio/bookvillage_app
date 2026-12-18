@@ -3,12 +3,13 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, LogOut, LayoutDashboard, BookPlus, BookCheck, BookDown, Settings, Trash2, AlertTriangle, Library, Users, Trophy, ClipboardCheck, Barcode, UserCircle, Megaphone, Sticker, FileText, UserPlus, CalendarRange, Newspaper, Receipt, UserRound, QrCode, ArrowRightLeft, FolderOpen, Archive, Layers, School, FileSpreadsheet, GraduationCap, Tags, ShoppingCart } from "lucide-react";
+import { Menu, X, LogOut, LayoutDashboard, BookPlus, BookCheck, BookDown, Settings, Trash2, AlertTriangle, Library, Users, Trophy, ClipboardCheck, Barcode, UserCircle, Megaphone, Sticker, FileText, UserPlus, CalendarRange, Newspaper, Receipt, UserRound, QrCode, ArrowRightLeft, FolderOpen, Archive, Layers, School, FileSpreadsheet, GraduationCap, Tags, ShoppingCart, Hash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminSignOut, getCurrentUser } from "@/app/actions/auth";
 import { getPublicSettings } from "@/app/actions/settings";
 import { cn } from "@/lib/utils";
 import { isAcademy, isFlagOn } from "@/lib/site-mode";
+import { callNumberScheme } from "@/lib/call-number";
 
 type NavItem = { type?: "link"; href: string; label: string; icon: typeof LayoutDashboard; exact?: boolean } | { type: "divider" };
 
@@ -59,6 +60,9 @@ const academyLabelItem: NavItem = { href: "/admin/academy/level-labels", label: 
 // 책 주문(교보 검색 → 장바구니 → 구매 요청): book_order_enabled === 'on' 인 사이트만, 구매 영수증 위에
 const bookOrderItem: NavItem = { href: "/admin/book-orders", label: "책 주문", icon: ShoppingCart };
 
+// 청구기호(call_number_scheme 'lcc' | 'kdc')를 켠 사이트만: 바코드 생성 아래 청구기호 라벨 인쇄
+const callLabelItem: NavItem = { href: "/admin/books/call-labels", label: "청구기호 라벨", icon: Hash };
+
 // 서재 관리 페이지에서는 데스크톱에서도 사이드바를 접음
 const COLLAPSED_PATHS = ["/admin/books/new"];
 
@@ -69,6 +73,7 @@ export function AdminSidebar() {
   const [academyMode, setAcademyMode] = useState(false);
   const [arMode, setArMode] = useState(false);
   const [bookOrderMode, setBookOrderMode] = useState(false);
+  const [callLabelMode, setCallLabelMode] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -80,6 +85,7 @@ export function AdminSidebar() {
       setAcademyMode(isAcademy(s.site_type));
       setArMode(isFlagOn(s, "ar_enabled"));
       setBookOrderMode(isFlagOn(s, "book_order_enabled"));
+      setCallLabelMode(callNumberScheme(s.call_number_scheme) !== null);
     });
   }, []);
 
@@ -92,9 +98,12 @@ export function AdminSidebar() {
     setOpen(false);
   }, [pathname]);
 
-  const withOrder = bookOrderMode
-    ? navItems.flatMap((item) => ("href" in item && item.href === "/admin/receipts" ? [bookOrderItem, item] : [item]))
+  const withCallLabel = callLabelMode
+    ? navItems.flatMap((item) => ("href" in item && item.href === "/admin/books/barcodes" ? [item, callLabelItem] : [item]))
     : navItems;
+  const withOrder = bookOrderMode
+    ? withCallLabel.flatMap((item) => ("href" in item && item.href === "/admin/receipts" ? [bookOrderItem, item] : [item]))
+    : withCallLabel;
   const baseItems = qrMode
     ? withOrder.flatMap((item) => ("href" in item && item.href === "/admin/residents" ? [item, qrCardItem] : [item]))
     : withOrder;

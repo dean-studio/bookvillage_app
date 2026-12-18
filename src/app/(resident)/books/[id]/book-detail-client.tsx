@@ -8,6 +8,7 @@ import { ArrowLeft, MapPin } from "lucide-react";
 import { getRecommendedBooks, logBookView } from "@/app/actions/recommendations";
 import type { Book } from "@/types";
 import { ArBadge } from "@/components/ar-fields";
+import type { CallNumberScheme } from "@/lib/call-number";
 import { SangsikQuizLink, useSangsikQuiz } from "@/components/sangsik-quiz";
 import { BookCover, SubHeader } from "../../_parts/ui";
 import { ShelfMap, type MapDrag, type Shelf } from "../../_parts/shelf-map";
@@ -21,12 +22,14 @@ interface BookDetailClientProps {
   shelves: unknown[];
   /** 설정 ar_enabled === 'on' (AR 배지 표시). 없으면 꺼짐 */
   arEnabled?: boolean;
+  /** 청구기호 사용(call_number_scheme). 켜져 있고 값이 있으면 서가 위치 위에 크게 보여 준다 */
+  callScheme?: CallNumberScheme | null;
   /** 설정 site_type·kiosk_mode (상식이 독서퀴즈 버튼을 보일지 판단) */
   siteType?: string;
   kioskMode?: string;
 }
 
-export function BookDetailClient({ book, shelves: rawShelves, arEnabled = false, siteType, kioskMode }: BookDetailClientProps) {
+export function BookDetailClient({ book, shelves: rawShelves, arEnabled = false, callScheme = null, siteType, kioskMode }: BookDetailClientProps) {
   const router = useRouter();
   // 상식이 독서퀴즈: 켜진 사이트(아파트·학교·마을)이고 키오스크가 아니며 이 책에 퀴즈가 있을 때만
   const sangsik = useSangsikQuiz({ site_type: siteType, kiosk_mode: kioskMode });
@@ -105,6 +108,15 @@ export function BookDetailClient({ book, shelves: rawShelves, arEnabled = false,
             <MapPin className="size-[clamp(1.1rem,2.5vw,1.5rem)]" />
             서가 위치
           </h3>
+          {/* 청구기호: 서가에 청구기호 순서로 꽂혀 있으니 이 번호로 찾는다 */}
+          {callScheme && book.call_number && (
+            <div className="mt-3 rounded-[14px] border-[1.5px] border-line bg-white px-4 py-[clamp(0.7rem,1.8vh,1.2rem)] text-center text-black">
+              <p className="text-[clamp(0.85rem,1.8vw,1rem)] font-semibold text-muted-foreground">청구기호</p>
+              <p className="font-mono text-[clamp(1.5rem,4.2vw,2.4rem)] font-extrabold leading-tight tracking-[-0.02em]">
+                {book.call_number}
+              </p>
+            </div>
+          )}
           {/* 도서 위치 - 크게 강조 */}
           {book.location_group && (
             <div className="mt-3 flex items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-line bg-brand-soft px-4 py-[clamp(0.9rem,2.2vh,1.5rem)] text-black">
