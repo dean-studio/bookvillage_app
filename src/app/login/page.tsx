@@ -6,6 +6,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { signIn, signInByDongHo, signUp, checkPhoneExists, type DongHoMember } from "@/app/actions/auth";
+import { ALREADY_REGISTERED_MESSAGE } from "@/lib/validations/auth";
+import { trackClient } from "@/lib/analytics/client";
 import { getPublicSettings } from "@/app/actions/settings";
 import { PrivacyTermsModal } from "@/components/privacy-terms-modal";
 import { CardLogin } from "./card-login";
@@ -34,7 +36,8 @@ function toLoginFlow(siteType: SiteType): { flow: LoginFlow; villageLabel: strin
 
 // l-who: 같은 집에 비밀번호가 같은 가족이 여럿일 때 "누구세요?" 이름 고르기
 type LoginStep = "l-dong" | "l-ho" | "pin" | "l-who";
-type SignupStep = "s-terms" | "s-name" | "s-phone" | "s-dong" | "s-ho" | "s-pin" | "s-pin-confirm" | "s-confirm";
+// s-already: 이미 가입된 번호 → 로그인하러 가기·관리자 안내 (진행 단계 목록에는 없음)
+type SignupStep = "s-terms" | "s-name" | "s-phone" | "s-dong" | "s-ho" | "s-pin" | "s-pin-confirm" | "s-confirm" | "s-already";
 type Step = LoginStep | SignupStep;
 
 const SIGNUP_STEPS_MAP: Record<LoginFlow, SignupStep[]> = {
@@ -54,6 +57,8 @@ export default function LoginPage() {
   const [dong, setDong] = useState("");
   const [ho, setHo] = useState("");
   const [whoChoices, setWhoChoices] = useState<DongHoMember[]>([]);
+  // 로그인 비밀번호를 연달아 틀린 횟수: 2번부터 "관리자에게 말씀해 주세요" 안내
+  const [loginFails, setLoginFails] = useState(0);
 
   const [siteType, setSiteType] = useState<LoginFlow>("apartment");
   const [apartmentName, setApartmentName] = useState("");
@@ -195,7 +200,7 @@ export default function LoginPage() {
         startTransition(async () => {
           const exists = await checkPhoneExists(phone);
           if (exists) {
-            setError("이미 가입된 번호입니다.");
+            showAlreadyMember("phone");
           } else {
             setStep("s-dong");
           }
@@ -232,7 +237,11 @@ export default function LoginPage() {
         setStep("l-dong");
       }
     } else {
-      if (step === "s-confirm") {
+      if (step === "s-already") {
+        // 이미 가입 안내 → 다른 번호로 가입
+        setPhone("");
+        setStep("s-phone");
+      } else if (step === "s-confirm") {
         // 확인 → PIN 재설정부터 다시
         setPin("");
         setFirstPin("");
@@ -259,6 +268,7 @@ export default function LoginPage() {
   function resetToLogin() {
     setMode("login");
     setStep("l-dong");
+    setLoginFails(0);
     setPhone("");
     setPin("");
     setFirstPin("");
@@ -272,6 +282,7 @@ export default function LoginPage() {
   function startSignup() {
     setMode("signup");
     setStep("s-terms");
+    setLoginFails(0);
     setPhone("");
     setPin("");
     setFirstPin("");
@@ -299,9 +310,37 @@ export default function LoginPage() {
         setStep("l-who");
       } else {
         setError(result.error ?? "로그인에 실패했습니다.");
+        setLoginFails((n) => n + 1);
         setPin("");
       }
     });
+  }
+
+  // 이미 가입된 번호: 안내 단계로. at = 휴대폰 단계에서 알았는지, 가입하기를 누르고서야 알았는지
+  function showAlreadyMember(at: "phone" | "confirm") {
+    setError(null);
+    setPin("");
+    setFirstPin("");
+    setStep("s-already");
+    trackClient("signup_already_member", { at });
+  }
+
+  // 이미 가입 안내 → 로그인. 가입하며 넣은 동·호수가 있으면 그대로 두고 비밀번호 단계로 바로 간다
+  function goLoginFromAlready() {
+    const hasAddress = !!dong.trim() && (siteType === "village" || !!ho.trim());
+    setMode("login");
+    setStep(hasAddress ? "pin" : "l-dong");
+    setPhone("");
+    setPin("");
+    setFirstPin("");
+    setName("");
+    setAgreedTerms(false);
+    setLoginFails(0);
+    setError(null);
+    if (!hasAddress) {
+      setDong("");
+      setHo("");
+    }
   }
 
   function formatDongHo(): string {
@@ -315,6 +354,14 @@ export default function LoginPage() {
 
   async function handleSignUp(fullPin: string) {
     setError(null);
+    if (fullPin.length !== PIN_LENGTH) {
+      // 비밀번호가 비어 있으면 가입하기를 아무리 눌러도 안 된다 → 비밀번호 설정 단계로 돌려보낸다
+      setPin("");
+      setFirstPin("");
+      setStep("s-pin");
+      setError("비밀번호 4자리를 다시 설정해 주세요.");
+      return;
+    }
     const dongHo = formatDongHo();
     const formData = new FormData();
     formData.set("phone_number", phone);
@@ -336,9 +383,12 @@ export default function LoginPage() {
           setError("가입 완료! 로그인해 주세요.");
           resetToLogin();
         }
+      } else if (result.error === ALREADY_REGISTERED_MESSAGE) {
+        showAlreadyMember("confirm");
       } else {
+        // 입력한 비밀번호는 지우지 않는다: 예전에는 여기서 지우고 확인 화면에 그대로 둬서,
+        // 가입하기를 다시 누르면 빈 비밀번호가 가 '4자리 숫자여야' 오류만 되풀이됐다(12-16 h2books)
         setError(result.error ?? "회원가입에 실패했습니다.");
-        setPin("");
       }
     });
   }
@@ -389,6 +439,7 @@ export default function LoginPage() {
       case "s-pin": return "비밀번호 4자리를 설정하세요";
       case "s-pin-confirm": return "비밀번호를 한 번 더 입력하세요";
       case "s-confirm": return "입력한 정보를 확인해주세요";
+      case "s-already": return "이미 가입된 번호예요";
       default: return "";
     }
   }
@@ -587,6 +638,11 @@ export default function LoginPage() {
           {error && !isConfirmStep && (
             <div className="w-full max-w-sm rounded-lg tone-danger px-4 py-3 text-center">
               <p className="text-[clamp(1rem,2.5vw,1.4rem)] text-black">{error}</p>
+              {mode === "login" && loginFails >= 2 && (
+                <p className="mt-1.5 text-[clamp(0.95rem,2.3vw,1.25rem)] font-semibold text-black">
+                  비밀번호가 기억나지 않으면 도서관 관리자에게 말씀해 주세요. 새 비밀번호로 바꿔 드려요.
+                </p>
+              )}
             </div>
           )}
 
@@ -707,6 +763,33 @@ export default function LoginPage() {
                 <ChevronLeft className="size-6 mr-1" />
                 비밀번호 다시 입력
               </Button>
+            </div>
+          )}
+
+          {/* 이미 가입된 번호: 로그인하러 가기 · 관리자 안내 */}
+          {step === "s-already" && (
+            <div className={ks("w-full max-w-sm space-y-[3vh]", "w-full max-w-2xl space-y-[3.5vh]")}>
+              <div className="rounded-[14px] border border-line bg-card p-[clamp(1.2rem,3vw,1.8rem)] space-y-[clamp(0.8rem,1.8vh,1.2rem)] text-center">
+                <p className={`${ks("text-[clamp(1.3rem,3.4vw,1.8rem)]", "text-[clamp(1.6rem,4.2vh,2.4rem)]")} font-bold font-mono tracking-wider`}>
+                  {formatPhone(phone, true)}
+                </p>
+                <p className={`${ks("text-[clamp(1.05rem,2.6vw,1.35rem)]", "text-[clamp(1.3rem,3.3vh,1.8rem)]")} leading-snug`}>
+                  이 번호로 이미 가입되어 있어요.<br />가입한 비밀번호로 로그인해 주세요.
+                </p>
+              </div>
+              <div className="rounded-lg tone-info px-4 py-3 text-center">
+                <p className={`${ks("text-[clamp(1rem,2.5vw,1.3rem)]", "text-[clamp(1.2rem,3vh,1.6rem)]")} font-semibold text-black leading-snug`}>
+                  비밀번호가 기억나지 않으면 도서관 관리자에게 말씀해 주세요. 새 비밀번호로 바꿔 드려요.
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <Button variant="outline" className={`${stepBtn} flex-1`} onClick={handleBack}>
+                  다른 번호로 가입
+                </Button>
+                <Button className={`${stepBtn} font-semibold flex-1`} onClick={goLoginFromAlready}>
+                  로그인하러 가기
+                </Button>
+              </div>
             </div>
           )}
 

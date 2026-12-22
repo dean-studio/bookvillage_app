@@ -3,7 +3,7 @@ import { trackAction } from '@/lib/analytics/server'
 
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createPlainClient } from '@supabase/supabase-js'
-import { signUpSchema, signInSchema, adminSignInSchema, phoneToEmail, adminToEmail, pinToPassword } from '@/lib/validations/auth'
+import { signUpSchema, signInSchema, adminSignInSchema, phoneToEmail, adminToEmail, pinToPassword, ALREADY_REGISTERED_MESSAGE, compactDongHo } from '@/lib/validations/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
 import type { ActionResult } from '@/types'
@@ -16,10 +16,10 @@ const adminSignUpSchema = z.object({
 })
 
 export async function signUp(...args: Parameters<typeof signUpRun>) {
-  return trackAction('sign_up', {}, signUpRun(...args))
+  return trackAction('sign_up', (r) => (r.success && r.data?.fromGuest ? { from_guest: true } : {}), signUpRun(...args))
 }
 
-async function signUpRun(formData: FormData): Promise<ActionResult> {
+async function signUpRun(formData: FormData): Promise<ActionResult<{ fromGuest?: boolean }>> {
   const raw = {
     phone_number: formData.get('phone_number'),
     pin: formData.get('pin'),
@@ -44,6 +44,38 @@ async function signUpRun(formData: FormData): Promise<ActionResult> {
     return { success: false, error: '회원가입은 관리자에게 문의해주세요.' }
   }
 
+  // 0. 이미 있는 번호
+  // - 회원이면 '이미 가입'으로 돌려보낸다 (화면이 로그인·관리자 안내를 띄운다).
+  // - 비회원(관리자가 종이 명부로 대여해 준 분)이면 로그인 계정이 임시 비밀번호로 이미 만들어져 있어,
+  //   그대로 두면 본인이 가입하려 해도 '이미 가입'으로 막히고 로그인도 못 한다.
+  //   번호와 동·호수가 모두 같으면 같은 분으로 보고, 그 기록을 회원으로 바꾼다(대여 기록이 그대로 이어진다).
+  const { data: samePhone } = await supabaseAdmin
+    .from('profiles')
+    .select('id, is_guest, dong_ho')
+    .eq('phone_number', phone_number)
+  if (samePhone && samePhone.length > 0) {
+    const guest = samePhone.length === 1 && samePhone[0].is_guest ? samePhone[0] : null
+    if (!guest || compactDongHo(guest.dong_ho) !== compactDongHo(dong_ho)) {
+      return { success: false, error: ALREADY_REGISTERED_MESSAGE }
+    }
+    const { error: pinError } = await supabaseAdmin.auth.admin.updateUserById(guest.id, {
+      email: phoneToEmail(phone_number),
+      email_confirm: true,
+      password: pinToPassword(pin),
+    })
+    if (pinError) {
+      return { success: false, error: '회원가입에 실패했습니다. 관리자에게 문의해주세요.' }
+    }
+    const { error: profileError } = await supabaseAdmin
+      .from('profiles')
+      .update({ name, dong_ho, is_guest: false })
+      .eq('id', guest.id)
+    if (profileError) {
+      return { success: false, error: '회원가입에 실패했습니다. 관리자에게 문의해주세요.' }
+    }
+    return { success: true, data: { fromGuest: true } }
+  }
+
   // 1. Auth 유저 생성
   const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
     email: phoneToEmail(phone_number),
@@ -53,7 +85,7 @@ async function signUpRun(formData: FormData): Promise<ActionResult> {
 
   if (authError) {
     if (authError.message.includes('already registered') || authError.message.includes('already been registered')) {
-      return { success: false, error: '이미 가입된 휴대폰 번호입니다.' }
+      return { success: false, error: ALREADY_REGISTERED_MESSAGE }
     }
     return { success: false, error: `회원가입에 실패했습니다: ${authError.message}` }
   }
@@ -184,16 +216,20 @@ async function signInByDongHoRun(formData: FormData): Promise<ActionResult<{ cho
   return { success: true }
 }
 
+// 가입 화면 휴대폰 단계: 이 번호로 가입한 회원이 있는지.
+// 가입하려는 사람은 로그인 전이라 profiles 를 읽을 권한이 없어(RLS: authenticated 만) 예전에는 늘 '없음'이 나왔고,
+// 비밀번호까지 두 번 정한 맨 끝에서야 '이미 가입'을 알게 됐다 → 서버 권한으로 확인한다.
+// 비회원 기록은 가입하면서 회원으로 바뀌므로(signUp) 여기서는 막지 않는다.
 export async function checkPhoneExists(phoneNumber: string): Promise<boolean> {
-  const supabase = await createClient()
-  const { data } = await supabase
+  if (!/^01[016789]\d{7,8}$/.test(phoneNumber)) return false
+  const { data } = await supabaseAdmin
     .from('profiles')
     .select('id')
     .eq('phone_number', phoneNumber)
+    .eq('is_guest', false)
     .limit(1)
-    .maybeSingle()
 
-  return !!data
+  return (data?.length ?? 0) > 0
 }
 
 export async function adminSignIn(...args: Parameters<typeof adminSignInRun>) {

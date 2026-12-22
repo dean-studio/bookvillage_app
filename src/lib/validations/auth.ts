@@ -36,6 +36,14 @@ export const adminSignInSchema = z.object({
     .min(4, '비밀번호를 입력해주세요.'),
 })
 
+// 회원가입 서버 액션이 돌려주는 '이미 가입' 문구. 가입 화면은 이 문구로 알아보고 로그인 안내 화면을 띄운다.
+export const ALREADY_REGISTERED_MESSAGE = '이미 가입된 휴대폰 번호입니다.'
+
+// 동·호수 비교용: 띄어쓰기만 다른 값('101동 1201호' / '101동1201호')을 같게 본다
+export function compactDongHo(value: string | null | undefined): string {
+  return (value ?? '').replace(/\s+/g, '')
+}
+
 export function phoneToEmail(phone: string): string {
   return `${phone}@bookvillage.local`
 }
