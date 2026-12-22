@@ -150,7 +150,8 @@ export async function signInByDongHo(...args: Parameters<typeof signInByDongHoRu
   return trackAction('login', (r) => (r.success && r.data?.choose ? null : { method: 'dong_ho' }), signInByDongHoRun(...args))
 }
 
-async function signInByDongHoRun(formData: FormData): Promise<ActionResult<{ choose?: DongHoMember[] }>> {
+// guestHere: 비밀번호가 맞는 사람은 없는데 이 동·호에 비회원(관리실 장부로 빌린 분)이 있다 → 화면이 '아직 비밀번호가 없어요, 회원가입' 안내
+async function signInByDongHoRun(formData: FormData): Promise<ActionResult<{ choose?: DongHoMember[]; guestHere?: boolean }>> {
   const dongHo = String(formData.get('dong_ho') ?? '').trim()
   const pin = String(formData.get('pin') ?? '')
   const memberId = String(formData.get('member_id') ?? '').trim()
@@ -162,11 +163,13 @@ async function signInByDongHoRun(formData: FormData): Promise<ActionResult<{ cho
     return { success: false, error: '비밀번호는 4자리 숫자여야 합니다.' }
   }
 
-  // 동/호수가 일치하는 주민 조회 (관리자 제외), 가입한 순서대로
+  // 동/호수가 일치하는 주민 조회 (관리자 제외), 가입한 순서대로.
+  // 관리실에서 손으로 적은 기록은 '101동1201호'처럼 붙여 쓴 것도 있어 띄어쓰기 없는 모양도 같이 찾는다
+  const dongHoVariants = Array.from(new Set([dongHo, compactDongHo(dongHo)]))
   const { data: profiles } = await supabaseAdmin
     .from('profiles')
-    .select('id, name, phone_number')
-    .eq('dong_ho', dongHo)
+    .select('id, name, phone_number, is_guest')
+    .in('dong_ho', dongHoVariants)
     .eq('role', 'resident')
     .order('created_at', { ascending: true })
 
@@ -195,7 +198,12 @@ async function signInByDongHoRun(formData: FormData): Promise<ActionResult<{ cho
   }
 
   if (matched.length === 0) {
-    return { success: false, error: '동/호수 또는 비밀번호가 올바르지 않습니다.' }
+    const guestHere = !memberId && candidates.some((p) => p.is_guest)
+    return {
+      success: false,
+      error: '동/호수 또는 비밀번호가 올바르지 않습니다.',
+      ...(guestHere ? { data: { guestHere: true } } : {}),
+    }
   }
 
   if (matched.length > 1) {

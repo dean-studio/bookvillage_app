@@ -59,6 +59,8 @@ export default function LoginPage() {
   const [whoChoices, setWhoChoices] = useState<DongHoMember[]>([]);
   // 로그인 비밀번호를 연달아 틀린 횟수: 2번부터 "관리자에게 말씀해 주세요" 안내
   const [loginFails, setLoginFails] = useState(0);
+  // 로그인 실패 + 이 동·호에 비회원(관리실 장부로 빌린 분)이 있음 → "아직 비밀번호가 없어요, 회원가입" 안내
+  const [guestHint, setGuestHint] = useState(false);
 
   const [siteType, setSiteType] = useState<LoginFlow>("apartment");
   const [apartmentName, setApartmentName] = useState("");
@@ -180,6 +182,7 @@ export default function LoginPage() {
 
   function handleNext() {
     setError(null);
+    setGuestHint(false);
     if (step === "s-terms") {
       if (agreedTerms) setStep("s-name");
       else setError("개인정보 수집·이용에 동의해주세요.");
@@ -226,6 +229,7 @@ export default function LoginPage() {
 
   function handleBack() {
     setError(null);
+    setGuestHint(false);
     if (mode === "login") {
       setPin("");
       if (step === "l-who") {
@@ -269,6 +273,7 @@ export default function LoginPage() {
     setMode("login");
     setStep("l-dong");
     setLoginFails(0);
+    setGuestHint(false);
     setPhone("");
     setPin("");
     setFirstPin("");
@@ -283,6 +288,7 @@ export default function LoginPage() {
     setMode("signup");
     setStep("s-terms");
     setLoginFails(0);
+    setGuestHint(false);
     setPhone("");
     setPin("");
     setFirstPin("");
@@ -295,6 +301,7 @@ export default function LoginPage() {
 
   async function handleLogin(fullPin: string, memberId?: string) {
     setError(null);
+    setGuestHint(false);
     const formData = new FormData();
     formData.set("dong_ho", formatDongHo());
     formData.set("pin", fullPin);
@@ -311,9 +318,29 @@ export default function LoginPage() {
       } else {
         setError(result.error ?? "로그인에 실패했습니다.");
         setLoginFails((n) => n + 1);
+        if (result.data?.guestHere) {
+          setGuestHint(true);
+          trackClient("login_guest_hint");
+        }
         setPin("");
       }
     });
+  }
+
+  // 관리실 장부로 빌린 분(비회원) → 회원가입. 로그인에 넣은 동·호수는 그대로 두어 가입 때 다시 안 쳐도 되게.
+  // 번호·동·호수가 장부와 같으면 가입하면서 그 기록이 회원으로 바뀐다(actions/auth.ts signUp)
+  function startSignupFromGuest() {
+    setMode("signup");
+    setStep("s-terms");
+    setPhone("");
+    setPin("");
+    setFirstPin("");
+    setName("");
+    setAgreedTerms(false);
+    setLoginFails(0);
+    setGuestHint(false);
+    setError(null);
+    trackClient("signup_from_guest_hint");
   }
 
   // 이미 가입된 번호: 안내 단계로. at = 휴대폰 단계에서 알았는지, 가입하기를 누르고서야 알았는지
@@ -638,10 +665,27 @@ export default function LoginPage() {
           {error && !isConfirmStep && (
             <div className="w-full max-w-sm rounded-lg tone-danger px-4 py-3 text-center">
               <p className="text-[clamp(1rem,2.5vw,1.4rem)] text-black">{error}</p>
-              {mode === "login" && loginFails >= 2 && (
-                <p className="mt-1.5 text-[clamp(0.95rem,2.3vw,1.25rem)] font-semibold text-black">
-                  비밀번호가 기억나지 않으면 도서관 관리자에게 말씀해 주세요. 새 비밀번호로 바꿔 드려요.
-                </p>
+              {mode === "login" && guestHint ? (
+                <>
+                  <p className="mt-1.5 text-[clamp(0.95rem,2.3vw,1.25rem)] font-semibold text-black leading-snug">
+                    관리실 장부에 적고 빌리셨다면 아직 비밀번호가 없어요. 회원가입에서 비밀번호를 만들면 빌린 기록이 그대로 이어져요.
+                  </p>
+                  {allowSignup && (
+                    <Button
+                      className="mt-2.5 h-[clamp(2.8rem,6vh,3.4rem)] w-full text-[clamp(1.05rem,2.5vw,1.3rem)] font-bold"
+                      onClick={startSignupFromGuest}
+                    >
+                      <UserPlus className="size-[clamp(1.1rem,2.4vw,1.4rem)] mr-2" />
+                      회원가입하고 비밀번호 만들기
+                    </Button>
+                  )}
+                </>
+              ) : (
+                mode === "login" && loginFails >= 2 && (
+                  <p className="mt-1.5 text-[clamp(0.95rem,2.3vw,1.25rem)] font-semibold text-black">
+                    비밀번호가 기억나지 않으면 도서관 관리자에게 말씀해 주세요. 새 비밀번호로 바꿔 드려요.
+                  </p>
+                )
               )}
             </div>
           )}
@@ -934,7 +978,7 @@ export default function LoginPage() {
         </div>
 
         {/* 키오스크 가로: 회원가입 버튼을 오른쪽 칸에 크게 */}
-        {kioskWide && mode === "login" && allowSignup && settingsLoaded && (
+        {kioskWide && mode === "login" && allowSignup && settingsLoaded && !guestHint && (
           <div className="w-full max-w-md flex flex-col items-center gap-2 pt-[2vh] border-t border-hairline">
             <span className="text-[clamp(1rem,2.4vh,1.4rem)] font-medium text-muted-foreground">처음 오셨나요?</span>
             <Button
