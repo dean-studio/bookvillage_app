@@ -576,6 +576,14 @@ function ImportPanel({ kind }: { kind: ImportKind }) {
                 다시 등록하려면 위에서 미리보기를 다시 만들어 주세요 (이미 등록된 줄을 다시 확인합니다).
               </span>
             )}
+            {/* 보낼 줄이 0줄이라 버튼이 꺼진 이유 (12-30 한승희: 같은 책 복본 8권이 모두 '이미 있는 책'으로 건너뛰어져 헤맴) */}
+            {!running && !needsRepreview && sendable.length === 0 && preview.length > 0 && (
+              <span className="text-sm font-semibold">
+                {kind === "books" && skippedExisting > 0
+                  ? `${errorCount > 0 ? `오류 ${errorCount}줄을 빼고 남은 ${skippedExisting}줄이` : `${skippedExisting}줄 모두`} 이미 있는 책(같은 ISBN)이라 건너뜁니다. 같은 책을 한 권 더(복본) 넣으려면 위 '이미 있는 책은 건너뛰기' 체크를 끄세요.`
+                  : "등록할 줄이 없습니다. 위 미리보기에서 오류를 고친 뒤 다시 올려 주세요."}
+              </span>
+            )}
           </div>
         </section>
       )}
