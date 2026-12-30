@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { checkoutSchema, returnSchema } from '@/lib/validations/books'
 import { getCurrentUser } from '@/app/actions/auth'
+import { normalizeBookBarcode } from '@/lib/utils'
 import { allowsKioskReturn, canSelfReturn, isAcademy, usesReturnBox } from '@/lib/site-mode'
 import { kioskEnabledOnSite } from '@/lib/kiosk'
 import { phoneToEmail, pinToPassword } from '@/lib/validations/auth'
@@ -81,7 +82,8 @@ async function checkoutBookRun(formData: FormData): Promise<ActionResult<Checkou
     return { success: false, error: parsed.error.issues[0].message }
   }
 
-  const { user_id, barcode } = parsed.data
+  const { user_id } = parsed.data
+  const barcode = normalizeBookBarcode(parsed.data.barcode)
 
   // 학원 모드: 퇴원 학생 대출 막기 (다른 모드는 결과 그대로)
   const inactiveError = await academyInactiveCheckoutError(user_id)
@@ -188,7 +190,7 @@ async function checkoutBookGuestRun(formData: FormData): Promise<ActionResult<Ch
   const name = String(formData.get('name') ?? '').trim()
   const dong_ho = String(formData.get('dong_ho') ?? '').trim()
   const phoneRaw = String(formData.get('phone_number') ?? '').replace(/\D/g, '')
-  const barcode = String(formData.get('barcode') ?? '').trim()
+  const barcode = normalizeBookBarcode(String(formData.get('barcode') ?? ''))
   const rentedDate = String(formData.get('rented_at') ?? '').trim() // YYYY-MM-DD (선택)
 
   if (!name) return { success: false, error: '이름을 입력해주세요.' }
@@ -436,7 +438,7 @@ async function returnBookRun(formData: FormData): Promise<ActionResult<ReturnRes
     return { success: false, error: parsed.error.issues[0].message }
   }
 
-  const { barcode } = parsed.data
+  const barcode = normalizeBookBarcode(parsed.data.barcode)
   const supabase = await createClient()
 
   // 도서 조회
@@ -908,7 +910,7 @@ export async function lookupBookByBarcode(barcode: string) {
   const { data: book } = await supabase
     .from('books')
     .select('id, title, author, cover_image, barcode, is_available, location_group, location_detail, publisher, rental_days')
-    .eq('barcode', barcode.trim())
+    .eq('barcode', normalizeBookBarcode(barcode))
     .eq('is_deleted', false)
     .single()
 
@@ -1015,7 +1017,7 @@ async function selfReturnRun(barcode: string): Promise<ActionResult<SelfReturnDa
   const { data: book } = await supabaseAdmin
     .from('books')
     .select('id, title, location_group, location_detail')
-    .eq('barcode', barcode.trim())
+    .eq('barcode', normalizeBookBarcode(barcode))
     .eq('is_deleted', false)
     .maybeSingle()
   if (!book) {
@@ -1456,7 +1458,7 @@ async function selfCheckoutRun(barcode: string): Promise<ActionResult<{ book_tit
   const { data: book } = await supabase
     .from('books')
     .select('id, title, barcode, is_available, rental_days')
-    .eq('barcode', barcode.trim())
+    .eq('barcode', normalizeBookBarcode(barcode))
     .eq('is_deleted', false)
     .single()
 
@@ -1536,7 +1538,7 @@ async function kioskReturnRun(
   const { data: book } = await supabaseAdmin
     .from('books')
     .select('id, title')
-    .eq('barcode', barcode.trim())
+    .eq('barcode', normalizeBookBarcode(barcode))
     .eq('is_deleted', false)
     .maybeSingle()
   if (!book) return { success: false, error: '등록되지 않은 도서입니다.' }

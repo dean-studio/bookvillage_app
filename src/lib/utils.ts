@@ -39,3 +39,12 @@ export function hangulToLatinKeys(input: string): string {
   }
   return out
 }
+
+const HANGUL_RE = /[\u3131-\u318E\uAC00-\uD7A3]/
+
+// 대출·반납에서 찍은 책 바코드 정리. 리더기가 한글 입력 상태로 찍은 값(BV000068 → ㅠㅍ000068)만 영문 대문자로 되돌린다.
+// 한글이 없으면 앞뒤 공백만 지운다(이미 쓰고 있는 바코드의 대소문자는 건드리지 않음). 12-30 한승희 대출 실패
+export function normalizeBookBarcode(input: string): string {
+  const s = input.trim()
+  return HANGUL_RE.test(s) ? hangulToLatinKeys(s).toUpperCase() : s
+}

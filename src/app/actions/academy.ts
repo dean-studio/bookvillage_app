@@ -7,6 +7,7 @@ import { trackAction } from '@/lib/analytics/server'
 
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { normalizeBookBarcode } from '@/lib/utils'
 import { getCurrentUser } from './auth'
 import { createCardMember } from './member-cards'
 import { createBook, checkBarcodeExists, generateBarcodes } from './books'
@@ -1483,7 +1484,7 @@ export async function getReturnedRentalForAr(barcode: string): Promise<ActionRes
   const auth = await requireAcademyArAdmin()
   if (!auth.ok) return { success: false, error: auth.error }
 
-  const code = typeof barcode === 'string' ? barcode.trim() : ''
+  const code = typeof barcode === 'string' ? normalizeBookBarcode(barcode) : ''
   if (!code) return { success: true, data: null }
 
   const { data: book } = await supabaseAdmin
