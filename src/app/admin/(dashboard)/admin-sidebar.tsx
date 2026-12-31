@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, LogOut, LayoutDashboard, BookPlus, BookCheck, BookDown, Settings, Trash2, AlertTriangle, Library, Users, Trophy, ClipboardCheck, Barcode, UserCircle, Megaphone, Sticker, FileText, UserPlus, CalendarRange, Newspaper, Receipt, UserRound, QrCode, ArrowRightLeft, FolderOpen, Archive, Layers, School, FileSpreadsheet, GraduationCap, Tags, ShoppingCart, Hash } from "lucide-react";
+import { Menu, X, LogOut, LayoutDashboard, BookPlus, BookCheck, BookDown, Settings, Trash2, AlertTriangle, Library, Users, Trophy, ClipboardCheck, Barcode, UserCircle, Megaphone, Sticker, FileText, UserPlus, CalendarRange, Newspaper, Receipt, UserRound, QrCode, ArrowRightLeft, FolderOpen, Archive, Layers, School, FileSpreadsheet, GraduationCap, Tags, ShoppingCart, Hash, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminSignOut, getCurrentUser } from "@/app/actions/auth";
 import { getPublicSettings } from "@/app/actions/settings";
@@ -21,6 +21,7 @@ const navItems: NavItem[] = [
   { href: "/admin/reports", label: "독서록", icon: FileText },
   { type: "divider" },
   { href: "/admin/books", label: "전체 도서", icon: Library, exact: true },
+  { href: "/admin/books/locate", label: "책 위치 찾기", icon: MapPin },
   { href: "/admin/books/series", label: "시리즈 목록", icon: Layers },
   { href: "/admin/rentals", label: "대여중 도서", icon: BookCheck, exact: true },
   { href: "/admin/rentals/period", label: "기간별 대여", icon: CalendarRange },
